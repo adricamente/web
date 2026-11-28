@@ -155,7 +155,7 @@
     </div>
     <p class="em-cta" style="margin:0"><a data-umami-event="cita" data-umami-event-sitio="arriba" class="boton grande" onclick="window.medir&&window.medir('clic_reserva_arriba')"
        href="https://cal.com/adricamente/sesion-informativa-gratuita?utm_source=instagram&amp;utm_medium=historia&amp;utm_campaign=empieza&amp;utm_content=arriba">Elegir día y hora</a></p>
-    <p class="apunte em-bajo">Se abre mi calendario: eliges un hueco y te llega el enlace por correo.</p>
+    <p class="apunte em-bajo">Se abre mi calendario: eliges un hueco y te llega el enlace por correo. Después te escribo por WhatsApp para confirmar la cita.</p>
     <details class="ll" id="te-llamo">
       <summary class="boton secundario ll-abre">Prefiero que me llames o me escribas</summary>
       <div class="ll-panel">
@@ -453,6 +453,9 @@
     alAbrir();
     /* Los enlaces a #te-llamo de más abajo abren el panel y dejan el
        cursor en el primer campo. Sin guion, el enlace lleva al botón. */
+    /* 28-11: quien llega desde la portada o /primera-sesion/ con #te-llamo
+       encuentra el panel abierto (conversion2.py). */
+    if(location.hash === '#te-llamo' && !d.open){ d.open = true; alAbrir(); }
     [].forEach.call(document.querySelectorAll('a[href="#te-llamo"]'), function(a){
       a.addEventListener('click', function(e){
         e.preventDefault();
