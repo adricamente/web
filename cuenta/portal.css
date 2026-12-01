@@ -539,7 +539,7 @@ h3{font-weight:700}
 
 /* La casilla: lo que hay que hacer lleva un círculo por rellenar; lo
    que hay que firmar, discontinuo; lo hecho, con su tic. */
-#tareas > .fila::before,#tareas .gs-cuerpo > .fila::before,#hechas > .fila::before{content:"";flex:0 0 auto;width:24px;height:24px;border-radius:50%;
+#tareas > .fila::before,#tareas .gs-cuerpo > .fila::before,#tareas .semana > .fila::before,#hechas > .fila::before{content:"";flex:0 0 auto;width:24px;height:24px;border-radius:50%;
   border:2px solid var(--accent);align-self:center}
 #tareas > .fila.firmar::before{border-style:dashed}
 #hechas > .fila::before{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 12.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
@@ -1172,8 +1172,8 @@ h3{font-weight:700}
 
 /* Lo que no cuenta («cada vez que ocurra») no lleva el círculo de por
    hacer; la diaria con el apunte de hoy, el círculo con su tic. */
-#tareas > .fila.fr-cada-vez-que-ocurra::before,#tareas .gs-cuerpo > .fila.fr-cada-vez-que-ocurra::before{border-color:transparent}
-#tareas > .fila.hecha-hoy::before,#tareas .gs-cuerpo > .fila.hecha-hoy::before{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 12.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+#tareas > .fila.fr-cada-vez-que-ocurra::before,#tareas .gs-cuerpo > .fila.fr-cada-vez-que-ocurra::before,#tareas .semana > .fila.fr-cada-vez-que-ocurra::before{border-color:transparent}
+#tareas > .fila.hecha-hoy::before,#tareas .gs-cuerpo > .fila.hecha-hoy::before,#tareas .semana > .fila.hecha-hoy::before{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 12.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
 
 /* La semana de una diaria, de lunes a domingo: un punto por día. */
 .semana-puntos{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
@@ -1305,3 +1305,12 @@ h3{font-weight:700}
 .fila.anterior strong{color:var(--ink-2)}
 .anterior-apuntes{margin-top:18px}
 .anterior-apuntes .tabla-medidas td,.anterior-apuntes .tabla-medidas th{text-align:left;vertical-align:top}
+
+/* 01-12: «Esta semana» arriba de «Mis tareas», cada una con su «Para: …»
+   (el objetivo), y «Mis herramientas» por objetivo. Los títulos de
+   objetivo, como los demás subapartados; el primero, pegado al título. */
+.ob-grupo > .sub-apartado{margin:18px 0 6px}
+.ob-grupo:first-child > .sub-apartado{margin-top:6px}
+.ob-h{font-size:17.5px;color:var(--ink)}
+.semana-h{font-size:17.5px}
+.fila .texto p.para-objetivo{color:var(--ink-2)}

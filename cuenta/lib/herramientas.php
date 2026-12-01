@@ -104,9 +104,86 @@ function adr_ids_consulta(): array {
 }
 function adr_es_consulta(array $t): bool {
     if (($t['tipo'] ?? '') !== 'herramienta') return false;
+    /* 01-12: si el Mac dice el rol, manda el rol. Lo de practicar es tarea
+       hasta su sesión; después ya no está pendiente de nada (se queda en
+       «De semanas anteriores» con lo que escribió). */
+    $rol = $t['rol'] ?? null;
+    if ($rol === 'consulta') return true;
+    if ($rol === 'practica') return adr_practica_pasada($t);
     if (adr_es_lectura($t)) return true;
     $id = adr_herr_id($t);
     return $id === 'plan-seguridad' || ($id !== null && in_array($id, adr_ids_consulta(), true));
+}
+
+/* --- Objetivo, rol y «hasta» (01-12) ----------------------------------
+   Lo de practicar vale hasta el día de su sesión, incluido: ese día se
+   revisa. Al día siguiente pasa sola a «De semanas anteriores». Sin
+   `hasta` (no debería pasar: el Mac pone la próxima cita o +7 días), se
+   le dan 7 días desde que se mandó, para que nada se quede abierto para
+   siempre. */
+const ADR_ROLES = ['practica', 'consulta'];
+const ADR_DIAS_PRACTICA = 7;
+
+function adr_practica_hasta(array $t): ?string {
+    if (($t['rol'] ?? null) !== 'practica') return null;
+    $h = substr((string)($t['hasta'] ?? ''), 0, 10);
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $h)) return $h;
+    try { return adr_madrid((string)($t['creado'] ?? 'now'))->modify('+' . ADR_DIAS_PRACTICA . ' days')->format('Y-m-d'); }
+    catch (Throwable $e) { return null; }
+}
+
+function adr_practica_pasada(array $t): bool {
+    $h = adr_practica_hasta($t);
+    return $h !== null && $h < adr_hoy();
+}
+
+/** Lee y valida objetivo, rol y hasta de una petición del Mac. Devuelve
+ *  solo las claves que vienen (para no pisar lo que ya tenía al cambiar
+ *  una), o un error en llano. `null` en una clave = quitarlo. */
+function adr_lee_objetivo(array $in): array {
+    $out = [];
+    if (array_key_exists('objetivo', $in)) {
+        $o = $in['objetivo'];
+        if ($o === null || $o === '') $out['objetivo'] = null;
+        elseif (is_string($o) && preg_match('/^[A-Za-z0-9_-]{1,24}$/', $o)) $out['objetivo'] = $o;
+        else return ['error' => 'objetivo no válido: el id tal como va en «Mis objetivos» (o1, o2…)'];
+    }
+    if (array_key_exists('rol', $in)) {
+        $r = $in['rol'];
+        if ($r === null || $r === '') $out['rol'] = null;
+        elseif (in_array($r, ADR_ROLES, true)) $out['rol'] = $r;
+        else return ['error' => 'rol no válido: «practica» o «consulta»'];
+    }
+    if (array_key_exists('hasta', $in)) {
+        $h = $in['hasta'];
+        if ($h === null || $h === '') $out['hasta'] = null;
+        else {
+            $d = is_string($h) ? DateTimeImmutable::createFromFormat('!Y-m-d', $h) : false;
+            if (!$d || $d->format('Y-m-d') !== $h) return ['error' => 'hasta no válido: una fecha AAAA-MM-DD'];
+            $out['hasta'] = $h;
+        }
+    }
+    return $out;
+}
+
+/** Comprueba la combinación ya completa (lo nuevo sobre lo que tenía):
+ *  `hasta` solo con `practica`. Al pasar a consulta, `hasta` se quita. */
+function adr_objetivo_final(array $antes, array $nuevo): array {
+    $f = array_merge(['objetivo' => $antes['objetivo'] ?? null, 'rol' => $antes['rol'] ?? null,
+                      'hasta' => $antes['hasta'] ?? null], $nuevo);
+    if ($f['rol'] !== 'practica') {
+        if (array_key_exists('hasta', $nuevo) && $nuevo['hasta'] !== null) return ['error' => 'hasta solo vale con rol «practica»'];
+        $f['hasta'] = null;
+    }
+    return $f;
+}
+
+/** Lo que sale en los listados (cuenta, consola, pendientes). */
+function adr_objetivo_de(array $t): array {
+    $rol = in_array($t['rol'] ?? null, ADR_ROLES, true) ? $t['rol'] : null;
+    return ['objetivo' => $t['objetivo'] ?? null, 'rol' => $rol,
+            'hasta' => $rol === 'practica' ? adr_practica_hasta($t) : null,
+            'semana_pasada' => $rol === 'practica' && adr_practica_pasada($t)];
 }
 
 /** Madrid, siempre: «hoy» es el de Adrián y sus pacientes. */
@@ -124,7 +201,7 @@ function adr_recordatorios(PDO $db, array $ADR): int {
     $ahora = adr_madrid();
     $hoy = $ahora->format('Y-m-d');
     $hm = $ahora->format('H:i');
-    $q = $db->prepare("SELECT r.cod, r.tarea, r.hora, p.correo, t.tipo, t.plantilla FROM recordatorios r
+    $q = $db->prepare("SELECT r.cod, r.tarea, r.hora, p.correo, t.tipo, t.plantilla, t.rol, t.hasta, t.creado FROM recordatorios r
                        JOIN pacientes p ON p.cod = r.cod AND p.activado IS NOT NULL
                        JOIN tareas t ON t.id = r.tarea AND t.cod = r.cod
                        WHERE (r.ultimo IS NULL OR r.ultimo < ?) AND r.hora <= ?
@@ -206,7 +283,7 @@ function adr_actividad(PDO $db, string $cod, DateTimeImmutable $cita): array {
     $d1 = $cita->format('Y-m-d');
     $dias = max(1, (int)$desde->setTime(0, 0)->diff($cita->setTime(0, 0))->days);
 
-    $t = $db->prepare("SELECT id, titulo, tipo, plantilla, modo, creado, caduca, hecho, actualizado
+    $t = $db->prepare("SELECT id, titulo, tipo, plantilla, modo, creado, caduca, hecho, actualizado, objetivo, rol, hasta
                        FROM tareas WHERE cod = ? AND (hecho IS NULL OR hecho <> 'retirada')");
     $t->execute([$cod]);
     $pendientes = []; $pruebas = []; $herr = []; $registros = []; $vivos = [];
@@ -221,7 +298,7 @@ function adr_actividad(PDO $db, string $cod, DateTimeImmutable $cita): array {
         $caducada = $x['caduca'] && substr((string)$x['caduca'], 0, 10) < adr_hoy();
         if ($x['hecho'] === null) {
             if (!$caducada && !$consulta) $pendientes[] = ['titulo' => $x['titulo'], 'tipo' => $x['tipo'], 'modo' => $modo,
-                                                           'desde' => $x['creado']];
+                                                           'desde' => $x['creado']] + adr_objetivo_de($x);
             if ($modo === 'una') continue;
         }
         if ($modo === 'registro') {
@@ -233,12 +310,12 @@ function adr_actividad(PDO $db, string $cod, DateTimeImmutable $cita): array {
             $n->execute([$x['id'], $d0, $d1]);
             if ($consulta && !$f) continue;
             $registros[] = ['titulo' => $x['titulo'], 'dias' => count($f), 'de' => $dias, 'fechas' => $f,
-                            'entradas' => (int)$n->fetch()['n'], 'consulta' => $consulta];
+                            'entradas' => (int)$n->fetch()['n'], 'consulta' => $consulta] + adr_objetivo_de($x);
         } elseif ($modo === 'vivo') {
             $cambiado = $x['actualizado'] !== null && $x['actualizado'] >= $desde->format('c');
             if ($consulta && !$cambiado) continue;
             $vivos[] = ['titulo' => $x['titulo'], 'actualizado' => $x['actualizado'],
-                        'cambiado' => $cambiado, 'consulta' => $consulta];
+                        'cambiado' => $cambiado, 'consulta' => $consulta] + adr_objetivo_de($x);
         } elseif ($x['hecho'] !== null && $x['hecho'] >= $desde->format('c')) {
             if ($x['tipo'] === 'herramienta') $herr[] = ['titulo' => $x['titulo'], 'hecho' => $x['hecho']];
             else $pruebas[] = ['titulo' => $x['titulo'], 'hecho' => $x['hecho']];

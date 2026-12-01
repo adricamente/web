@@ -383,9 +383,16 @@ $cuerpo .= <<<'HTML'
       <h2 tabindex="-1" id="t-tareas">Mis tareas <span class="cuenta" id="cuenta-tareas"></span></h2>
       <!-- 12-11: un texto fijo bajo cada título (Adrián): qué es cada
            apartado y, aquí, que son pocas a propósito. -->
-      <p class="apunte bajo-titulo">Lo que acordamos para esta semana. Como mucho dos cosas: mejor poco y hecho que mucho y a medias. Si una semana no puedes, no pasa nada: lo hablamos en la sesión.</p>
+      <p class="apunte bajo-titulo">Lo que acordamos hasta la próxima sesión. Como mucho dos cosas: mejor poco y hecho que mucho y a medias. Si una semana no puedes, no pasa nada: lo hablamos en la sesión.</p>
       <p class="apunte" id="resumen-tareas"></p>
       <div id="tareas"></div>
+      <!-- 01-12: lo de practicar de semanas que ya pasaron: plegado, sin
+           contar, con lo que escribió (se sigue abriendo). -->
+      <details class="plegable" id="c-semanas-ant" data-plegable="semanas-ant" hidden>
+        <summary><span id="t-semanas-ant">De semanas anteriores</span></summary>
+        <p class="apunte">Lo que acordamos otras semanas y lo que escribiste. Ya no cuenta como pendiente: puedes abrirlo y seguir cuando quieras.</p>
+        <div id="semanas-ant"></div>
+      </details>
       <!-- Lo hecho, plegado y abajo: nunca la lista entera arriba. -->
       <details class="plegable" id="c-hechas" data-plegable="hechas">
         <summary><span id="t-hechas">Hechas</span></summary>
@@ -1035,7 +1042,12 @@ async function panel() {
   const vivas = r.j.herramientas_vivas || [];
   DOCS = docs;
   SECC = r.j.catalogo_tareas || {};
-  ORDEN = await abreOrden(r.j.orden, r.j.v);
+  /* 01-12: «Mis objetivos» se abre aquí, a la vez que el orden: hacen falta
+     sus títulos para agrupar las herramientas y para el «Para: …» de lo de
+     esta semana. Se abre una vez y se pinta con lo mismo. */
+  const [ordenAbierto, objAbiertos] = await Promise.all([abreOrden(r.j.orden, r.j.v), abreObjetivos(r.j.objetivos, r.j.v)]);
+  ORDEN = ordenAbierto;
+  OBJ_LISTA = objAbiertos && Array.isArray(objAbiertos.objetivos) ? objAbiertos.objetivos.filter(o => o && o.id && o.titulo) : [];
   HERR_FILAS = {};
   todas.concat(vivas).forEach(t => { HERR_FILAS[t.id] = t; });
   /* El plan de seguridad: el vivo si lo tiene; si no, el que mandó antes. */
@@ -1055,6 +1067,10 @@ async function panel() {
   await Promise.all(herrs.filter(t => !ORDEN[t.id] && (t.herr_id === 'tarea-libre' || !SECC[t.herr_id])).map(defDe));
   const grupos = agrupa(herrs);
   const deTareas = grupos.filter(g => g.ap === 'tareas');
+  /* 01-12: lo de practicar esta semana (rol «practica» con su sesión por
+     delante) y lo de semanas pasadas (con lo que escribió, sin contar). */
+  const deSemana = grupos.filter(g => g.ap === 'semana');
+  const dePasadas = grupos.filter(g => g.ap === 'pasadas');
   const deHerr = grupos.filter(g => g.ap === 'herramientas');
   const deLeer = grupos.filter(g => g.ap === 'leer');
 
@@ -1070,7 +1086,7 @@ async function panel() {
   /* 11-11, noche: una diaria que lleva más de 8 semanas sin usarse
      (inactiva) ya no cuenta para hoy. */
   const n = porFirmar.length + otras.length
-    + deTareas.filter(g => g.fr === 'una_vez' || (g.fr === 'diaria' && !g.hoy && !g.inactiva)).length
+    + deTareas.concat(deSemana).filter(g => g.fr === 'una_vez' || (g.fr === 'diaria' && !g.hoy && !g.inactiva)).length
     + (CIP.falta && !CIP.id ? 1 : 0);
   $('globo-tareas').hidden = !n;
   $('globo-tareas').textContent = n ? String(n) : '';
@@ -1078,7 +1094,7 @@ async function panel() {
   $('resumen').textContent = n ? (n === 1 ? 'Una cosa para hoy.' : n + ' cosas para hoy.') : 'Nada para hoy.';
   /* 12-11: el texto fijo de debajo del título ya dice qué es esto; aquí
      solo se dice algo cuando no hay nada. */
-  $('resumen-tareas').textContent = (n || otras.length + deTareas.length) ? '' : 'Cuando te mande algo, aparecerá aquí.';
+  $('resumen-tareas').textContent = (n || otras.length + deTareas.length + deSemana.length) ? '' : 'Cuando te mande algo, aparecerá aquí.';
   $('resumen-tareas').hidden = !$('resumen-tareas').textContent;
 
   const ct = $('tareas'); ct.innerHTML = '';
@@ -1087,6 +1103,10 @@ async function panel() {
     f.classList.add('firmar', 'primero');
     ct.appendChild(f);
   }
+  /* 01-12: «Esta semana», arriba: lo que practica hasta la próxima sesión,
+     cada cosa con su objetivo. Lo demás («Además») sigue como estaba. */
+  if (pintaSemana(ct, deSemana) && (porFirmar.length || otras.length || deTareas.length))
+    ct.appendChild(el('h3', 'sub-apartado semana-h', 'Además'));
   porFirmar.forEach(d => {
     const re = !!d.firmado;
     const primero = CIP.falta && !re && esConsentimiento(d.titulo);
@@ -1133,12 +1153,13 @@ async function panel() {
   pintaHerramientas(deHerr, docs.filter(d => d.clase === 'herramienta'), r.j.v);
   pintaBiblioteca(r.j.biblioteca || [], vivas);
   pintaTemas(r.j.temas);
+  pintaPasadas(dePasadas);
   pintaHechas(r.j.hechas || [], r.j.historial, r.j.v);
   pintaAnteriores(r.j.anteriores || []);
-  pintaObjetivos(r.j.objetivos, r.j.v);
+  pintaObjetivos(r.j.objetivos, r.j.v, objAbiertos);
   const viejos = pintaVimos(docs, deLeer, r.j.v);
   $('reenviando').hidden = (viejos === 0);
-  pintaHoy(otras, deTareas);
+  pintaHoy(otras, deTareas.concat(deSemana));
   ponBuscador('tareas', $('tareas'), 'Mis tareas');
   ponBuscador('herr', $('herr-zona'), 'Mis herramientas');
   ponBuscador('vimos', $('vimos-zona'), 'Lo que vimos en sesión');
@@ -1171,6 +1192,11 @@ async function abreOrden(meta, v) {
 const FRECUENCIAS = ['siempre_a_mano', 'cuando_lo_necesites', 'diaria', 'cada_vez_que_ocurra', 'una_vez'];
 function apartadoDe(t) {
   const o = ORDEN[t.id] || {};
+  /* 01-12: si el Mac dice el rol, manda el rol (sobre el orden y el
+     catálogo): «consulta», a «Mis herramientas»; «practica», a «Esta
+     semana» hasta su sesión y después a «De semanas anteriores». */
+  if (t.rol === 'consulta') return { ap: 'herramientas', fr: null };
+  if (t.rol === 'practica') return { ap: t.semana_pasada ? 'pasadas' : 'semana', fr: frDeTarea(t, o, SECC[t.herr_id] || null) };
   if (o.leer === true) return { ap: 'leer', fr: null };
   /* 12-11, la regla de reserva: mientras el Mac no diga qué es para leer
      (o si no lo dice de esta), un recordatorio de sesión —una `tarea-libre`
@@ -1190,25 +1216,34 @@ function apartadoDe(t) {
     if (t.lectura && !c && Object.keys(SECC).length && t.herr_id !== RUEDA_ID) return { ap: 'leer', fr: null };
     ap = (t.modo === 'vivo' || t.lectura) ? 'herramientas' : 'tareas';
   }
-  if (ap === 'tareas') {
-    if (!['diaria', 'cada_vez_que_ocurra', 'una_vez'].includes(fr)) fr = t.modo === 'una' ? 'una_vez' : 'cada_vez_que_ocurra';
-    /* Una «diaria» que no es un registro no tiene «apunte de hoy»: se hace una vez. */
-    if (fr === 'diaria' && t.modo !== 'registro') fr = t.modo === 'una' ? 'una_vez' : 'cada_vez_que_ocurra';
-    if (fr === 'una_vez' && t.modo !== 'una') fr = 'cada_vez_que_ocurra';
-  }
+  if (ap === 'tareas') fr = frDeTarea(t, o, c);
   return { ap, fr };
+}
+/* Cada cuánto se hace una tarea: lo que diga el orden o el catálogo, si
+   cuadra con cómo se usa (`modo`); si no, «una vez» o «cada vez que ocurra». */
+function frDeTarea(t, o, c) {
+  let fr = FRECUENCIAS.includes(o.frecuencia) ? o.frecuencia : (c && c.frecuencia) || null;
+  if (!['diaria', 'cada_vez_que_ocurra', 'una_vez'].includes(fr)) fr = t.modo === 'una' ? 'una_vez' : 'cada_vez_que_ocurra';
+  /* Una «diaria» que no es un registro no tiene «apunte de hoy»: se hace una vez. */
+  if (fr === 'diaria' && t.modo !== 'registro') fr = t.modo === 'una' ? 'una_vez' : 'cada_vez_que_ocurra';
+  if (fr === 'una_vez' && t.modo !== 'una') fr = 'cada_vez_que_ocurra';
+  return fr;
 }
 function agrupa(lista) {
   const por = new Map();
   lista.slice().sort((a, b) => b.id - a.id).forEach(t => {
-    const k = t.herr_id && t.herr_id !== 'tarea-libre' ? 'h:' + t.herr_id : 't:' + t.id;
+    /* 01-12: lo de practicar no se junta con nada: cada una es la tarea de
+       una semana, aunque sea la misma herramienta que tiene para consultar. */
+    const k = t.herr_id && t.herr_id !== 'tarea-libre' && t.rol !== 'practica' ? 'h:' + t.herr_id : 't:' + t.id;
     if (!por.has(k)) por.set(k, []);
     por.get(k).push(t);
   });
   return [...por.values()].map(ts => {
     const t = ts[0];
     const { ap, fr } = apartadoDe(t);
-    return { t, ts, ids: ts.map(x => x.id), otras: ts.slice(1).map(x => x.id), ap, fr, inactiva: inactiva(t, ts, fr),
+    return { t, ts, ids: ts.map(x => x.id), otras: ts.slice(1).map(x => x.id), ap, fr,
+             inactiva: ap === 'semana' || ap === 'pasadas' ? false : inactiva(t, ts, fr),
+             objetivo: ts.map(x => x.objetivo).find(Boolean) || null,
              titulo: t.titulo, para_que: (SECC[t.herr_id] || {}).para_que || null,
              hoy: ts.some(x => x.hoy), semana: [...new Set(ts.flatMap(x => x.semana || []))].sort(),
              semana_n: ts.reduce((s, x) => s + (x.semana_n || 0), 0) };
@@ -1251,7 +1286,8 @@ function filaTarea(g) {
   else if (g.fr === 'cada_vez_que_ocurra') {
     pie = g.semana_n ? (g.semana_n === 1 ? '1 apunte esta semana' : g.semana_n + ' apuntes esta semana') : 'Cuando te pase, apúntalo aquí';
     txt = 'Añadir apunte';
-  } else pie = t.caduca ? 'Cuando puedas, antes del ' + fecha(t.caduca) : 'Cuando puedas';
+  } else pie = t.caduca ? 'Cuando puedas, antes del ' + fecha(t.caduca)
+    : t.rol === 'practica' && t.hasta ? 'Cuando puedas, antes de la sesión del ' + fecha(t.hasta) : 'Cuando puedas';
   const f = fila(g.titulo, pie);
   f.classList.add('fr-' + g.fr.replace(/_/g, '-'));
   if (g.fr === 'diaria' && g.hoy) f.classList.add('hecha-hoy');
@@ -1376,6 +1412,68 @@ function pintaHoy(otras, deTareas) {
   $('c-hoy').hidden = !ul.children.length;
 }
 
+/* --- Objetivos, «Esta semana» y «De semanas anteriores» (01-12) ----------
+   Cada herramienta o tarea puede venir con el id de un objetivo («o4»). El
+   título del objetivo no lo sabe el servidor: va sellado en «Mis objetivos»
+   y se pone aquí. Si ese documento no se puede abrir (o el id no está),
+   simplemente no se dice: la herramienta va a «Otras herramientas» y la
+   tarea sale sin su «Para: …». */
+let OBJ_LISTA = [];
+function tituloObjetivo(id) { const o = id && OBJ_LISTA.find(x => x.id === id); return o ? o.titulo : null; }
+/* En el orden de «Mis objetivos»: primero los que están en marcha. */
+function objetivosEnOrden() {
+  const act = (o) => (o.estado || 'activo') === 'activo';
+  return OBJ_LISTA.filter(act).concat(OBJ_LISTA.filter(o => !act(o)));
+}
+function lineaObjetivo(t, conHasta) {
+  const tit = tituloObjetivo(t.objetivo);
+  const partes = [tit ? 'Para: ' + tit : null, conHasta && t.hasta ? 'para la sesión del ' + fecha(t.hasta) : null].filter(Boolean);
+  if (!partes.length) return null;
+  const s = partes.join(' · ');
+  return el('p', 'para-objetivo', s.charAt(0).toUpperCase() + s.slice(1));
+}
+/* «Esta semana»: lo de practicar hasta la próxima sesión (una o dos), cada
+   una con su objetivo. Devuelve si ha pintado algo. */
+function pintaSemana(ct, gs) {
+  if (!gs.length) return false;
+  const caja = el('div', 'ob-grupo semana');
+  /* 03-12, decisión de Adrián: «Hasta la próxima sesión» para todos (con
+     los quincenales, «Esta semana» no cuadraba con una fecha a 14 días). */
+  caja.appendChild(el('h3', 'sub-apartado semana-h', 'Hasta la próxima sesión'));
+  gs.sort((a, b) => String(a.t.hasta || '').localeCompare(String(b.t.hasta || '')) || a.t.id - b.t.id).forEach(g => {
+    const f = filaTarea(g);
+    f.classList.add('de-semana');
+    /* Lo de una vez ya dice «antes de la sesión del …» en su línea; lo demás,
+       aquí. Sin «hasta el…»: sonaba a plazo de entrega (clínico-legal, 01-12). */
+    const p = lineaObjetivo(g.t, g.fr !== 'una_vez');
+    if (p) { f.querySelector('.texto').appendChild(p); f.dataset.buscar += ' ' + p.textContent; }
+    caja.appendChild(f);
+  });
+  ct.appendChild(caja);
+  return true;
+}
+/* «De semanas anteriores»: lo de practicar cuya sesión ya pasó. Plegado, sin
+   contar en nada, y se sigue abriendo con lo que escribió: no se borra ni
+   se cierra nada. */
+function pintaPasadas(gs) {
+  const c = $('semanas-ant'); c.innerHTML = '';
+  $('c-semanas-ant').hidden = !gs.length;
+  $('t-semanas-ant').textContent = 'De semanas anteriores · ' + gs.length;
+  gs.sort((a, b) => String(b.t.hasta || '').localeCompare(String(a.t.hasta || '')) || b.t.id - a.t.id).forEach(g => {
+    const t = g.t;
+    const f = fila(g.titulo, null);
+    f.classList.add('anterior');
+    const p = lineaObjetivo(t, true);
+    if (p) f.querySelector('.texto').appendChild(p);
+    if (CIP.falta && t.rellenable) { f.appendChild(esperaCI()); c.appendChild(f); return; }
+    const b = boton('Abrir', 'suave', () => abrirHerramienta(t.id, []));
+    b.setAttribute('aria-label', 'Abrir ' + g.titulo);
+    f.appendChild(b);
+    c.appendChild(f);
+  });
+  aplicaPlegables();
+}
+
 /* «Mis herramientas»: título y para qué sirve. Sin estado. */
 function pintaHerramientas(grupos, copias, v) {
   const c = $('herramientas'); c.innerHTML = '';
@@ -1401,7 +1499,7 @@ function pintaHerramientas(grupos, copias, v) {
       p.append(a1, ' o ', a2, '.');
       f.querySelector('.texto').appendChild(p);
     }
-    const it = { f, tipo: t.herr_id === 'plan-seguridad' ? null : grupoDe(t), rec: recienteDe(g.ts), cuenta: false };
+    const it = { f, tipo: t.herr_id === 'plan-seguridad' ? null : grupoDe(t), rec: recienteDe(g.ts), cuenta: false, obj: g.objetivo };
     items.push(it);
     if (CIP.falta && t.rellenable) { f.appendChild(esperaCI()); return; }
     const b = document.createElement('button');
@@ -1428,7 +1526,30 @@ function pintaHerramientas(grupos, copias, v) {
     items.push({ f, tipo: 'otras', rec: String(d.creado || '').slice(0, 10), cuenta: false });
   });
   items.filter(x => !x.tipo).forEach(x => c.appendChild(x.f));
-  porTipos(c, items.filter(x => x.tipo), 'herr', 4);
+  /* 01-12: con objetivos, una lista por objetivo (en el orden de «Mis
+     objetivos», con su título encima) y, al final, «Otras herramientas»
+     para las que no tienen o cuyo objetivo no se conoce. Sin ninguna con
+     objetivo, como estaba. */
+  const ids = new Set(OBJ_LISTA.map(o => o.id));
+  const conObj = items.filter(x => x.tipo && x.obj && ids.has(x.obj));
+  if (!conObj.length) porTipos(c, items.filter(x => x.tipo), 'herr', 4);
+  else {
+    objetivosEnOrden().forEach(o => {
+      const xs = conObj.filter(x => x.obj === o.id).sort((a, b) => b.rec.localeCompare(a.rec));
+      if (!xs.length) return;
+      const s = el('div', 'ob-grupo');
+      s.appendChild(el('h3', 'sub-apartado ob-h', o.titulo));
+      xs.forEach(x => s.appendChild(x.f));
+      c.appendChild(s);
+    });
+    const resto = items.filter(x => x.tipo && !conObj.includes(x));
+    if (resto.length) {
+      const s = el('div', 'ob-grupo');
+      s.appendChild(el('h3', 'sub-apartado ob-h', 'Otras herramientas'));
+      porTipos(s, resto, 'herr', 4);
+      c.appendChild(s);
+    }
+  }
   if (!c.children.length) c.appendChild(vacio('Cuando te deje una herramienta, la tendrás aquí siempre a mano.'));
   const nh = grupos.length;
   $('resumen-herr').textContent = nh ? (nh === 1 ? 'Una, siempre a mano.' : nh + ', siempre a mano.') : 'Lo que tienes siempre a mano.';
@@ -1783,6 +1904,8 @@ function ponBuscador(clave, zona, nombre) {
     b.cuenta.textContent = filtrando ? (n ? n + ' de ' + todos.length : (q ? 'Nada con «' + b.inp.value.trim() + '»' : 'Nada de ese tipo'))
       : todos.length + ' en total';
     zona.querySelectorAll('h3.por-tipo').forEach(h => { h.hidden = !!q && ![...zona.querySelectorAll('details.grupo-tipo')].some(d => !d.hidden); });
+    /* 01-12: un objetivo (o «Esta semana») sin nada que coincida, fuera entero. */
+    zona.querySelectorAll('.ob-grupo').forEach(s => { s.hidden = filtrando && ![...s.querySelectorAll('[data-buscar]')].some(x => !x.hidden); });
     altoVentana(zona);
   };
   b.filtra();
@@ -1922,15 +2045,18 @@ async function abrirAnterior(t) {
    etiquetas de «bien» o «mal». */
 let OBJETIVOS = null;
 const ESTADO_OB = { conseguido: 'Conseguido', en_pausa: 'En pausa', sustituido: 'Lo cambiamos por otro' };
-async function pintaObjetivos(meta, v) {
+async function abreObjetivos(meta, v) {
+  if (!meta || Number(meta.para_v) !== Number(v)) return null;
+  try {
+    const r = await api('abrir&id=' + encodeURIComponent(meta.id));
+    return r.ok && r.j.cifrado ? abrirDelMac(r.j.cifrado, miPublica, privada) : null;
+  } catch (_) { return null; }
+}
+async function pintaObjetivos(meta, v, abierto) {
   const caja = $('c-objetivos'), c = $('objetivos');
   OBJETIVOS = null;
   if (!meta || Number(meta.para_v) !== Number(v)) { caja.hidden = true; return; }
-  let d = null;
-  try {
-    const r = await api('abrir&id=' + encodeURIComponent(meta.id));
-    d = r.ok && r.j.cifrado ? abrirDelMac(r.j.cifrado, miPublica, privada) : null;
-  } catch (_) {}
+  const d = abierto !== undefined ? abierto : await abreObjetivos(meta, v);
   const obs = d && Array.isArray(d.objetivos) ? d.objetivos.filter(o => o && o.id && o.titulo) : [];
   if (!obs.length) { caja.hidden = true; return; }
   OBJETIVOS = obs;

@@ -340,8 +340,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-11-12c';
-const ADR_ACCIONES_NUEVAS = ['mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-01a';
+const ADR_ACCIONES_NUEVAS = ['asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -643,7 +643,7 @@ case 'mios': {
        pantalla es una pantalla que se dibuja a trozos. */
     /* Lo caducado no sale: ni se puede hacer a tiempo ni debe quedarse
        en el contador para siempre. «antes del 10» incluye el día 10. */
-    $t = $db->prepare("SELECT id, titulo, creado, caduca, tipo, para_v, plantilla, modo, hecho, actualizado, cambiada, origen, cifrado FROM tareas
+    $t = $db->prepare("SELECT id, titulo, creado, caduca, tipo, para_v, plantilla, modo, hecho, actualizado, cambiada, origen, cifrado, objetivo, rol, hasta FROM tareas
                        WHERE cod = ? AND hecho IS NULL
                          AND (caduca IS NULL OR caduca = '' OR substr(caduca, 1, 10) >= ?)
                        ORDER BY id");
@@ -670,13 +670,13 @@ case 'mios': {
            volver a abrirla cada vez. */
         $x['cif'] = $x['cifrado'] !== null ? hash('crc32b', $x['cifrado']) : null;
         unset($x['plantilla'], $x['cifrado']);
-        $tareas[] = $x;
+        $tareas[] = array_merge($x, adr_objetivo_de($x));
     }
     /* 17-10: las herramientas que viven después de empezarlas (un
        documento que se edita siempre, un registro de entradas), con lo
        justo para pintar la lista: cuántas entradas, de qué días, y su
        recordatorio si se lo ha puesto. */
-    $vv = $db->prepare("SELECT id, titulo, creado, caduca, tipo, para_v, plantilla, modo, hecho, actualizado, cambiada, origen, cifrado FROM tareas
+    $vv = $db->prepare("SELECT id, titulo, creado, caduca, tipo, para_v, plantilla, modo, hecho, actualizado, cambiada, origen, cifrado, objetivo, rol, hasta FROM tareas
                         WHERE cod = ? AND tipo = 'herramienta' AND hecho IS NOT NULL AND hecho <> 'retirada'
                         ORDER BY id");
     $vv->execute([$cod]);
@@ -692,7 +692,7 @@ case 'mios': {
         $x['cif'] = $x['cifrado'] !== null ? hash('crc32b', $x['cifrado']) : null;
         unset($x['plantilla'], $x['cifrado']);
         if ($x['modo'] === 'una') continue;
-        $vivas[] = $x;
+        $vivas[] = array_merge($x, adr_objetivo_de($x));
     }
     $marca_h = function (array &$x) use ($db, $rec) {
         if (($x['tipo'] ?? '') !== 'herramienta') return;
@@ -879,14 +879,14 @@ case 'mios': {
                  (solo lectura). Título, fechas y cuántos apuntes: lo que el
                  servidor ya tenía; lo escrito sigue sellado a su clave. */
               'anteriores' => (function () use ($db, $cod) {
-                  $q = $db->prepare("SELECT t.id, t.titulo, t.tipo, t.plantilla, t.modo, t.para_v, t.creado, t.archivada, t.cifrado,
+                  $q = $db->prepare("SELECT t.id, t.titulo, t.tipo, t.plantilla, t.modo, t.para_v, t.creado, t.archivada, t.cifrado, t.objetivo,
                                             (SELECT COUNT(*) FROM entradas e WHERE e.tarea = t.id AND e.borrada = 0) AS apuntes
                                      FROM tareas t WHERE t.cod = ? AND t.tipo = 'herramienta' AND t.archivada IS NOT NULL
                                      ORDER BY t.archivada DESC LIMIT 60");
                   $q->execute([$cod]);
                   return array_map(fn($x) => ['id' => (int)$x['id'], 'titulo' => $x['titulo'], 'modo' => adr_modo_fila($x),
                       'herr_id' => adr_herr_id($x), 'para_v' => (int)$x['para_v'], 'creado' => $x['creado'],
-                      'archivada' => $x['archivada'], 'apuntes' => (int)$x['apuntes'],
+                      'archivada' => $x['archivada'], 'apuntes' => (int)$x['apuntes'], 'objetivo' => $x['objetivo'],
                       'cif' => $x['cifrado'] !== null ? hash('crc32b', $x['cifrado']) : null], $q->fetchAll());
               })(),
               'mensajes' => array_reverse($ms->fetchAll())]);
@@ -1845,6 +1845,33 @@ case 'archivar': {
     adr_json(['ok' => true, 'archivadas' => $q->rowCount()]);
 }
 
+/* Cambiar el objetivo, el rol o el «hasta» de algo ya asignado (01-12).
+   {cod, id, objetivo?, rol?, hasta?}: solo cambia lo que venga (null lo
+   quita). Lo escrito, los apuntes, la nota sellada y su recordatorio no
+   se tocan: son las mismas filas. Pasar a «consulta» quita el «hasta»;
+   pasar a «practica» sin fecha le da 7 días. No avisa a nadie. */
+case 'reasignar': {
+    if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
+    $cod = (string)($in['cod'] ?? '');
+    $id = (int)($in['id'] ?? $in['id_tarea'] ?? 0);
+    $nuevo = adr_lee_objetivo($in);
+    if (isset($nuevo['error'])) adr_json(['error' => $nuevo['error']], 400);
+    if (!$nuevo) adr_json(['error' => 'no viene nada que cambiar (objetivo, rol o hasta)'], 400);
+    $q = $db->prepare("SELECT * FROM tareas WHERE id = ? AND cod = ?");
+    $q->execute([$id, $cod]);
+    $t = $q->fetch();
+    if (!$t) adr_json(['error' => 'no existe'], 404);
+    if ($t['tipo'] !== 'herramienta') adr_json(['error' => 'objetivo y rol solo van en herramientas'], 409);
+    if ($t['hecho'] === 'retirada') adr_json(['error' => 'está quitada o archivada: devuélvela antes'], 409);
+    $f = adr_objetivo_final($t, $nuevo);
+    if (isset($f['error'])) adr_json(['error' => $f['error']], 400);
+    if ($f['rol'] === 'practica' && $f['hasta'] === null)
+        $f['hasta'] = adr_madrid()->modify('+' . ADR_DIAS_PRACTICA . ' days')->format('Y-m-d');
+    $db->prepare('UPDATE tareas SET objetivo = ?, rol = ?, hasta = ? WHERE id = ?')
+       ->execute([$f['objetivo'], $f['rol'], $f['hasta'], $id]);
+    adr_json(['ok' => true, 'id' => $id] + adr_objetivo_de($f + ['creado' => $t['creado']]));
+}
+
 /* Unir dos copias de la misma herramienta (11-11): la consola lo ofrece
    cuando una cuenta tiene dos veces la misma. {cod, de, en}: los apuntes
    de `de` pasan a `en`, y lo escrito y el recordatorio también si `en` no
@@ -1861,6 +1888,12 @@ case 'unir': {
     $q->execute([(int)($in['en'] ?? 0), $cod]); $en = $q->fetch();
     if (!$de || !$en || (int)$de['id'] === (int)$en['id']) adr_json(['error' => 'hacen falta dos herramientas distintas de esa cuenta'], 404);
     if (adr_herr_id($de) !== adr_herr_id($en)) adr_json(['error' => 'no son la misma herramienta'], 409);
+    /* 01-12: lo de practicar esta semana y lo de consultar son dos cosas,
+       aunque sea la misma herramienta: unidas, al pasar la semana la de
+       consultar se iría con ella a «De semanas anteriores». */
+    if ((($de['rol'] ?? null) === 'practica') !== (($en['rol'] ?? null) === 'practica')) {
+        adr_json(['error' => 'una es para practicar esta semana y la otra no: no se unen'], 409);
+    }
     if ((int)$de['para_v'] !== (int)$en['para_v'] && $de['borrador'] !== null && $en['borrador'] === null) {
         adr_json(['error' => 'lo escrito está cerrado con otra clave: reséllalo antes de unir'], 409);
     }
@@ -1886,10 +1919,24 @@ case 'unir': {
         $db->prepare('UPDATE tareas SET hecho = ?, actualizado = COALESCE(actualizado, ?) WHERE id = ?')
            ->execute([$de['hecho'] ?? $ahora, $de['actualizado'] ?? $ahora, (int)$en['id']]);
     }
+    /* 01-12: la que se queda hereda el objetivo y el uso si no los trae
+       (p. ej. el Mac manda la versión nueva sin objetivo y Adrián lo había
+       puesto en la vieja desde la consola). Lo que trae, se respeta. */
+    $hereda = [];
+    if (($en['objetivo'] ?? null) === null && ($de['objetivo'] ?? null) !== null) $hereda['objetivo'] = $de['objetivo'];
+    if (($en['rol'] ?? null) === null && ($de['rol'] ?? null) !== null) {
+        $hereda['rol'] = $de['rol'];
+        if ($de['rol'] === 'practica') $hereda['hasta'] = $de['hasta'];
+    }
+    if ($hereda) {
+        $db->prepare('UPDATE tareas SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($hereda))) . ' WHERE id = ?')
+           ->execute(array_merge(array_values($hereda), [(int)$en['id']]));
+    }
     $db->prepare("UPDATE tareas SET archivada_hecho = hecho, archivada = ?, hecho = 'retirada' WHERE id = ?")
        ->execute([$ahora, (int)$de['id']]);
     $db->commit();
-    adr_json(['ok' => true, 'apuntes_movidos' => $movidas, 'escrito_movido' => $escrito, 'archivada' => (int)$de['id']]);
+    adr_json(['ok' => true, 'apuntes_movidos' => $movidas, 'escrito_movido' => $escrito, 'archivada' => (int)$de['id'],
+              'heredado' => array_keys($hereda)]);
 }
 
 /* Todo lo que tiene una cuenta, para la consola (11-11): lo pendiente, lo
@@ -1901,7 +1948,7 @@ case 'cuenta_de': {
     if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
     $cod = (string)($in['cod'] ?? '');
     $q = $db->prepare("SELECT t.id, t.titulo, t.tipo, t.plantilla, t.modo, t.creado, t.caduca, t.hecho, t.actualizado, t.cambiada,
-                              t.origen, t.archivada, t.borrador IS NOT NULL AS con_escrito,
+                              t.origen, t.archivada, t.objetivo, t.rol, t.hasta, t.borrador IS NOT NULL AS con_escrito,
                               (SELECT COUNT(*) FROM entradas e WHERE e.tarea = t.id AND e.borrada = 0) AS apuntes,
                               (SELECT MAX(fecha) FROM entradas e WHERE e.tarea = t.id AND e.borrada = 0) AS ultimo_apunte
                        FROM tareas t WHERE t.cod = ? AND (t.hecho IS NULL OR t.hecho <> 'retirada' OR t.archivada IS NOT NULL)
@@ -1918,7 +1965,11 @@ case 'cuenta_de': {
                   'empezada' => $t['hecho'] !== null && $t['hecho'] !== 'retirada', 'actualizado' => $t['actualizado'],
                   'cambiada' => $t['cambiada'],
                   'origen' => $t['origen'], 'archivada' => $t['archivada'], 'con_escrito' => (bool)$t['con_escrito'],
-                  'apuntes' => (int)$t['apuntes'], 'ultimo_apunte' => $t['ultimo_apunte']];
+                  'apuntes' => (int)$t['apuntes'], 'ultimo_apunte' => $t['ultimo_apunte'],
+                  /* 01-12: para qué objetivo, cómo se usa y hasta cuándo, y si
+                     ya ha pasado su semana. Y si cuenta como «para hacer»
+                     (lo de consultar y lo de semanas pasadas, no). */
+                  'consulta' => adr_es_consulta($t)] + adr_objetivo_de($t);
     }
     adr_json(['tareas' => $out]);
 }
@@ -1956,7 +2007,7 @@ case 'panel_mac': {
                          GROUP BY cod")->fetchAll() as $r) $pend[$r['cod']] = (int)$r['n'];
     $tar = []; $desde = [];
     /* 12-11: lo de «Mis herramientas» no está «sin hacer» (adr_es_consulta). */
-    foreach ($db->query('SELECT cod, tipo, plantilla, creado FROM tareas WHERE hecho IS NULL')->fetchAll() as $r) {
+    foreach ($db->query('SELECT cod, tipo, plantilla, creado, rol, hasta FROM tareas WHERE hecho IS NULL')->fetchAll() as $r) {
         if (adr_es_consulta($r)) continue;
         $tar[$r['cod']] = ($tar[$r['cod']] ?? 0) + 1;
         if (!isset($desde[$r['cod']]) || $r['creado'] < $desde[$r['cod']]) $desde[$r['cod']] = $r['creado'];
@@ -2161,6 +2212,29 @@ case 'asignar': {
         adr_json(['error' => 'sustituye solo vale para herramientas'], 400);
     }
 
+    /* 01-12: objetivo, rol y hasta, OPCIONALES y solo en herramientas (ver
+       `objetivo` en lib/db.php). En otro tipo se aceptan y no se guardan:
+       la respuesta dice cuáles en `ignorados`. Mal formados, 400 con el
+       porqué: un id o una fecha rotos no se arreglan solos. */
+    $obj_in = adr_lee_objetivo($in);
+    if (isset($obj_in['error'])) adr_json(['error' => $obj_in['error']], 400);
+    $obj_ign = ($in['tipo'] ?? '') === 'herramienta' ? [] : array_keys($obj_in);
+    if ($obj_ign) $obj_in = [];
+    $obj_sql = function (array $antes) use ($obj_in): array {
+        $f = adr_objetivo_final($antes, $obj_in);
+        if (isset($f['error'])) adr_json(['error' => $f['error']], 400);
+        /* Lo de practicar sin fecha: 7 días (ver adr_practica_hasta). */
+        if ($f['rol'] === 'practica' && $f['hasta'] === null)
+            $f['hasta'] = adr_madrid()->modify('+' . ADR_DIAS_PRACTICA . ' days')->format('Y-m-d');
+        return $f;
+    };
+    /* ¿Se avisa por correo? Lo de consultar, no (12-11); lo de practicar,
+       sí, aunque el catálogo lo tenga por herramienta de consulta. */
+    $avisa_herr = function (array $def, array $f) use ($in): bool {
+        if (($in['avisar'] ?? true) === false) return false;
+        return !adr_es_consulta(['tipo' => 'herramienta', 'plantilla' => json_encode($def)] + $f);
+    };
+
     /* Una HERRAMIENTA (plan de seguridad, autorregistro, guía) no es un
        cuestionario: no tiene ítems ni opciones, tiene bloques y campos.
        La valida a fondo la consola; aquí lo justo para no guardar algo
@@ -2191,21 +2265,25 @@ case 'asignar': {
             /* 11-11, noche: y cuándo se cambió (`cambiada`): una herramienta
                que él cambia vuelve a ser «de ahora» aunque llevara meses
                sin usarse. */
-            $db->prepare('UPDATE tareas SET titulo = ?, plantilla = ?, cifrado = ?, para_v = ?, cambiada = ? WHERE id = ?')
+            $f = $obj_in ? $obj_sql($sus) : $sus;
+            $db->prepare('UPDATE tareas SET titulo = ?, plantilla = ?, cifrado = ?, para_v = ?, cambiada = ?,
+                                            objetivo = ?, rol = ?, hasta = ? WHERE id = ?')
                ->execute([mb_substr($titulo ?: (string)$sus['titulo'], 0, 80, 'UTF-8'), json_encode($res, JSON_UNESCAPED_UNICODE),
-                          $cif, (int)$in['para_v'], adr_ahora(), (int)$sus['id']]);
-            adr_json(['ok' => true, 'id' => (int)$sus['id'], 'sellada' => true, 'sustituida' => (int)$sus['id']]);
+                          $cif, (int)$in['para_v'], adr_ahora(), $f['objetivo'] ?? null, $f['rol'] ?? null, $f['hasta'] ?? null,
+                          (int)$sus['id']]);
+            adr_json(['ok' => true, 'id' => (int)$sus['id'], 'sellada' => true, 'sustituida' => (int)$sus['id'],
+                      'ignorados' => $obj_ign] + adr_objetivo_de($f + ['creado' => $sus['creado'] ?? null]));
         }
-        $db->prepare("INSERT INTO tareas (cod, titulo, plantilla, creado, caduca, tipo, cifrado, para_v, modo)
-                      VALUES (?,?,?,?,?,'herramienta',?,?,?)")
+        $f = $obj_sql([]);
+        $db->prepare("INSERT INTO tareas (cod, titulo, plantilla, creado, caduca, tipo, cifrado, para_v, modo, objetivo, rol, hasta)
+                      VALUES (?,?,?,?,?,'herramienta',?,?,?,?,?,?)")
            ->execute([$cod, mb_substr($titulo ?: 'Herramienta', 0, 80, 'UTF-8'), json_encode($res, JSON_UNESCAPED_UNICODE),
-                      adr_ahora(), $in['caduca'] ?? null, $cif, (int)$in['para_v'], $modo]);
+                      adr_ahora(), $in['caduca'] ?? null, $cif, (int)$in['para_v'], $modo, $f['objetivo'], $f['rol'], $f['hasta']]);
         $id = (int)$db->lastInsertId();
         /* 12-11: una herramienta para consultar no es «algo en tu cuenta» que
            haya que hacer: no manda el correo. */
-        if (($in['avisar'] ?? true) !== false
-            && !adr_es_consulta(['tipo' => 'herramienta', 'plantilla' => json_encode($res)])) adr_avisa($db, $ADR, $cod);
-        adr_json(['ok' => true, 'id' => $id, 'sellada' => true]);
+        if ($avisa_herr($res, $f)) adr_avisa($db, $ADR, $cod);
+        adr_json(['ok' => true, 'id' => $id, 'sellada' => true] + adr_objetivo_de($f));
     }
     if (($in['tipo'] ?? '') === 'herramienta') {
         if (!is_array($plantilla) || empty($plantilla['bloques']) || !is_array($plantilla['bloques'])
@@ -2214,20 +2292,24 @@ case 'asignar': {
             adr_json(['error' => 'la herramienta no tiene una forma válida'], 400);
         }
         if ($sus = adr_sustituida($db, $cod, $in, (string)$plantilla['id'])) {
-            $db->prepare('UPDATE tareas SET titulo = ?, plantilla = ?, cambiada = ? WHERE id = ?')
+            $f = $obj_in ? $obj_sql($sus) : $sus;
+            $db->prepare('UPDATE tareas SET titulo = ?, plantilla = ?, cambiada = ?, objetivo = ?, rol = ?, hasta = ? WHERE id = ?')
                ->execute([mb_substr($titulo ?: (string)$sus['titulo'], 0, 80, 'UTF-8'),
-                          json_encode($plantilla, JSON_UNESCAPED_UNICODE), adr_ahora(), (int)$sus['id']]);
-            adr_json(['ok' => true, 'id' => (int)$sus['id'], 'sustituida' => (int)$sus['id']]);
+                          json_encode($plantilla, JSON_UNESCAPED_UNICODE), adr_ahora(),
+                          $f['objetivo'] ?? null, $f['rol'] ?? null, $f['hasta'] ?? null, (int)$sus['id']]);
+            adr_json(['ok' => true, 'id' => (int)$sus['id'], 'sustituida' => (int)$sus['id'],
+                      'ignorados' => $obj_ign] + adr_objetivo_de($f + ['creado' => $sus['creado'] ?? null]));
         }
-        $db->prepare("INSERT INTO tareas (cod, titulo, plantilla, creado, caduca, tipo, modo)
-                      VALUES (?,?,?,?,?,'herramienta',?)")
+        $f = $obj_sql([]);
+        $db->prepare("INSERT INTO tareas (cod, titulo, plantilla, creado, caduca, tipo, modo, objetivo, rol, hasta)
+                      VALUES (?,?,?,?,?,'herramienta',?,?,?,?)")
            ->execute([$cod, mb_substr($titulo ?: 'Herramienta', 0, 80, 'UTF-8'),
                       json_encode($plantilla, JSON_UNESCAPED_UNICODE),
-                      adr_ahora(), $in['caduca'] ?? null, adr_modo_para($plantilla, $in['modo'] ?? null)]);
+                      adr_ahora(), $in['caduca'] ?? null, adr_modo_para($plantilla, $in['modo'] ?? null),
+                      $f['objetivo'], $f['rol'], $f['hasta']]);
         $id = (int)$db->lastInsertId();
-        if (($in['avisar'] ?? true) !== false
-            && !adr_es_consulta(['tipo' => 'herramienta', 'plantilla' => json_encode($plantilla)])) adr_avisa($db, $ADR, $cod);
-        adr_json(['ok' => true, 'id' => $id]);
+        if ($avisa_herr($plantilla, $f)) adr_avisa($db, $ADR, $cod);
+        adr_json(['ok' => true, 'id' => $id] + adr_objetivo_de($f));
     }
 
     /* La valoración de objetivos («¿cuánto has avanzado hacia cada uno?»,
@@ -2246,7 +2328,7 @@ case 'asignar': {
                       json_encode(['ids' => array_values($ids)]), adr_ahora(), $in['caduca'] ?? null]);
         $id = (int)$db->lastInsertId();
         if (($in['avisar'] ?? true) !== false) adr_avisa($db, $ADR, $cod);
-        adr_json(['ok' => true, 'id' => $id]);
+        adr_json(['ok' => true, 'id' => $id, 'ignorados' => $obj_ign]);
     }
 
     /* Se valida la forma aquí, no en el navegador. Una plantilla sin
@@ -2280,7 +2362,7 @@ case 'asignar': {
                   adr_ahora(), $in['caduca'] ?? null]);
     $id = (int)$db->lastInsertId();
     if (($in['avisar'] ?? true) !== false) adr_avisa($db, $ADR, $cod);
-    adr_json(['ok' => true, 'id' => $id]);
+    adr_json(['ok' => true, 'id' => $id, 'ignorados' => $obj_ign]);
 }
 
 /* El paciente pide la plantilla de UNA tarea suya. */
@@ -2446,7 +2528,7 @@ case 'recordatorio': {
     if (!$cod) adr_json(['error' => 'entra primero'], 401);
     $id = (int)($in['id'] ?? 0);
     $hora = (string)($in['hora'] ?? '');
-    $q = $db->prepare('SELECT tipo, plantilla FROM tareas WHERE id = ? AND cod = ?');
+    $q = $db->prepare('SELECT tipo, plantilla, rol, hasta, creado FROM tareas WHERE id = ? AND cod = ?');
     $q->execute([$id, $cod]);
     $t = $q->fetch();
     if (!$t) adr_json(['error' => 'no existe'], 404);
@@ -2714,12 +2796,14 @@ case 'pendientes': {
        que el Mac deja antes), con `activada: false`, para que el Mac vea
        que han llegado y no las cuente como «lleva días sin contestar». */
     $q = $db->query("SELECT t.cod, t.id, t.titulo, t.tipo, t.origen, t.creado, t.recordada, t.plantilla,
+                            t.objetivo, t.rol, t.hasta,
                             (p.activado IS NOT NULL) AS activada
                      FROM tareas t JOIN pacientes p ON p.cod = t.cod
                      WHERE t.hecho IS NULL AND p.cod <> 'hoja'
                      ORDER BY t.cod, t.creado");
     /* 12-11: sin lo de «Mis herramientas»: no es algo «sin contestar». */
-    adr_json(['pendientes' => array_values(array_map(function ($f) { $f['activada'] = (bool)$f['activada']; unset($f['plantilla']); return $f; },
+    adr_json(['pendientes' => array_values(array_map(function ($f) { $f['activada'] = (bool)$f['activada']; unset($f['plantilla']);
+            return array_merge($f, adr_objetivo_de($f)); },
         array_filter($q->fetchAll(), fn($f) => !adr_es_consulta($f))))]);
 }
 

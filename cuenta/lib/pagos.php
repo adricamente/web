@@ -396,7 +396,7 @@ function adr_cita_vispera(array $ADR, PDO $db, array $cita): array {
     $pend = 0;
     if ($cita['cod']) {
         require_once __DIR__ . '/herramientas.php';
-        $t = $db->prepare("SELECT t.tipo, t.plantilla FROM tareas t JOIN pacientes p ON p.cod = t.cod AND p.activado IS NOT NULL
+        $t = $db->prepare("SELECT t.tipo, t.plantilla, t.rol, t.hasta, t.creado FROM tareas t JOIN pacientes p ON p.cod = t.cod AND p.activado IS NOT NULL
                            WHERE t.cod = ? AND t.hecho IS NULL AND (t.caduca IS NULL OR t.caduca = '' OR substr(t.caduca, 1, 10) >= ?)");
         $t->execute([$cita['cod'], (new DateTime('now', new DateTimeZone('Europe/Madrid')))->format('Y-m-d')]);
         /* 12-11: ni una herramienta de «Mis herramientas» (adr_es_consulta). */

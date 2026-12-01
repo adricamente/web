@@ -195,6 +195,24 @@ function adr_db(array $ADR): PDO {
                «de ahora» cuando él la cambia (ver inactiva() en index.php).
                No dice nada de lo que pone. */
             'cambiada'        => 'TEXT',
+            /* 01-12 (Offline, decisión de Adrián): para qué objetivo es y
+               cómo se usa.
+                 objetivo → el id del objetivo («o4»), el mismo que va en
+                            claro en la valoración de objetivos. El TÍTULO
+                            del objetivo no está aquí: va sellado en «Mis
+                            objetivos» y lo pone el navegador.
+                 rol      → 'practica' (lo de esta semana) o 'consulta'
+                            (para tener a mano). NULL = como antes: lo
+                            decide el catálogo.
+                 hasta    → solo en 'practica': el día de la sesión en que
+                            se revisa (AAAA-MM-DD). Pasado ese día deja de
+                            contar y la cuenta la enseña en «De semanas
+                            anteriores», con lo escrito intacto.
+               Ninguno dice nada de lo que pone: un id, una palabra y una
+               fecha que el servidor ya tenía (la de la cita). */
+            'objetivo'        => 'TEXT',
+            'rol'             => 'TEXT',
+            'hasta'           => 'TEXT',
         ],
         'pacientes' => [
             /* Cuándo se le avisó por última vez de que tiene algo
