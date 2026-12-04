@@ -340,8 +340,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-01a';
-const ADR_ACCIONES_NUEVAS = ['asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-04a';
+const ADR_ACCIONES_NUEVAS = ['citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -856,11 +856,11 @@ case 'mios': {
                      importe y si está pagada. */
                   require_once __DIR__ . '/lib/pagos.php';
                   adr_pagos_tabla($db);
-                  $q = $db->prepare("SELECT inicio, importe, pagado_en, token, reembolsado FROM citas
+                  $q = $db->prepare("SELECT inicio, fin, importe, pagado_en, token, reembolsado FROM citas
                                      WHERE cod = ? AND estado = 'activa' AND inicio >= ? AND inicio <= ?
                                      ORDER BY inicio");
                   $q->execute([$cod, date('c', time() - 90 * 86400), date('c', time() + 60 * 86400)]);
-                  return array_map(fn($c) => ['inicio' => $c['inicio'], 'importe' => (int)$c['importe'],
+                  return array_map(fn($c) => ['inicio' => $c['inicio'], 'fin' => adr_cita_fin($c), 'importe' => (int)$c['importe'],
                       'pagado' => $c['pagado_en'] !== null, 'reembolsado' => (bool)$c['reembolsado'],
                       'url_pago' => $c['pagado_en'] === null ? adr_pagos_url($ADR, $c['token']) : null], $q->fetchAll());
               })(),
@@ -2887,6 +2887,9 @@ case 'cal_webhook': {
     $uid = (string)($p['uid'] ?? '');
     if ($uid === '') adr_json(['ok' => true, 'ignorada' => 'sin uid']);
     $inicio = !empty($p['startTime']) ? adr_inicio_madrid((string)$p['startTime']) : null;
+    /* 04-12: el fin real del evento (sesiones de 50 minutos). Si no viene,
+       adr_cita_fin pone inicio + 50. */
+    $fin = $inicio ? adr_cita_fin(['inicio' => $inicio, 'fin' => adr_fin_de((string)($p['endTime'] ?? ''))]) : null;
     $correo = adr_correo_normal((string)($p['attendees'][0]['email'] ?? ''));
     if ($ev === 'BOOKING_CANCELLED') {
         $db->prepare("UPDATE citas SET estado = 'cancelada' WHERE uid = ?")->execute([$uid]);
@@ -2900,8 +2903,8 @@ case 'cal_webhook': {
             $q->execute([$uid]);
             if (!$q->fetch()) {
                 /* El pago o el enlace se conservan: la misma fila pasa al uid nuevo y a la hora nueva. */
-                $db->prepare("UPDATE citas SET uid = ?, inicio = COALESCE(?, inicio), estado = 'activa' WHERE uid = ?")
-                   ->execute([$uid, $inicio, $viejo]);
+                $db->prepare("UPDATE citas SET uid = ?, inicio = COALESCE(?, inicio), fin = COALESCE(?, fin), estado = 'activa' WHERE uid = ?")
+                   ->execute([$uid, $inicio, $fin, $viejo]);
             }
             adr_json(['ok' => true, 'cambiada' => $uid]);
         }
@@ -2909,7 +2912,7 @@ case 'cal_webhook': {
            lo que cambia es solo la hora de esa misma fila. */
         $q->execute([$uid]);
         if ($q->fetch() && $inicio) {
-            $db->prepare("UPDATE citas SET inicio = ?, estado = 'activa' WHERE uid = ?")->execute([$inicio, $uid]);
+            $db->prepare("UPDATE citas SET inicio = ?, fin = ?, estado = 'activa' WHERE uid = ?")->execute([$inicio, $fin, $uid]);
             adr_json(['ok' => true, 'cambiada' => $uid, 'misma' => true]);
         }
         /* Sin la anterior: se trata como una reserva nueva. */
@@ -2923,7 +2926,7 @@ case 'cal_webhook': {
     $q->execute([$correo]);
     $cod = ($q->fetch()['cod'] ?? null);
     $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, (int)($cfg['importe'] ?? 30), 'cal',
-                          (string)($p['attendees'][0]['name'] ?? '') ?: null);
+                          (string)($p['attendees'][0]['name'] ?? '') ?: null, $fin);
     if (empty($cita['lugar']) && ($lugar = adr_cita_lugar($p))) {
         $db->prepare('UPDATE citas SET lugar = ? WHERE uid = ?')->execute([$lugar, $uid]);
         $cita['lugar'] = $lugar;
@@ -2979,7 +2982,7 @@ case 'estado_pagos': {
     $out = [];
     foreach ($q->fetchAll() as $c) {
         $vivo = $c['estado'] === 'activa' && $c['pagado_en'] === null;
-        $out[] = ['cod' => $c['cod'], 'uid' => $c['uid'], 'inicio' => $c['inicio'], 'importe' => (int)$c['importe'],
+        $out[] = ['cod' => $c['cod'], 'uid' => $c['uid'], 'inicio' => $c['inicio'], 'fin' => adr_cita_fin($c), 'importe' => (int)$c['importe'],
                   'pagado_en' => $c['pagado_en'], 'url_pago' => $vivo ? adr_pagos_url($ADR, $c['token']) : null,
                   'reembolsado' => (bool)$c['reembolsado'], 'cancelada' => $c['estado'] !== 'activa',
                   'stripe_id' => $c['pago_ref'] ?: null,
@@ -3018,7 +3021,14 @@ case 'crear_pago': {
     $uid = 'mac-' . substr(hash('sha256', ($cod ?: $correo) . '|' . $inicio), 0, 24);
     $cfg = adr_pagos_cfg($ADR) ?: [];
     $nombre = trim((string)($in['nombre'] ?? '')) ?: null;
-    $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, max(1, (int)($in['importe'] ?? ($cfg['importe'] ?? 30))), 'mac', $nombre);
+    /* 04-12: `fin` opcional (ISO); sin él, inicio + 50 minutos. */
+    $finIn = adr_fin_de(is_string($in['fin'] ?? null) ? $in['fin'] : null);
+    $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, max(1, (int)($in['importe'] ?? ($cfg['importe'] ?? 30))), 'mac', $nombre, $finIn);
+    if ($finIn !== null && ($f = adr_cita_fin(['inicio' => $inicio, 'fin' => $finIn])) !== ($cita['fin'] ?? null)) {
+        /* La misma cita, pedida otra vez con otro fin: manda el nuevo. */
+        $db->prepare('UPDATE citas SET fin = ? WHERE uid = ?')->execute([$f, $uid]);
+        $cita['fin'] = $f;
+    }
     if (!empty($in['lugar']) && in_array($in['lugar'], ['online', 'presencial'], true) && empty($cita['lugar'])) {
         $db->prepare('UPDATE citas SET lugar = ? WHERE uid = ?')->execute([$in['lugar'], $uid]);
         $cita['lugar'] = $in['lugar'];

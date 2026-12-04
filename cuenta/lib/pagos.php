@@ -47,7 +47,10 @@ function adr_pagos_tabla(PDO $db): void {
     $hay = array_column($db->query('PRAGMA table_info(citas)')->fetchAll(), 'name');
     /* 17-10: `vispera` = cuándo salió el recordatorio de la víspera (lo
        mande el portal o, si el Mac lo mandó antes, lo que él diga). */
-    foreach (['nombre' => 'TEXT', 'cliente' => 'TEXT', 'comision' => 'REAL', 'lugar' => 'TEXT', 'vispera' => 'TEXT'] as $col => $tipo) {
+    /* 04-12: `fin` = cuándo acaba la sesión, el endTime que manda Cal.com
+       (o inicio + ADR_SESION_MIN si no lo hay). */
+    foreach (['nombre' => 'TEXT', 'cliente' => 'TEXT', 'comision' => 'REAL', 'lugar' => 'TEXT', 'vispera' => 'TEXT',
+              'fin' => 'TEXT'] as $col => $tipo) {
         if (!in_array($col, $hay, true)) $db->exec("ALTER TABLE citas ADD COLUMN $col $tipo");
     }
 }
@@ -95,6 +98,28 @@ function adr_dia_hora(string $iso): array {
             $d->format('H:i')];
 }
 
+/* 04-12: las sesiones duran 50 minutos (decisión de Adrián). Es lo que
+   dicen los correos y lo que se usa cuando una cita no trae su hora de
+   fin. Si Cal.com manda el fin del evento, manda el fin. */
+const ADR_SESION_MIN = 50;
+
+/** Cuándo acaba la cita (ISO, hora de Madrid): su `fin` si es creíble
+ *  (de 15 minutos a 3 horas después del inicio), o inicio + 50 minutos. */
+function adr_cita_fin(array $cita): string {
+    $ini = strtotime((string)($cita['inicio'] ?? ''));
+    $fin = !empty($cita['fin']) ? strtotime((string)$cita['fin']) : false;
+    if ($ini !== false && $fin !== false && $fin - $ini >= 15 * 60 && $fin - $ini <= 180 * 60) return adr_inicio_madrid((string)$cita['fin']);
+    return adr_inicio_madrid(date('c', ($ini ?: time()) + ADR_SESION_MIN * 60));
+}
+
+/** El fin que trae una petición (endTime de Cal.com o `fin` del Mac), ya
+ *  en hora de Madrid, o null si no viene o no se entiende. */
+function adr_fin_de(?string $iso): ?string {
+    $iso = trim((string)$iso);
+    if ($iso === '' || strtotime($iso) === false) return null;
+    return adr_inicio_madrid($iso);
+}
+
 function adr_inicio_madrid(string $iso): string {
     $d = new DateTime($iso);
     $d->setTimezone(new DateTimeZone('Europe/Madrid'));
@@ -103,14 +128,15 @@ function adr_inicio_madrid(string $iso): string {
 
 /** Crea la cita (o devuelve la que ya hay con ese uid). */
 function adr_cita_crea(PDO $db, string $uid, ?string $cod, string $correo, string $inicio, int $importe,
-                       string $origen, ?string $nombre = null): array {
+                       string $origen, ?string $nombre = null, ?string $fin = null): array {
     $q = $db->prepare('SELECT * FROM citas WHERE uid = ?');
     $q->execute([$uid]);
     if ($f = $q->fetch()) return $f;
-    $db->prepare('INSERT INTO citas (uid, cod, correo, inicio, importe, token, origen, creado, nombre)
-                  VALUES (?,?,?,?,?,?,?,?,?)')
+    $db->prepare('INSERT INTO citas (uid, cod, correo, inicio, importe, token, origen, creado, nombre, fin)
+                  VALUES (?,?,?,?,?,?,?,?,?,?)')
        ->execute([$uid, $cod, $correo, $inicio, $importe, adr_pagos_token(), $origen, date('c'),
-                  $nombre !== null ? mb_substr(trim($nombre), 0, 80) : null]);
+                  $nombre !== null ? mb_substr(trim($nombre), 0, 80) : null,
+                  adr_cita_fin(['inicio' => $inicio, 'fin' => $fin])]);
     $q->execute([$uid]);
     return $q->fetch();
 }
@@ -301,7 +327,7 @@ function adr_cita_avisa(array $ADR, PDO $db, array $cita): array {
         . '<p style="margin:0 0 18px">' . ($pila !== '' ? 'Hola, ' . $h($pila) . ':<br>' : '')
         . 'Tu sesión está reservada. Para dejarla confirmada solo falta el pago: puedes hacerlo ahora o en cualquier momento antes de la sesión.</p>'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15.5px;line-height:1.4">'
-        . $fila('Sesión', 'Sesión individual · entre 50 y 60 minutos')
+        . $fila('Sesión', 'Sesión individual · ' . ADR_SESION_MIN . ' minutos')
         . $fila('Fecha', $h(mb_strtoupper(mb_substr($dia, 0, 1)) . mb_substr($dia, 1)) . ' de ' . $anio)
         . $fila('Hora', $hora . ' <span style="font-weight:400;color:#6C6963">(hora peninsular)</span>')
         . ($lugar ? $fila('Dónde', $h($lugar)) : '')
@@ -322,7 +348,7 @@ function adr_cita_avisa(array $ADR, PDO $db, array $cita): array {
 
     $texto = ($pila !== '' ? "Hola, $pila:\n\n" : '')
         . "Falta el pago de tu sesión. Tu sesión está reservada; para dejarla confirmada solo falta el pago: puedes hacerlo ahora o en cualquier momento antes de la sesión.\n\n"
-        . "Sesión: Sesión individual · entre 50 y 60 minutos\n"
+        . "Sesión: Sesión individual · " . ADR_SESION_MIN . " minutos\n"
         . "Fecha: $dia de $anio\nHora: $hora (hora peninsular)\n"
         . ($lugar ? "Dónde: $lugar\n" : '')
         . "Importe: $imp,00 € (exento de IVA)\n\n"

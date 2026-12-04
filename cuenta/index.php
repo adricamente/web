@@ -2188,7 +2188,11 @@ function pintaPagos(lista) {
     }
     c.appendChild(f);
   });
-  const cerca = pend.find(p => { const d = new Date(p.inicio).getTime() - ahora; return d < 48 * 3600e3 && d > -3600e3; });
+  /* Hasta que acaba la sesión (su `fin`, o 50 minutos), no una hora. */
+  const cerca = pend.find(p => {
+    const ini = new Date(p.inicio).getTime();
+    return ini - ahora < 48 * 3600e3 && finSesion(ini, p.fin) > ahora;
+  });
   if (cerca) {
     $('ir-pago-txt').textContent = 'De tu sesión del ' + fechaSesion(cerca.inicio) + '. Págala en un minuto.';
     ir.hidden = false;
@@ -2199,9 +2203,17 @@ function pintaPagos(lista) {
 
 /* --- La próxima sesión ------------------------------------------------
    La publica el Mac sellada: {proxima: ISO, meet: url, cambiar?: url,
-   nombre?: «Marta»}. El botón de la videollamada se enciende 10 minutos
-   antes y se apaga una hora después de empezar. Solo se aceptan
-   enlaces https: lo que se pinta como botón no puede ser otra cosa. */
+   nombre?: «Marta», fin?: ISO}. El botón de la videollamada se enciende
+   10 minutos antes y se apaga cuando acaba la sesión: en `fin` si el Mac
+   lo manda y, si no, a los 50 minutos (04-12: las sesiones duran 50).
+   Solo se aceptan enlaces https: lo que se pinta como botón no puede ser
+   otra cosa. */
+/* Cuándo acaba una sesión que empieza en `ini` (ms): su `fin` si es
+   creíble (de 15 minutos a 3 horas después) o, si no, 50 minutos. */
+function finSesion(ini, fin) {
+  const SESION_MIN = 50, f = fin ? new Date(fin).getTime() : NaN;
+  return (!isNaN(f) && f - ini >= 15 * 60000 && f - ini <= 180 * 60000) ? f : ini + SESION_MIN * 60000;
+}
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
                  'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -2222,7 +2234,9 @@ async function pintaAgenda(meta, v) {
     $('hola').textContent = 'Hola, ' + d.nombre.trim().split(/\s+/)[0];
   }
   const t = d && d.proxima ? new Date(d.proxima) : null;
-  if (!t || isNaN(t) || t.getTime() < Date.now() - 60 * 60000) return;
+  if (!t || isNaN(t)) return;
+  const acaba = finSesion(t.getTime(), d.fin);
+  if (acaba < Date.now()) return;
   AGENDA = d;
   /* El día, en grande; la hora, debajo. «jueves» con mayúscula porque
      abre la línea. */
@@ -2234,7 +2248,7 @@ async function pintaAgenda(meta, v) {
   cambiar.hidden = !esHttps(d.cambiar);
   if (!cambiar.hidden) cambiar.href = d.cambiar;
   const reloj = () => {
-    const ahora = Date.now(), abre = t.getTime() - 10 * 60000, cierra = t.getTime() + 60 * 60000;
+    const ahora = Date.now(), abre = t.getTime() - 10 * 60000, cierra = acaba;
     const b = $('ag-entrar');
     const listo = esHttps(d.meet) && ahora >= abre && ahora <= cierra;
     if (listo) { b.href = d.meet; b.removeAttribute('aria-disabled'); b.classList.remove('apagado'); }
