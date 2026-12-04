@@ -1,6 +1,6 @@
 # adricamente
 
-> Web de Adrián Cuñat Andrés, psicólogo colegiado nº CM03836 (Colegio Oficial de Psicología de Castilla-La Mancha), cursando el Máster en Psicología General Sanitaria, en prácticas supervisadas en el centro sanitario Neurococos. No ejerce por cuenta propia: el servicio lo presta y lo factura el centro, con supervisión. Terapia psicológica online por videollamada para personas residentes en España o en otro país de la Unión Europea (adultas), con terapias contextuales y cognitivo-conductuales, sobre todo para ansiedad, ánimo bajo, autoestima y procrastinación, y también para estrés y burnout, pareja y relaciones (en terapia individual, no de pareja), ansiedad social y duelo. Espacio seguro LGTBI+. Sesión de entre 50 y 60 minutos a 30 €; la primera media hora es gratis.
+> Web de Adrián Cuñat Andrés, psicólogo colegiado nº CM03836 (Colegio Oficial de Psicología de Castilla-La Mancha), cursando el Máster en Psicología General Sanitaria, en prácticas supervisadas en el centro sanitario Neurococos. No ejerce por cuenta propia: el servicio lo presta y lo factura el centro, con supervisión. Terapia psicológica online por videollamada para personas residentes en España o en otro país de la Unión Europea (adultas), con terapias contextuales y cognitivo-conductuales, sobre todo para ansiedad, ánimo bajo, autoestima y procrastinación, y también para estrés y burnout, pareja y relaciones (en terapia individual, no de pareja), ansiedad social y duelo. Espacio seguro LGTBI+. Sesión de 50 minutos a 30 €; la primera media hora es gratis.
 
 Todo el contenido divulgativo es información general, con fuentes, y no sustituye una evaluación. En crisis en España: 024 (conducta suicida, 24 h, gratuito) o 112.
 
@@ -35,7 +35,7 @@ Actualizado el 13 de noviembre de 2026.
 - [Espacio seguro LGTBI+](https://adricamente.com/lgtbi/).
 - [Quién es quién en salud mental](https://adricamente.com/quien-es-quien-en-salud-mental/): psicólogo, PGS, clínico, psiquiatra y cómo comprobarlos.
 - [Cuánto cuesta un psicólogo online](https://adricamente.com/cuanto-cuesta-un-psicologo-online/): comparativa de precios en España.
-- [Psicólogo online económico](https://adricamente.com/psicologo-online-economico/): 30 € la sesión de 50 a 60 minutos, qué incluye, por qué cuesta menos (prácticas supervisadas) y lo que no se rebaja.
+- [Psicólogo online económico](https://adricamente.com/psicologo-online-economico/): 30 € la sesión de 50 minutos, qué incluye, por qué cuesta menos (prácticas supervisadas) y lo que no se rebaja.
 - [Psicólogo en prácticas supervisadas](https://adricamente.com/psicologo-en-practicas/): qué significa atender en prácticas supervisadas, quién revisa el caso entre sesiones, quién factura y cómo comprobar la colegiación.
 - [Psicólogo online para ataques de pánico](https://adricamente.com/areas/ansiedad/ataques-de-panico/): cómo se trabaja el pánico por videollamada (terapia cognitivo-conductual y exposición a las sensaciones), cuándo ir antes al médico o al 112.
 - [Psicólogo online para la hipocondría o ansiedad por la salud](https://adricamente.com/areas/ansiedad/ansiedad-por-la-salud/): por qué la terapia no consiste en tranquilizar, cómo se coordina con el médico y qué se trabaja.
