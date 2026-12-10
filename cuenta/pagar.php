@@ -24,7 +24,8 @@ function pagar_pagina(string $titulo, string $texto, int $codigo = 200): never {
     $boton = $GLOBALS['pagar_cuenta'] ? '<p><a class="boton" href="index.php">Ir a mi cuenta</a></p>' : '';
     adr_pagina('Pago | adricamente',
         '<div class="centrado"><h1>' . htmlspecialchars($titulo) . '</h1><p>' . $texto . '</p>' . $boton
-        . '<p class="apunte">Adrián Cuñat Andrés · Psicólogo colegiado nº CM03836 · '
+        /* 10-12, clínico-legal: quién cobra, también aquí (no solo en el correo). */
+        . '<p class="apunte">Adrián Cuñat Andrés · Psicólogo colegiado nº CM03836 · Pagos y facturas: Clínica Neurococos · '
         . '<a href="mailto:hola@adricamente.com">hola@adricamente.com</a></p></div>');
 }
 
@@ -61,6 +62,23 @@ if ($cita['pagado_en'] !== null) {
         'Tu sesión del ' . htmlspecialchars($dia) . ' a las ' . $hora . ' queda confirmada. Stripe te manda el recibo por correo.');
 }
 if ($cita['estado'] !== 'activa') {
+    /* 10-12 (nota de Offline del 18-11): decir lo que de verdad ha pasado.
+       «Se canceló» asustaba a quien tenía la sesión en pie y ya pagada. */
+    /* Orden (clínico-legal, 10-12): lo cancelado en Cal.com, primero; una
+       cita cancelada nunca dice «sigue en pie», aunque tuviera un pago. */
+    $motivo = $cita['anulada_por'] ?? null;
+    if ($motivo === 'cal') {
+        pagar_pagina('Esta cita ya no está activa', 'Se canceló o se cambió de hora. Si ya la habías pagado, escribe a '
+            . '<a href="mailto:hola@adricamente.com">hola@adricamente.com</a> y te digo qué pasa con el pago.');
+    }
+    $cubre = adr_cita_misma($db, $cita['cod'], (string)$cita['correo'], (string)$cita['inicio'], (string)$cita['uid']);
+    if ($cubre && $cubre['pagado_en'] !== null) {
+        pagar_pagina('Esta sesión ya está pagada',
+            'Tu sesión del ' . htmlspecialchars($dia) . ' a las ' . $hora . ' sigue en pie. Se usó el pago de una sesión anterior. No tienes que hacer nada.');
+    }
+    if ($motivo === 'mac') {
+        pagar_pagina('No tienes que pagar esta sesión', 'No tienes que hacer nada. Si tienes cualquier duda, escribe a <a href="mailto:hola@adricamente.com">hola@adricamente.com</a>.');
+    }
     pagar_pagina('Esta cita ya no está activa', 'Se canceló o se cambió de hora. Si crees que es un error, escribe a <a href="mailto:hola@adricamente.com">hola@adricamente.com</a>.');
 }
 if ($ok !== '') {

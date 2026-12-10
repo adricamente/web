@@ -49,10 +49,148 @@ function adr_pagos_tabla(PDO $db): void {
        mande el portal o, si el Mac lo mandó antes, lo que él diga). */
     /* 04-12: `fin` = cuándo acaba la sesión, el endTime que manda Cal.com
        (o inicio + ADR_SESION_MIN si no lo hay). */
+    /* 10-12 (notas de Offline del 18-11, 24-11, 29-11 y 10-12):
+         cal_uid        → la reserva de Cal.com que cubre esta fila cuando
+                          no es la suya (un pago movido a otra cita, o un
+                          cobro que creó antes el Mac);
+         avisar_desde   → el correo de pago no sale al reservar sino desde
+                          esta hora (15 minutos después), y solo si sigue
+                          pendiente;
+         anulada_por    → 'cal' (cancelada en Cal.com), 'mac' («no se
+                          cobra») o 'credito' (la cubre un pago anterior):
+                          para que pagar.php diga lo que de verdad pasa;
+         aviso_importe  → el importe necesita que lo mire Adrián (alguien
+                          nuevo en el evento de pacientes). */
     foreach (['nombre' => 'TEXT', 'cliente' => 'TEXT', 'comision' => 'REAL', 'lugar' => 'TEXT', 'vispera' => 'TEXT',
-              'fin' => 'TEXT'] as $col => $tipo) {
+              'fin' => 'TEXT', 'cal_uid' => 'TEXT', 'avisar_desde' => 'TEXT', 'anulada_por' => 'TEXT',
+              'aviso_importe' => 'TEXT'] as $col => $tipo) {
         if (!in_array($col, $hay, true)) $db->exec("ALTER TABLE citas ADD COLUMN $col $tipo");
     }
+    $db->exec('CREATE INDEX IF NOT EXISTS i_citas_cal_uid ON citas(cal_uid)');
+    /* Una sesión pagada que pasa a la siguiente (24-11): la pone el Mac al
+       marcar una falta como «no se cobra». Una por cuenta. */
+    $db->exec('CREATE TABLE IF NOT EXISTS creditos (cod TEXT PRIMARY KEY, uid_pago TEXT NOT NULL, hasta TEXT, creado TEXT NOT NULL)');
+}
+
+/* --- Importe por fecha y por evento (10-12, decisión de Adrián) ----------
+   Citas hasta el domingo 3-01-2027: 30 €. Desde el lunes 4-01-2027
+   (sesión de 50 minutos): 40 € quien ya era paciente en 2026 y 50 € quien
+   es nuevo. Cuenta la FECHA DE LA CITA. En Cal.com hay un evento público
+   (50 €) y otro oculto para pacientes (40 €): el importe sale del evento
+   reservado (`eventos` en la configuración: slug → importe). Si alguien
+   que no consta como paciente de 2026 reserva el de 40 €, no se cambia
+   solo: se apunta en `aviso_importe` para que lo mire Adrián. */
+const ADR_PRECIO_CAMBIO = '2027-01-04';
+const ADR_IMPORTE_ANTES = 30;
+const ADR_IMPORTE_PACIENTE = 40;
+const ADR_IMPORTE_NUEVO = 50;
+const ADR_AVISO_ESPERA_MIN = 15;
+
+/** ¿Consta como paciente de 2026? Su cuenta se dio de alta antes del
+ *  1-01-2027, o tiene alguna cita antes de esa fecha (por cuenta o por
+ *  correo). El Mac lo sabe mejor (agenda, asistencia, S0); esto es lo que
+ *  ve el servidor. */
+function adr_paciente_2026(PDO $db, ?string $cod, string $correo): bool {
+    if ($cod) {
+        $q = $db->prepare("SELECT 1 FROM pacientes WHERE cod = ? AND substr(alta, 1, 10) < '2027-01-01'");
+        $q->execute([$cod]);
+        if ($q->fetch()) return true;
+    }
+    $q = $db->prepare("SELECT 1 FROM pacientes WHERE correo = ? AND substr(alta, 1, 10) < '2027-01-01'");
+    $q->execute([$correo]);
+    if ($q->fetch()) return true;
+    $q = $db->prepare("SELECT 1 FROM citas WHERE (correo = ? OR (? IS NOT NULL AND cod = ?)) AND substr(inicio, 1, 10) < '2027-01-01'
+                       AND estado != 'prueba' LIMIT 1");
+    $q->execute([$correo, $cod, $cod]);
+    return (bool)$q->fetch();
+}
+
+/** [importe, aviso|null] para una cita. `slug` = el evento de Cal.com
+ *  (null si la crea el Mac). */
+function adr_importe_para(PDO $db, array $cfg, string $inicio, ?string $cod, string $correo, ?string $slug = null): array {
+    if (substr(adr_inicio_madrid($inicio), 0, 10) < ADR_PRECIO_CAMBIO) return [(int)($cfg['importe'] ?? ADR_IMPORTE_ANTES), null];
+    $de2026 = adr_paciente_2026($db, $cod, $correo);
+    $ev = is_array($cfg['eventos'] ?? null) ? $cfg['eventos'] : [];
+    if ($slug !== null && isset($ev[$slug])) {
+        $imp = (int)$ev[$slug];
+        $aviso = ($imp < ADR_IMPORTE_NUEVO && !$de2026)
+            ? 'reservó el evento de pacientes (' . $imp . ' €) y el portal no le ve citas ni cuenta de 2026: mira si es nuevo (' . ADR_IMPORTE_NUEVO . ' €)'
+            : null;
+        return [$imp, $aviso];
+    }
+    return [$de2026 ? ADR_IMPORTE_PACIENTE : ADR_IMPORTE_NUEVO, null];
+}
+
+/** ¿Es de un evento de pago? El de siempre (`slug`) o uno de `eventos`. */
+function adr_slug_de_pago(array $cfg, string $slug): bool {
+    if ($slug === '') return false;
+    if (!empty($cfg['slug']) && $slug === $cfg['slug']) return true;
+    return is_array($cfg['eventos'] ?? null) && isset($cfg['eventos'][$slug]);
+}
+
+/** La fila de una reserva de Cal.com: la suya (uid) o la que la cubre
+ *  (cal_uid). Si hay varias, la activa primero. */
+function adr_cita_de_uid(PDO $db, string $uid): ?array {
+    if ($uid === '') return null;
+    $q = $db->prepare("SELECT * FROM citas WHERE uid = ? OR cal_uid = ? ORDER BY (estado = 'activa') DESC, (uid = ?) DESC LIMIT 1");
+    $q->execute([$uid, $uid, $uid]);
+    return $q->fetch() ?: null;
+}
+
+/** Otra fila activa para la misma persona y la misma hora (la creó el
+ *  Mac antes de que llegara Cal.com, o al revés). */
+function adr_cita_misma(PDO $db, ?string $cod, string $correo, string $inicio, string $excepto = ''): ?array {
+    $q = $db->prepare("SELECT * FROM citas WHERE estado = 'activa' AND inicio = ? AND uid != ?
+                       AND (correo = ? OR (? IS NOT NULL AND cod = ?)) ORDER BY (pagado_en IS NOT NULL) DESC, creado LIMIT 1");
+    $q->execute([adr_inicio_madrid($inicio), $excepto, $correo, $cod, $cod]);
+    return $q->fetch() ?: null;
+}
+
+/** Cubrir una cita con un pago anterior (crédito): la fila PAGADA pasa a
+ *  la hora de la cita nueva y la cubre (cal_uid); el cobro nuevo, si lo
+ *  había, se anula como 'credito'. Devuelve la fila pagada o null. */
+function adr_aplica_credito(PDO $db, string $cod, array $nueva): ?array {
+    $q = $db->prepare('SELECT * FROM creditos WHERE cod = ?');
+    $q->execute([$cod]);
+    $cr = $q->fetch();
+    if (!$cr) return null;
+    if (!empty($cr['hasta']) && substr((string)$nueva['inicio'], 0, 10) > $cr['hasta']) return null;
+    $q = $db->prepare("SELECT * FROM citas WHERE uid = ? AND pagado_en IS NOT NULL AND reembolsado = 0");
+    $q->execute([$cr['uid_pago']]);
+    $pago = $q->fetch();
+    if (!$pago) return null;
+    $cubre = $nueva['cal_uid'] ?? null ?: (($nueva['origen'] ?? '') === 'cal' ? $nueva['uid'] : null);
+    $db->prepare("UPDATE citas SET inicio = ?, fin = ?, cal_uid = ?, estado = 'activa', anulada_por = NULL WHERE uid = ?")
+       ->execute([$nueva['inicio'], adr_cita_fin($nueva), $cubre, $pago['uid']]);
+    if (!empty($nueva['uid']) && $nueva['uid'] !== $pago['uid']) {
+        $db->prepare("UPDATE citas SET estado = 'cancelada', anulada_por = 'credito', avisar_desde = NULL
+                      WHERE uid = ? AND pagado_en IS NULL")->execute([$nueva['uid']]);
+    }
+    $db->prepare('DELETE FROM creditos WHERE cod = ?')->execute([$cod]);
+    $q = $db->prepare('SELECT * FROM citas WHERE uid = ?');
+    $q->execute([$pago['uid']]);
+    return $q->fetch() ?: null;
+}
+
+/** Los correos de pago que esperaban (15 minutos después de reservar): los
+ *  que siguen pendientes de verdad. Se llama desde el cron (`latido`) y
+ *  desde `estado_pagos` (el Mac, cada 5 minutos). Devuelve cuántos salen. */
+function adr_avisos_pago(PDO $db, array $ADR): int {
+    $n = 0;
+    $q = $db->query("SELECT * FROM citas WHERE avisar_desde IS NOT NULL AND avisado IS NULL");
+    foreach ($q->fetchAll() as $c) {
+        if (strtotime((string)$c['avisar_desde']) > time()) continue;
+        $quita = fn() => $db->prepare('UPDATE citas SET avisar_desde = NULL WHERE uid = ?')->execute([$c['uid']]);
+        /* Ya no hace falta: pagada, anulada, cancelada, o cubierta por un
+           pago movido a la misma hora. (Una cita ya pasada sí se avisa, como
+           antes al reservar: si no está pagada, hay que pagarla.) */
+        if ($c['estado'] !== 'activa' || $c['pagado_en'] !== null) { $quita(); continue; }
+        $otra = adr_cita_misma($db, $c['cod'], (string)$c['correo'], (string)$c['inicio'], (string)$c['uid']);
+        if ($otra && $otra['pagado_en'] !== null) { $quita(); continue; }
+        $r = adr_cita_avisa($ADR, $db, $c);
+        if ($r['enviado'] || ($r['error'] ?? '') === 'en_cola') { $quita(); $n++; }
+    }
+    return $n;
 }
 
 /** La configuración de pagos: {stripe_clave, stripe_webhook, cal_secreto,

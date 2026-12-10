@@ -340,8 +340,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-04a';
-const ADR_ACCIONES_NUEVAS = ['citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-10a';
+const ADR_ACCIONES_NUEVAS = ['credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -1370,6 +1370,7 @@ case 'recoger': {
        la mañana a Adrián. Si fallan, la recogida sigue. */
     try { adr_recordatorios($db, $ADR); adr_resumen_dia($db, $ADR); } catch (Throwable $e) {}
     try { require_once __DIR__ . '/lib/pagos.php'; adr_visperas($db, $ADR); } catch (Throwable $e) {}
+    try { adr_pagos_tabla($db); adr_avisos_pago($db, $ADR); } catch (Throwable $e) {}   /* 10-12 */
     /* Con los justificantes (fotos y PDF de varios megas) cincuenta
        sobres pueden ser cientos de megas en una sola respuesta. Se corta
        por tamaño: lo que no quepa sale en la pasada siguiente, cinco
@@ -2580,6 +2581,7 @@ case 'latido': {
     try { adr_frenos_caducados($db); } catch (Throwable $e) {}   /* 09-11 */
     try { adr_recordatorios($db, $ADR); adr_resumen_dia($db, $ADR); } catch (Throwable $e) {}
     try { require_once __DIR__ . '/lib/pagos.php'; adr_visperas($db, $ADR); } catch (Throwable $e) {}
+    try { adr_pagos_tabla($db); adr_avisos_pago($db, $ADR); } catch (Throwable $e) {}   /* 10-12 */
     adr_json(['ok' => true]);
 }
 
@@ -2873,67 +2875,111 @@ case 'cal_webhook': {
     $slug = (string)($p['type'] ?? ($p['eventType']['slug'] ?? ''));
     /* Registro de lo que llega (15-10: una cita salía un día distinto
        del de Cal.com). Solo lo que hace falta para entenderlo: evento,
-       uids, hora y tipo. Sin nombres ni correos. Se guardan los 300
-       últimos. */
+       uids, hora, tipo y (10-12) qué se hizo con él. Sin nombres ni
+       correos. Se guardan los 300 últimos. */
     $db->exec('CREATE TABLE IF NOT EXISTS cal_eventos (id INTEGER PRIMARY KEY, llegado TEXT, evento TEXT, slug TEXT,
                uid TEXT, uid_anterior TEXT, inicio TEXT, inicio_anterior TEXT)');
-    $db->prepare('INSERT INTO cal_eventos (llegado, evento, slug, uid, uid_anterior, inicio, inicio_anterior) VALUES (?,?,?,?,?,?,?)')
-       ->execute([adr_ahora(), $ev, $slug, (string)($p['uid'] ?? ''),
-                  (string)($p['rescheduleUid'] ?? ($p['fromReschedule'] ?? ($p['originalRescheduledBooking']['uid'] ?? ''))),
-                  (string)($p['startTime'] ?? ''), (string)($p['rescheduleStartTime'] ?? '')]);
+    if (!in_array('resultado', array_column($db->query('PRAGMA table_info(cal_eventos)')->fetchAll(), 'name'), true)) {
+        $db->exec('ALTER TABLE cal_eventos ADD COLUMN resultado TEXT');
+    }
+    $viejo = (string)($p['rescheduleUid'] ?? ($p['fromReschedule'] ?? ($p['originalRescheduledBooking']['uid'] ?? '')));
+    $db->prepare('INSERT INTO cal_eventos (llegado, evento, slug, uid, uid_anterior, inicio, inicio_anterior, resultado) VALUES (?,?,?,?,?,?,?,?)')
+       ->execute([adr_ahora(), $ev, $slug, (string)($p['uid'] ?? ''), $viejo,
+                  (string)($p['startTime'] ?? ''), (string)($p['rescheduleStartTime'] ?? ''), 'recibido (sin terminar)']);
+    $ev_id = (int)$db->lastInsertId();
     $db->exec('DELETE FROM cal_eventos WHERE id NOT IN (SELECT id FROM cal_eventos ORDER BY id DESC LIMIT 300)');
-    if ($ev === 'PING') adr_json(['ok' => true, 'ping' => true]);
-    if (empty($cfg['slug']) || $slug !== $cfg['slug']) adr_json(['ok' => true, 'ignorada' => 'otro tipo de cita']);
+    /* 10-12: cada respuesta deja dicho qué se hizo. Si algo falla por
+       dentro, la fila se queda en «recibido (sin terminar)» y la respuesta
+       es un 500, así que Cal.com lo reintenta. */
+    $sale = function (array $r, string $res) use ($db, $ev_id): never {
+        $db->prepare('UPDATE cal_eventos SET resultado = ? WHERE id = ?')->execute([mb_substr($res, 0, 200), $ev_id]);
+        adr_json($r);
+    };
+    if ($ev === 'PING') $sale(['ok' => true, 'ping' => true], 'ping');
+    if (!adr_slug_de_pago($cfg, $slug)) $sale(['ok' => true, 'ignorada' => 'otro tipo de cita'], 'ignorada: el evento «' . $slug . '» no es de pago');
     $uid = (string)($p['uid'] ?? '');
-    if ($uid === '') adr_json(['ok' => true, 'ignorada' => 'sin uid']);
+    if ($uid === '') $sale(['ok' => true, 'ignorada' => 'sin uid'], 'ignorada: sin uid');
     $inicio = !empty($p['startTime']) ? adr_inicio_madrid((string)$p['startTime']) : null;
     /* 04-12: el fin real del evento (sesiones de 50 minutos). Si no viene,
        adr_cita_fin pone inicio + 50. */
     $fin = $inicio ? adr_cita_fin(['inicio' => $inicio, 'fin' => adr_fin_de((string)($p['endTime'] ?? ''))]) : null;
     $correo = adr_correo_normal((string)($p['attendees'][0]['email'] ?? ''));
     if ($ev === 'BOOKING_CANCELLED') {
-        $db->prepare("UPDATE citas SET estado = 'cancelada' WHERE uid = ?")->execute([$uid]);
-        adr_json(['ok' => true, 'cancelada' => $uid]);
+        $q = $db->prepare("UPDATE citas SET estado = 'cancelada', anulada_por = 'cal', avisar_desde = NULL WHERE uid = ? OR cal_uid = ?");
+        $q->execute([$uid, $uid]);
+        $sale(['ok' => true, 'cancelada' => $uid], $q->rowCount() ? 'cancelada' : 'cancelada: no había cobro de esa reserva');
     }
+    $nueva_por = null;
     if ($ev === 'BOOKING_RESCHEDULED') {
-        $viejo = (string)($p['rescheduleUid'] ?? ($p['fromReschedule'] ?? ($p['originalRescheduledBooking']['uid'] ?? '')));
-        $q = $db->prepare('SELECT uid FROM citas WHERE uid = ?');
-        $q->execute([$viejo]);
-        if ($viejo !== '' && $q->fetch()) {
-            $q->execute([$uid]);
-            if (!$q->fetch()) {
-                /* El pago o el enlace se conservan: la misma fila pasa al uid nuevo y a la hora nueva. */
-                $db->prepare("UPDATE citas SET uid = ?, inicio = COALESCE(?, inicio), fin = COALESCE(?, fin), estado = 'activa' WHERE uid = ?")
-                   ->execute([$uid, $inicio, $fin, $viejo]);
+        $ant = adr_cita_de_uid($db, $viejo);
+        $ya = adr_cita_de_uid($db, $uid);
+        /* 10-12 (nota del 29-11): «reprogramar» una sesión que YA HA
+           PASADO no es cambiarla de día: es reservar la siguiente (así lo
+           hace Adrián al acabar la sesión). Antes el cobro de la sesión
+           pasada, a menudo ya pagado, se iba a la cita nueva: la cita nueva
+           salía pagada y la pasada se quedaba sin cobro. Ahora la pasada se
+           queda como está y la nueva es una reserva nueva. */
+        if ($viejo !== '' && $ant && strtotime(adr_cita_fin($ant)) < time()) {
+            $nueva_por = 'reprogramada desde una sesión ya pasada: reserva nueva';
+        } elseif ($viejo !== '' && $ant && $ant['uid'] !== ($ya['uid'] ?? null)) {
+            if (!$ya) {
+                /* El pago o el enlace se conservan: la misma fila pasa a la
+                   hora nueva (y al uid nuevo, o a cubrirlo si no era suyo). */
+                $col = $ant['uid'] === $viejo ? 'uid' : 'cal_uid';
+                $db->prepare("UPDATE citas SET $col = ?, inicio = COALESCE(?, inicio), fin = COALESCE(?, fin), estado = 'activa', anulada_por = NULL WHERE uid = ?")
+                   ->execute([$uid, $inicio, $fin, $ant['uid']]);
             }
-            adr_json(['ok' => true, 'cambiada' => $uid]);
+            $sale(['ok' => true, 'cambiada' => $uid], 'cambiada de hora');
+        } elseif ($ya && $inicio) {
+            /* Cal.com a veces reprograma conservando el mismo uid: entonces
+               lo que cambia es solo la hora de esa misma fila. */
+            $db->prepare("UPDATE citas SET inicio = ?, fin = ?, estado = 'activa', anulada_por = NULL WHERE uid = ?")->execute([$inicio, $fin, $ya['uid']]);
+            $sale(['ok' => true, 'cambiada' => $uid, 'misma' => true], 'cambiada de hora (mismo uid)');
+        } else {
+            $nueva_por = 'reprogramada sin la anterior: reserva nueva';
         }
-        /* Cal.com a veces reprograma conservando el mismo uid: entonces
-           lo que cambia es solo la hora de esa misma fila. */
-        $q->execute([$uid]);
-        if ($q->fetch() && $inicio) {
-            $db->prepare("UPDATE citas SET inicio = ?, fin = ?, estado = 'activa' WHERE uid = ?")->execute([$inicio, $fin, $uid]);
-            adr_json(['ok' => true, 'cambiada' => $uid, 'misma' => true]);
-        }
-        /* Sin la anterior: se trata como una reserva nueva. */
     }
-    if (!in_array($ev, ['BOOKING_CREATED', 'BOOKING_RESCHEDULED'], true)) adr_json(['ok' => true, 'ignorada' => $ev]);
+    if (!in_array($ev, ['BOOKING_CREATED', 'BOOKING_RESCHEDULED'], true)) $sale(['ok' => true, 'ignorada' => $ev], 'ignorada: ' . $ev);
     if (!$inicio || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
         adr_pagos_apunta_error($ADR, 'cal_datos', 'reserva sin hora o sin correo del invitado');
-        adr_json(['ok' => true, 'ignorada' => 'sin hora o sin correo']);
+        $sale(['ok' => true, 'ignorada' => 'sin hora o sin correo'], 'ignorada: sin hora o sin correo del invitado');
     }
     $q = $db->prepare('SELECT cod FROM pacientes WHERE correo = ?');
     $q->execute([$correo]);
     $cod = ($q->fetch()['cod'] ?? null);
-    $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, (int)($cfg['importe'] ?? 30), 'cal',
+    /* Ya la tenía (Cal.com repite el aviso): nada más. */
+    if ($ex = adr_cita_de_uid($db, $uid)) $sale(['ok' => true, 'cita' => $ex['uid'], 'ya' => true], 'repetida: ya estaba');
+    /* 10-12 (nota del 29-11, punto 3): si el Mac ya creó el cobro de esa
+       misma persona a esa misma hora (porque el aviso tardó), es ESE
+       cobro: no se crea otro. Queda unido a esta reserva. */
+    if ($mac = adr_cita_misma($db, $cod, $correo, $inicio)) {
+        $db->prepare('UPDATE citas SET cal_uid = COALESCE(cal_uid, ?) WHERE uid = ?')->execute([$uid, $mac['uid']]);
+        $sale(['ok' => true, 'cita' => $mac['uid'], 'ya' => true], 'unida al cobro que ya había a esa hora (' . $mac['origen'] . ')');
+    }
+    [$importe, $aviso_imp] = adr_importe_para($db, $cfg, $inicio, $cod, $correo, $slug);
+    $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, $importe, 'cal',
                           (string)($p['attendees'][0]['name'] ?? '') ?: null, $fin);
+    if ($aviso_imp) $db->prepare('UPDATE citas SET aviso_importe = ? WHERE uid = ?')->execute([$aviso_imp, $uid]);
     if (empty($cita['lugar']) && ($lugar = adr_cita_lugar($p))) {
         $db->prepare('UPDATE citas SET lugar = ? WHERE uid = ?')->execute([$lugar, $uid]);
         $cita['lugar'] = $lugar;
     }
-    $r = null;
-    if (!$cita['avisado'] && $cita['pagado_en'] === null) $r = adr_cita_avisa($ADR, $db, $cita);
-    adr_json(['ok' => true, 'cita' => $uid, 'avisado' => $r ? ($r['enviado'] || ($r['error'] ?? '') === 'en_cola') : null]);
+    /* 10-12 (nota del 24-11): si tiene una sesión pagada a cuenta, esa la
+       cubre: ni enlace de pago ni «Falta el pago». */
+    if ($cod && ($pago = adr_aplica_credito($db, $cod, $cita))) {
+        $sale(['ok' => true, 'cita' => $uid, 'cubierta' => $pago['uid'], 'avisado' => null], ($nueva_por ? $nueva_por . '; ' : '') . 'cubierta con su crédito');
+    }
+    /* 10-12 (nota del 18-11): el correo de pago no sale al momento, sino a
+       los 15 minutos, y solo si el cobro sigue pendiente (le da tiempo al
+       Mac a pasar un pago o a decir «no se cobra»). Lo mandan el cron y
+       `estado_pagos`. */
+    if (!$cita['avisado'] && $cita['pagado_en'] === null) {
+        $db->prepare('UPDATE citas SET avisar_desde = ? WHERE uid = ?')
+           ->execute([date('c', time() + ADR_AVISO_ESPERA_MIN * 60), $uid]);
+    }
+    $sale(['ok' => true, 'cita' => $uid, 'importe' => $importe, 'avisado' => null, 'aviso_en' => ADR_AVISO_ESPERA_MIN],
+          ($nueva_por ? $nueva_por . '; ' : '') . 'cobro creado (' . $importe . ' €), correo a los ' . ADR_AVISO_ESPERA_MIN . ' min'
+          . ($aviso_imp ? '; importe para revisar' : ''));
 }
 
 /* Stripe avisa de un pago o de una devolución. Firma comprobada con el
@@ -2977,6 +3023,9 @@ case 'estado_pagos': {
     require_once __DIR__ . '/lib/pagos.php';
     adr_pagos_tabla($db);
     $cfg = adr_pagos_cfg($ADR);
+    /* 10-12: los correos de pago que esperaban sus 15 minutos (el Mac pasa
+       cada 5; el cron, cada 15). */
+    try { adr_avisos_pago($db, $ADR); } catch (Throwable $e) {}
     $q = $db->prepare("SELECT * FROM citas WHERE inicio >= ? AND inicio <= ? AND estado != 'prueba' ORDER BY inicio");
     $q->execute([date('c', time() - 90 * 86400), date('c', time() + 60 * 86400)]);
     $out = [];
@@ -2988,10 +3037,14 @@ case 'estado_pagos': {
                   'stripe_id' => $c['pago_ref'] ?: null,
                   'comision' => $c['comision'] !== null ? (float)$c['comision'] : null,
                   'avisado' => $c['avisado'], 'vispera' => $c['vispera'] ?? null, 'correo' => $c['correo'], 'nombre' => $c['nombre'] ?? null,
-                  'origen' => $c['origen']];
+                  'origen' => $c['origen'],
+                  /* 10-12 */
+                  'cal_uid' => $c['cal_uid'] ?? null, 'avisar_desde' => $c['avisar_desde'] ?? null,
+                  'anulada_por' => $c['anulada_por'] ?? null, 'aviso_importe' => $c['aviso_importe'] ?? null];
     }
     $er = $db->query("SELECT valor FROM ajustes WHERE clave = 'pagos_ultimo_error'")->fetch();
     adr_json(['pagos' => $out, 'configurado' => (bool)($cfg['stripe_clave'] ?? null),
+              'creditos' => $db->query('SELECT cod, uid_pago, hasta, creado FROM creditos ORDER BY creado')->fetchAll(),
               'modo' => str_contains((string)($cfg['stripe_clave'] ?? ''), '_test_') ? 'prueba' : (($cfg['stripe_clave'] ?? null) ? 'real' : null),
               'ultimo_error' => $er ? json_decode($er['valor'], true) : null]);
 }
@@ -3023,7 +3076,15 @@ case 'crear_pago': {
     $nombre = trim((string)($in['nombre'] ?? '')) ?: null;
     /* 04-12: `fin` opcional (ISO); sin él, inicio + 50 minutos. */
     $finIn = adr_fin_de(is_string($in['fin'] ?? null) ? $in['fin'] : null);
-    $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, max(1, (int)($in['importe'] ?? ($cfg['importe'] ?? 30))), 'mac', $nombre, $finIn);
+    /* 10-12 (nota del 29-11, punto 3): si ya hay un cobro activo de esa
+       persona a esa hora (lo creó el webhook de Cal.com), es ese: no se
+       crea otro. Se devuelve ese uid. */
+    $misma = adr_cita_misma($db, $cod, $correo, $inicio, $uid);
+    if ($misma) $uid = $misma['uid'];
+    /* 10-12: sin `importe`, el que toca por la fecha de la cita (30 € hasta
+       el 3-01-2027; desde el 4-01, 40 € o 50 €). */
+    $importe = isset($in['importe']) ? max(1, (int)$in['importe']) : adr_importe_para($db, $cfg, $inicio, $cod, $correo)[0];
+    $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, $importe, 'mac', $nombre, $finIn);
     if ($finIn !== null && ($f = adr_cita_fin(['inicio' => $inicio, 'fin' => $finIn])) !== ($cita['fin'] ?? null)) {
         /* La misma cita, pedida otra vez con otro fin: manda el nuevo. */
         $db->prepare('UPDATE citas SET fin = ? WHERE uid = ?')->execute([$f, $uid]);
@@ -3034,16 +3095,19 @@ case 'crear_pago': {
         $cita['lugar'] = $in['lugar'];
     }
     if ($cita['estado'] !== 'activa') {
-        $db->prepare("UPDATE citas SET estado = 'activa' WHERE uid = ?")->execute([$uid]);
+        $db->prepare("UPDATE citas SET estado = 'activa', anulada_por = NULL WHERE uid = ?")->execute([$uid]);
         $cita['estado'] = 'activa';
     }
     $aviso = null;
     if (!empty($in['avisar']) && $cita['pagado_en'] === null) {
+        /* El Mac lo pide: sale ya (y no otra vez a los 15 minutos). */
+        $db->prepare('UPDATE citas SET avisar_desde = NULL WHERE uid = ?')->execute([$uid]);
         $r = adr_cita_avisa($ADR, $db, $cita);
         $aviso = ($r['enviado'] || ($r['error'] ?? '') === 'en_cola') ? 'enviado' : ($r['error'] ?? 'no ha salido');
     }
     adr_json(['ok' => true, 'uid' => $uid, 'url_pago' => $cita['pagado_en'] === null ? adr_pagos_url($ADR, $cita['token']) : null,
-              'pagado_en' => $cita['pagado_en'], 'correo' => $correo, 'aviso' => $aviso,
+              'pagado_en' => $cita['pagado_en'], 'correo' => $correo, 'aviso' => $aviso, 'importe' => (int)$cita['importe'],
+              'ya_estaba' => (bool)$misma,
               'modo' => str_contains((string)($cfg['stripe_clave'] ?? ''), '_live_') ? 'real' : 'prueba']);
 }
 
@@ -3185,8 +3249,13 @@ case 'mover_pago': {
     adr_pagos_tabla($db);
     $inicio = (string)($in['inicio'] ?? '');
     if ($inicio === '' || strtotime($inicio) === false) adr_json(['error' => 'falta la hora nueva'], 400);
-    $q = $db->prepare('UPDATE citas SET inicio = ? WHERE uid = ?');
-    $q->execute([adr_inicio_madrid($inicio), (string)($in['uid'] ?? '')]);
+    /* 10-12: con `cal_uid` (la reserva de Cal.com de la cita nueva), la
+       fila queda unida a esa reserva: si la cambian de hora o la cancelan
+       en Cal.com, le pasa a esta fila. Y su fin, a la hora nueva. */
+    $ini = adr_inicio_madrid($inicio);
+    $cu = trim((string)($in['cal_uid'] ?? ''));
+    $q = $db->prepare('UPDATE citas SET inicio = ?, fin = ?, cal_uid = COALESCE(?, cal_uid), avisar_desde = NULL WHERE uid = ?');
+    $q->execute([$ini, adr_cita_fin(['inicio' => $ini]), $cu !== '' ? $cu : null, (string)($in['uid'] ?? '')]);
     adr_json(['ok' => (bool)$q->rowCount(), 'movidas' => $q->rowCount()]);
 }
 
@@ -3207,9 +3276,61 @@ case 'anular_pago': {
     if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
     require_once __DIR__ . '/lib/pagos.php';
     adr_pagos_tabla($db);
-    $q = $db->prepare("UPDATE citas SET estado = 'cancelada' WHERE uid = ? AND pagado_en IS NULL");
+    /* 10-12: `anulada_por = 'mac'` («no se cobra»): su enlace dirá «No
+       tienes que pagar esta sesión», no «se canceló». Y su correo de pago,
+       si aún no había salido, ya no sale. */
+    $q = $db->prepare("UPDATE citas SET estado = 'cancelada', anulada_por = 'mac', avisar_desde = NULL WHERE uid = ? AND pagado_en IS NULL");
     $q->execute([(string)($in['uid'] ?? '')]);
     adr_json(['ok' => true, 'anuladas' => $q->rowCount()]);
+}
+
+/* Una sesión pagada que pasa a la siguiente (10-12, nota del 24-11).
+   {cod, uid_pago, hasta?}: el Mac la pone al marcar una falta como «no se
+   cobra». Al reservar la siguiente (hasta `hasta`, AAAA-MM-DD), el pago la
+   cubre: ni enlace ni «Falta el pago». Si ya había reservado y el correo
+   aún no había salido, se aplica ahora. */
+case 'credito': {
+    if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
+    require_once __DIR__ . '/lib/pagos.php';
+    adr_pagos_tabla($db);
+    $cod = (string)($in['cod'] ?? '');
+    $up = (string)($in['uid_pago'] ?? '');
+    $hasta = $in['hasta'] ?? null;
+    if ($hasta !== null && $hasta !== '') {
+        $d = is_string($hasta) ? DateTimeImmutable::createFromFormat('!Y-m-d', $hasta) : false;
+        if (!$d || $d->format('Y-m-d') !== $hasta) adr_json(['error' => 'hasta no válido: AAAA-MM-DD'], 400);
+    } else $hasta = null;
+    $q = $db->prepare('SELECT correo FROM pacientes WHERE cod = ?');
+    $q->execute([$cod]);
+    $correo = $q->fetch()['correo'] ?? null;
+    if (!$correo) adr_json(['error' => 'no existe esa cuenta'], 404);
+    $q = $db->prepare('SELECT * FROM citas WHERE uid = ?');
+    $q->execute([$up]);
+    $pago = $q->fetch();
+    if (!$pago) adr_json(['error' => 'no existe ese cobro'], 404);
+    if ($pago['pagado_en'] === null || (int)$pago['reembolsado'] === 1) adr_json(['error' => 'ese cobro no está pagado (o se devolvió)'], 409);
+    if ($pago['cod'] !== null && $pago['cod'] !== $cod && strcasecmp((string)$pago['correo'], $correo) !== 0) {
+        adr_json(['error' => 'ese cobro es de otra persona'], 409);
+    }
+    $db->prepare('INSERT OR REPLACE INTO creditos (cod, uid_pago, hasta, creado) VALUES (?,?,?,?)')->execute([$cod, $up, $hasta, date('c')]);
+    /* ¿Ya ha reservado la siguiente en Cal.com y su correo de pago está
+       aún en la espera de 15 minutos? Entonces se aplica ya. (Un cobro que
+       el Mac creó a mano no: ese lo decide el Mac.) */
+    $q = $db->prepare("SELECT * FROM citas WHERE (cod = ? OR correo = ?) AND estado = 'activa' AND pagado_en IS NULL AND avisado IS NULL
+                       AND avisar_desde IS NOT NULL AND uid != ? AND inicio > ? ORDER BY inicio LIMIT 1");
+    $q->execute([$cod, $correo, $up, date('c')]);
+    $aplicado = null;
+    if ($sig = $q->fetch()) { $r = adr_aplica_credito($db, $cod, $sig); $aplicado = $r ? ($sig['cal_uid'] ?: $sig['uid']) : null; }
+    adr_json(['ok' => true, 'cod' => $cod, 'uid_pago' => $up, 'hasta' => $hasta, 'aplicado' => $aplicado]);
+}
+
+case 'credito_quitar': {
+    if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
+    require_once __DIR__ . '/lib/pagos.php';
+    adr_pagos_tabla($db);
+    $q = $db->prepare('DELETE FROM creditos WHERE cod = ?');
+    $q->execute([(string)($in['cod'] ?? '')]);
+    adr_json(['ok' => true, 'quitado' => (bool)$q->rowCount()]);
 }
 
 /* El Mac: poner o ver la configuración de pagos. Las claves se guardan
@@ -3225,6 +3346,20 @@ case 'config_pagos': {
         if (isset($in[$k]) && trim((string)$in[$k]) !== '') $nuevo[$k] = trim((string)$in[$k]);
     }
     if (isset($in['importe'])) $nuevo['importe'] = max(1, (int)$in['importe']);
+    /* 10-12: los eventos de Cal.com que se cobran, con su importe desde el
+       4-01-2027 ({"slug": 40, …}). `null` o {} los quita. */
+    if (array_key_exists('eventos', $in)) {
+        $evs = $in['eventos'] ?? [];
+        if (!is_array($evs)) adr_json(['error' => 'eventos: un objeto {slug: importe}'], 400);
+        $limpio = [];
+        foreach ($evs as $sl => $im) {
+            if (!is_string($sl) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $sl) || !is_numeric($im) || (int)$im < 1 || (int)$im > 500) {
+                adr_json(['error' => 'eventos: cada slug (letras, números, - y _) con un importe en euros de 1 a 500'], 400);
+            }
+            $limpio[$sl] = (int)$im;
+        }
+        if ($limpio) $nuevo['eventos'] = $limpio; else unset($nuevo['eventos']);
+    }
     if (!empty($in['stripe_clave'])) {
         if (!preg_match('/^rk_(test|live)_[A-Za-z0-9]+$/', $nuevo['stripe_clave'])) {
             adr_json(['error' => 'la clave de Stripe tiene que ser una clave RESTRINGIDA (empieza por rk_test_ o rk_live_), nunca la secreta completa'], 400);
@@ -3278,6 +3413,7 @@ case 'config_pagos': {
     adr_json(['ok' => true, 'configurado' => !empty($cfg['stripe_clave']),
               'modo' => str_contains((string)($cfg['stripe_clave'] ?? ''), '_test_') ? 'prueba' : (!empty($cfg['stripe_clave']) ? 'real' : null),
               'slug' => $cfg['slug'] ?? null, 'importe' => (int)($cfg['importe'] ?? 30), 'precio' => $cfg['precio'] ?? null,
+              'eventos' => $cfg['eventos'] ?? (object)[], 'cambio_precio' => ADR_PRECIO_CAMBIO,
               'tiene' => ['stripe_clave' => !empty($cfg['stripe_clave']), 'stripe_webhook' => !empty($cfg['stripe_webhook']),
                           'cal_secreto' => !empty($cfg['cal_secreto'])],
               'webhooks' => ['cal' => $base . '/api.php?a=cal_webhook', 'stripe' => $base . '/api.php?a=stripe_webhook'],
