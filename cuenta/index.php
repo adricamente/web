@@ -53,6 +53,23 @@ if ($cod = adr_sesion($ADR['secreto'])) {
     if ($f) $sigue = $f['correo'];
 }
 $correo_puesto = $sigue ? htmlspecialchars($sigue, ENT_QUOTES) : '';
+/* 10-12: enlace personal para entrar a firmar (`acceso`). No rellena el
+   correo (eso solo con la sesión de arriba): dice para qué es y, al
+   entrar, la lleva a la firma. Si ha caducado o ya se usó, lo dice. */
+$aviso_acceso = '';
+$t_acceso = (string)($_GET['acceso'] ?? '');
+if ($t_acceso !== '' && preg_match('/^[A-Za-z0-9_-]{30,64}$/', $t_acceso)) {
+    $ea = null;
+    try {
+        $q = adr_db($ADR)->prepare('SELECT ir, caduca, usado FROM enlaces_acceso WHERE hash = ?');
+        $q->execute([hash('sha256', $t_acceso)]);
+        $ea = $q->fetch();
+    } catch (Throwable $e) {}
+    $aviso_acceso = ($ea && $ea['usado'] === null && strtotime((string)$ea['caduca']) > time())
+        ? '<div class="nota info"><p><strong>Entra con tu correo y tu contraseña.</strong> '
+          . ($ea['ir'] === 'consentimiento' ? 'Después se abre tu consentimiento informado. Léelo con calma; si algo no está claro, lo hablamos antes de que firmes.' : 'Después se abre tu cuenta.') . '</p></div>'
+        : '<div class="nota info"><p>Este enlace ya se usó o ha caducado. Puedes entrar igual con tu correo y tu contraseña.</p></div>';
+}
 $aviso_sigue = $sigue ? '
     <div class="nota ojo">
       <p><strong>Tu sesión sigue abierta.</strong> Escribe otra vez tu
@@ -72,6 +89,7 @@ $cuerpo = <<<HTML
     lo que nos llevamos de cada sesión y tus documentos.</p>
 
     {$aviso_sigue}
+    {$aviso_acceso}
 
     <div class="nota mal" id="mal" hidden role="alert"><p id="mal-t"></p></div>
 
@@ -537,6 +555,20 @@ $cuerpo .= <<<'HTML'
   </p>
 </section>
 
+<!-- 10-12: el cuestionario personal (nota de Offline del 24-11). Sus
+     frases, con sus palabras, van selladas; aquí se abren con su llave. -->
+<section id="v-personal" class="vista" hidden>
+  <p class="etiqueta">Antes de la sesión</p>
+  <h1 id="cp-titulo">Tu cuestionario personal</h1>
+  <p class="apunte" id="cp-enunciado"></p>
+  <div id="cp-items"></div>
+  <p>
+    <button class="boton" id="cp-enviar" type="button">Enviar</button>
+    <button class="enlace-boton" id="cp-volver" type="button">← Volver</button>
+  </p>
+  <p class="apunte" id="cp-estado" role="status"></p>
+</section>
+
 <section id="v-deber" class="vista" hidden>
   <p class="etiqueta">Tarea</p>
   <h1 id="d-titulo">…</h1>
@@ -737,6 +769,10 @@ $cuerpo .= <<<'HTML'
        bajar la intensidad, el diario de crisis) abren encima el círculo de
        adricamente.com/herramientas/respiracion/. No guarda ni envía nada. -->
   <p class="h-ayuda" id="h-ayuda" hidden><button class="boton suave" type="button" id="b-respira">Respirar conmigo</button></p>
+  <!-- 10-12: el audio guiado (si el portal tiene el archivo) y la cuenta
+       atrás del temporizador, que se queda arriba al bajar por la ficha. -->
+  <p class="h-ayuda" id="h-audio" hidden></p>
+  <div class="temporizador" id="h-temp" hidden></div>
   <!-- Con riesgo (el plan de seguridad), el 024 y el 112 van arriba y
        abajo de TODA la pantalla, y también en el PDF. -->
   <div class="auxilio h-riesgo" hidden>
@@ -837,7 +873,7 @@ let miCorreo = null;   /* para volver a pedir la contraseña al firmar el consen
 let DOCS = [];        /* los documentos de la última vuelta del panel */
 
 const $ = (id) => document.getElementById(id);
-const VISTAS = ['v-entrar', 'v-panel', 'v-doc', 'v-tarea', 'v-deber', 'v-firmar', 'v-herr', 'v-valorar', 'v-interes'];
+const VISTAS = ['v-entrar', 'v-panel', 'v-doc', 'v-tarea', 'v-deber', 'v-firmar', 'v-herr', 'v-valorar', 'v-interes', 'v-personal'];
 let PLAN = null;   // id de su plan de seguridad enviado, si tiene
 let HERR_FILAS = {};      // id de tarea → su fila del panel (modo, recordatorio…)
 let PLAN_TAREA = null;    // su plan de seguridad vivo, si lo tiene
@@ -927,9 +963,14 @@ $('f-entrar').addEventListener('submit', async (ev) => {
        al lado de la de autenticación sería juntar lo que el servidor
        guarda con lo que abre el sobre, que es la trampa que este
        diseño existe para evitar. */
+    /* 10-12: con su enlace personal (`?acceso=…`), el servidor dice a
+       dónde ir después de entrar (la firma). */
+    const acceso = new URLSearchParams(location.search).get('acceso') || '';
+    let irA = null;
     privada = await entrarConServidor(clave, s.j.sal, async (auth) => {
-      const e = await api('entrar', { correo, auth });
+      const e = await api('entrar', acceso ? { correo, auth, acceso } : { correo, auth });
       if (!e.ok) throw new Error(e.j.error || 'no');
+      irA = e.j.ir || null;
       return e.j.envuelta;
     });
 
@@ -953,9 +994,11 @@ $('f-entrar').addEventListener('submit', async (ev) => {
     /* Recién activada (activar.php manda aquí con ?nueva=1): lo primero
        que ve es el consentimiento, no un panel con cosas cerradas. Se
        quita la marca de la dirección para que recargar no lo repita. */
-    if (new URLSearchParams(location.search).get('nueva') === '1') {
+    if (new URLSearchParams(location.search).get('nueva') === '1' || irA === 'consentimiento') {
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
       if (CIP.falta && CIP.id) await abrirFirma(CIP.id, CIP.titulo);
+    } else if (acceso) {
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
     }
 
   } catch (e) {
@@ -1047,6 +1090,8 @@ async function panel() {
      esta semana. Se abre una vez y se pinta con lo mismo. */
   const [ordenAbierto, objAbiertos] = await Promise.all([abreOrden(r.j.orden, r.j.v), abreObjetivos(r.j.objetivos, r.j.v)]);
   ORDEN = ordenAbierto;
+  CP_META = r.j.cuestionario_personal || null; CP_V = r.j.v;
+  AUDIOS = r.j.audios || {};
   OBJ_LISTA = objAbiertos && Array.isArray(objAbiertos.objetivos) ? objAbiertos.objetivos.filter(o => o && o.id && o.titulo) : [];
   HERR_FILAS = {};
   todas.concat(vivas).forEach(t => { HERR_FILAS[t.id] = t; });
@@ -1127,6 +1172,7 @@ async function panel() {
   otras.forEach(t => {
     const esDeber = (t.tipo === 'deber');
     const esValorar = (t.tipo === 'objetivos');
+    const esPersonal = (t.tipo === 'cuestionario_personal');
     const pie = [t.preguntas ? minutos(t.preguntas) : null,
                  t.caduca ? 'antes del ' + fecha(t.caduca) : null].filter(Boolean).join(' · ');
     const f = fila(t.titulo_paciente || t.titulo, pie || null);
@@ -1135,7 +1181,7 @@ async function panel() {
     const b = document.createElement('button');
     b.className = 'boton'; b.type = 'button';
     b.textContent = esDeber ? 'Ver' : esValorar ? 'Valorar' : 'Rellenar';
-    b.addEventListener('click', () => esDeber ? abrirDeber(t) : esValorar ? abrirValorar(t) : abrirTarea(t.id));
+    b.addEventListener('click', () => esDeber ? abrirDeber(t) : esValorar ? abrirValorar(t) : esPersonal ? abrirPersonal(t) : abrirTarea(t.id));
     f.appendChild(b);
     ct.appendChild(f);
   });
@@ -2152,6 +2198,70 @@ $('vo-enviar').addEventListener('click', async () => {
     await panel();
     $('recibido').hidden = false; setTimeout(() => { $('recibido').hidden = true; }, 12000);
   } finally { $('vo-enviar').disabled = false; }
+});
+
+/* --- El cuestionario personal (10-12, nota del 24-11) -------------------
+   Formato Personal Questionnaire: de 3 a 10 frases suyas, cada una de 1 a
+   7 («¿cuánto te ha molestado en la última semana?»). Las frases y las
+   anclas vienen del documento sellado; la tarea solo trae los ids. Cada
+   frase es un grupo de 7 opciones con su número y su ancla ENTERA (en el
+   móvil, una debajo de otra). Al enviar, «Gracias, lo vemos en sesión»: ni
+   puntuación ni etiquetas de bien o mal. */
+let CP_META = null, CP_V = null, CP_TAREA = null, CP_DOC = null;
+const CP_ANCLAS = ['Nada', 'Muy poco', 'Un poco', 'Moderadamente', 'Bastante', 'Muchísimo', 'Lo máximo posible'];
+async function abrirPersonal(t) {
+  CP_TAREA = t; CP_DOC = null;
+  $('cp-titulo').textContent = t.titulo_paciente || t.titulo || 'Tu cuestionario personal';
+  $('cp-estado').textContent = ''; $('cp-enunciado').textContent = '';
+  const c = $('cp-items'); c.textContent = 'Abriendo…';
+  $('cp-enviar').hidden = true;
+  ver('v-personal');
+  const [r, d] = await Promise.all([api('tarea&id=' + encodeURIComponent(t.id)), abreObjetivos(CP_META, CP_V)]);
+  const ids = (r.ok && r.j.plantilla && r.j.plantilla.ids) || [];
+  const items = d && Array.isArray(d.items) ? d.items.filter(x => x && ids.includes(x.id) && x.texto) : [];
+  c.innerHTML = '';
+  if (!items.length) { c.appendChild(el('p', 'nota info', 'Todavía no tengo tus frases en esta cuenta. Lo vemos en sesión.')); return; }
+  CP_DOC = d;
+  const esc = d.escala || {}, min = Number(esc.min) || 1, max = Number(esc.max) || 7;
+  const anclas = Array.isArray(esc.anclas) && esc.anclas.length === max - min + 1 ? esc.anclas : (max - min === 6 ? CP_ANCLAS : null);
+  $('cp-enunciado').textContent = d.enunciado || 'En la última semana, ¿cuánto te ha molestado cada una de estas cosas?';
+  items.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)).forEach((it, k) => {
+    const fs = document.createElement('fieldset'); fs.className = 'caja cp-item'; fs.dataset.id = it.id;
+    const lg = document.createElement('legend'); lg.textContent = it.texto; fs.appendChild(lg);
+    const ops = el('div', 'cp-ops');
+    for (let v = min; v <= max; v++) {
+      const lab = document.createElement('label'); lab.className = 'cp-op';
+      const inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'cp-' + it.id; inp.value = String(v);
+      inp.addEventListener('change', () => { fs.classList.remove('falta'); });
+      lab.append(inp, el('span', 'cp-n', String(v)), el('span', 'cp-a', anclas ? anclas[v - min] : ''));
+      ops.appendChild(lab);
+    }
+    fs.appendChild(ops); c.appendChild(fs);
+  });
+  $('cp-enviar').hidden = false;
+}
+$('cp-volver').addEventListener('click', panel);
+$('cp-enviar').addEventListener('click', async () => {
+  const valores = {}, faltan = [];
+  document.querySelectorAll('#cp-items .cp-item').forEach(fs => {
+    const s = fs.querySelector('input:checked');
+    if (s) valores[fs.dataset.id] = Number(s.value); else { faltan.push(fs); fs.classList.add('falta'); }
+  });
+  if (faltan.length) {
+    $('cp-estado').textContent = faltan.length === 1 ? 'Te falta una frase por contestar.' : 'Te faltan ' + faltan.length + ' frases por contestar.';
+    faltan[0].scrollIntoView({ block: 'center' }); faltan[0].querySelector('input').focus({ preventScroll: true });
+    return;
+  }
+  $('cp-enviar').disabled = true;
+  try {
+    const sobre = { v: 1, tipo: 'cuestionario_personal', valores, completado_en: ahoraLocal(),
+                    tarea: CP_TAREA.id, cod_web: miCod, origen: 'cuenta' };
+    const r = await api('entregar', { id: CP_TAREA.id, cifrado: sellarHaciaElMac(sobre, macPublica) });
+    if (!r.ok) { $('cp-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez: lo marcado sigue aquí.'; return; }
+    const c = $('cp-items'); c.innerHTML = '';
+    c.appendChild(el('p', 'nota bien', 'Gracias. No lo leo en el momento: lo vemos en la próxima sesión. Si ahora mismo estás en peligro, llama al 024 o al 112.'));
+    $('cp-enviar').hidden = true; $('cp-enunciado').textContent = '';
+  } finally { $('cp-enviar').disabled = false; }
 });
 
 /* --- Pagos ------------------------------------------------------------
@@ -4881,6 +4991,14 @@ function montaHerramienta(def, valores, soloLeer, etiqueta) {
   } else {
     cuerpo.appendChild(pintado);
     if (!soloLeer) ponAyudaRueda(def, cuerpo);
+    /* 10-12: «Ordenar por lo que cuesta», encima de su tabla. */
+    if (!soloLeer && def.ordenar) {
+      const b = (def.bloques || []).find(x => x.t === 'tabla' && (x.columnas || []).some(c => c.id === def.ordenar));
+      const bo = b && botonOrdenar(def, b);
+      const ancla = b && (cuerpo.querySelector('[data-tabla="' + b.id + '"]') || cuerpo.querySelector('[data-campo^="' + b.id + '."]'));
+      const sitio = ancla && (ancla.closest('.fichas-h, .tabla-h') || ancla.closest('.campo-h') || ancla);
+      if (bo && sitio) sitio.parentNode.insertBefore(bo, sitio);
+    }
   }
   const lectura = def.tipo === 'lectura';
   $('h-enviar').textContent = 'Enviar';
@@ -4928,6 +5046,10 @@ async function abrirHerramienta(id, otras) {
   /* 29-10: la tarea a medida lleva su propio título (el acordado), que
      es el de la fila; el de la plantilla puede ser el genérico. */
   if (def.id === 'tarea-libre' && r.j.titulo) def = Object.assign({}, def, { titulo: r.j.titulo });
+  /* 10-12: pistas nuevas (y las provisionales por id), temporizador y audio. */
+  def = completaDef(def);
+  paraTemporizador();
+  ponAudio(def);
   /* 17-10: lo que vive (un documento que se edita siempre, un registro). */
   if (r.j.modo === 'vivo' || r.j.modo === 'registro') { await abrirViva(r, def); return; }
   HERR = { tarea: r.j.id, def, soloLeer: false };
@@ -4941,7 +5063,14 @@ async function abrirHerramienta(id, otras) {
   const campos = (x) => x ? (x.campos || x) : null;
   const cuando = (x) => (x && x.guardado) || '';
   const elegido = (remoto && (!local || cuando(remoto) > cuando(local))) ? remoto : local;
-  montaHerramienta(HERR.def, campos(elegido) || {}, false, 'Herramienta');
+  montaUna(campos(elegido) || {});
+}
+
+/* 10-12: la de una vez también lleva «+ Añadir otra fila». Sin él, una
+   tabla en fichas (la escalera: diez peldaños) solo enseñaba el primero. */
+function montaUna(valores) {
+  montaHerramienta(HERR.def, valores, false, 'Herramienta');
+  ponFilasExtra($('h-cuerpo'), HERR.def, montaUna);
 }
 
 async function abrirCopia(id) {
@@ -5653,9 +5782,11 @@ function tablaSemana(l, es) {
   const cols = sueltas;
   const efi = conEficiencia(colsEntrada(b));
   const ncols = sueltas.length + (juntas.length ? 1 : 0) + (efi ? 1 : 0);
-  const filas = diario
+  let filas = diario
     ? Array.from({ length: 7 }, (_, k) => sumaDias(l, k)).map(f => ({ f, e: es.find(x => x.fecha === f) || null }))
     : es.slice().sort((a, x) => (a.fecha < x.fecha ? -1 : a.fecha > x.fecha ? 1 : (a.creado < x.creado ? -1 : 1))).map(e => ({ f: e.fecha, e }));
+  /* 10-12 (nota del 03-12): «Mis mínimos», hoy la primera fila de esta semana. */
+  if (diario && HERR.def.hoy_arriba && l === lunesDe(hoy)) filas = filas.filter(x => x.f === hoy).concat(filas.filter(x => x.f !== hoy));
   const env = el('div', 'reg-tabla');
   const t = el('table', 'reg-tabla-t');
   t.appendChild(el('caption', 'oculto-visual', (l === lunesDe(hoy) ? 'Esta semana' : 'Semana del ' + fecha(l)) +
@@ -5851,10 +5982,35 @@ function pintaRegistro(msg) {
   const c = $('h-cuerpo'); c.innerHTML = '';
   const raiz = el('div', 'herr registro');
   if (P.acordado.length) raiz.appendChild(pintaBloques(Object.assign({}, def, { bloques: P.acordado }), {}, 'texto', true));
+  /* 10-12 (nota del 18-11): «Para qué sirve», a la vista al abrir; plegado
+     cuando ya hay algún apunte. Sale de «Cómo se rellena». */
+  const esPara = (x) => /^\s*para qué sirve/i.test(x.negrita || '');
+  const para = P.como.filter(esPara);
+  P.como = P.como.filter(x => !esPara(x));
+  if (para.length) {
+    const d = document.createElement('details'); d.className = 'reg-como reg-para'; d.open = !HERR.entradas.length;
+    const s = document.createElement('summary'); s.textContent = 'Para qué sirve';
+    d.append(s, pintaBloques(Object.assign({}, def, { bloques: para.map(x => Object.assign({}, x, { negrita: '' })) }), {}, 'texto', true));
+    raiz.appendChild(d);
+  }
+  /* 10-12 (nota del 02-12): en «Mi rato», lo primero es el rato. */
+  if (HERR.rato) pintaRato(raiz);
 
   /* Hoy */
   const hoy = hoyISO();
   const caja = el('div', 'reg-hoy');
+  /* 10-12: «Apuntar» en un toque (una línea) y «Empezar mi rato». */
+  const rapido = def.rapido && !HERR.rato ? cajaRapido(def, b) : null;
+  if (rapido) caja.appendChild(rapido);
+  if (def.temporizador && !HERR.rato) {
+    const t = def.temporizador;
+    const n = def.rapido ? pendientesRato(def, b).length : 0;
+    const bt = boton(t.rotulo || 'Empezar mi rato', 'suave reg-rato-b', () => empiezaTemporizador(t, () => {
+      if (def.rapido) { HERR.rato = { hechas: 0, saltadas: [] }; pintaRegistro(); const h = $('rato-t'); if (h) h.focus(); }
+    }));
+    caja.appendChild(bt);
+    if (def.rapido) caja.appendChild(el('p', 'apunte reg-rato-n', n ? (n === 1 ? 'Tienes una apuntada para tu rato.' : 'Tienes ' + n + ' apuntadas para tu rato.') : 'Aún no tienes ninguna apuntada para tu rato.'));
+  }
   const deHoy = HERR.entradas.filter(e => e.fecha === hoy);
   if (msg) caja.appendChild(el('p', 'reg-msg', msg));
   caja.appendChild(resumenRegistro(diario, hoy));
@@ -5970,6 +6126,313 @@ function pintaRegistro(msg) {
   ajustaAltos(c);
 }
 
+/* =====================================================================
+   10-12 · Lo de las notas de Offline del 18-11, 02-12 y 03-12
+   ---------------------------------------------------------------------
+   Pistas nuevas que puede traer el catálogo (y, mientras Offline las
+   añade, las mismas por id de herramienta en PISTAS_PROV; lo que traiga el
+   catálogo manda siempre):
+     · columna `entrada: "momento"`: «Cuándo», se rellena sola con el día y
+       la hora (de Madrid) al apuntar; se puede corregir.
+     · herramienta `rapido: "<col>"`: el botón grande «Apuntar» de arriba
+       abre solo esa casilla («Me preocupa…»).
+     · herramienta `temporizador: {minutos, rotulo, al_acabar}` (ya viene):
+       cuenta atrás que no guarda nada; y con `rapido`, el modo «Mi rato»:
+       una a una las que aún no tienen `rato.pendiente`.
+     · columna `depende: {de, rotulos: {valor: rótulo}}`: solo sale si la
+       columna `de` tiene uno de esos valores, con ese rótulo.
+     · columna `hecho: true`: un botón «✓ Hecho» que escribe «✓».
+     · herramienta `hoy_arriba: true` (registro diario): hoy, la primera
+       fila de esta semana.
+     · herramienta `ordenar: "<col>"` (tabla de una vez): «Ordenar por lo que
+       cuesta», de menos a más.
+     · herramienta `audio: {id, titulo, duracion_s}` (ya viene): «Escuchar»,
+       solo si el portal tiene `audios/<id>.m4a` o `.mp3`.
+   ===================================================================== */
+const PISTAS_PROV = {
+  'posponer-preocupacion': {
+    rapido: 'apuntadas', rato: { pendiente: 'tiene_solucion' },
+    columnas: {
+      dia: { entrada: 'momento' },
+      primer_paso: { depende: { de: 'tiene_solucion', rotulos: {
+        'Tiene solución': 'Primer paso y cuándo',
+        'Es un «¿y si…?»': 'A qué vuelvo ahora' },
+        /* clínico-legal 10-12: la hipotética no se rebate (Dugas y
+           Robichaud, 2007): se deja sin resolver y se vuelve a lo de ahora. */
+        ayudas: { 'Es un «¿y si…?»': 'No hace falta contestarla ni convencerte de que no pasará: la dejas sin resolver.' } } },
+    },
+  },
+  'minimos-diarios': { hoy_arriba: true, columnas: { dormir: { hecho: true }, moverme: { hecho: true }, comer: { hecho: true }, contacto: { hecho: true } } },
+  'escalera-salidas': { ordenar: 'cuesta' },
+};
+function completaDef(def) {
+  const pv = def && PISTAS_PROV[def.id];
+  if (!pv) return def;
+  const d = JSON.parse(JSON.stringify(def));
+  ['rapido', 'rato', 'hoy_arriba', 'ordenar'].forEach(k => { if (d[k] === undefined && pv[k] !== undefined) d[k] = pv[k]; });
+  (d.bloques || []).forEach(b => (b.columnas || []).forEach(c => {
+    const x = c && c.id && (pv.columnas || {})[c.id];
+    if (x) Object.keys(x).forEach(k => { if (c[k] === undefined) c[k] = x[k]; });
+  }));
+  return d;
+}
+function colMomento(b) { return b ? (b.columnas || []).find(c => c.entrada === 'momento') || null : null; }
+function ahoraMomento() {
+  const d = new Date();
+  const f = d.toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'numeric' });
+  const h = d.toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
+  return f + ' ' + h;
+}
+/* Lo de un apunte que ya no está en la herramienta (una versión anterior):
+   se enseña para leer y se conserva al guardar. */
+function extrasDe(fila, b) {
+  const ids = new Set((b.columnas || []).map(c => c.id));
+  const out = {};
+  Object.keys(fila || {}).forEach(k => { if (!ids.has(k) && String(fila[k] || '').trim()) out[k] = fila[k]; });
+  return out;
+}
+function cajaExtras(ex) {
+  const ks = Object.keys(ex);
+  if (!ks.length) return null;
+  const d = el('details', 'reg-extras');
+  d.appendChild(el('summary', null, 'De la versión anterior de esta herramienta'));
+  d.appendChild(el('p', 'apunte', 'Lo escribiste con la ficha de antes. Se conserva tal cual.'));
+  const dl = el('dl');
+  const nombre = (k) => k.replace(/_/g, ' ').replace(/^./, x => x.toUpperCase());
+  ks.forEach(k => { dl.appendChild(el('dt', null, nombre(k))); dl.appendChild(el('dd', null, String(ex[k]))); });
+  d.appendChild(dl);
+  return d;
+}
+/* Las columnas que dependen de otra: se esconden o cambian de rótulo
+   según lo elegido. `raiz`, donde están los controles (con data-col). */
+function aplicaDepende(raiz, cols) {
+  const val = (id) => { const x = raiz.querySelector('[data-col="' + id + '"]'); return x ? String(x.value || '') : ''; };
+  cols.filter(c => c.depende && c.depende.de).forEach(c => {
+    const ctl = raiz.querySelector('[data-col="' + c.id + '"]');
+    const caja = ctl && ctl.closest('.campo-h');
+    if (!caja) return;
+    const rot = (c.depende.rotulos || {})[val(c.depende.de)];
+    caja.hidden = !rot && !String(ctl.value || '').trim();
+    const r = caja.querySelector('.rotulo');
+    if (r && rot) r.textContent = rot;
+    const ay = (c.depende.ayudas || {})[val(c.depende.de)] || '';
+    let pa = caja.querySelector('.ayuda-dep');
+    if (ay && !pa) { pa = el('p', 'h-ayuda ayuda-dep'); pa.id = 'ayd-' + c.id; if (r) r.after(pa); else caja.prepend(pa); }
+    if (pa) { pa.textContent = ay; pa.hidden = !ay; }
+    if (ay) ctl.setAttribute('aria-describedby', 'ayd-' + c.id); else ctl.removeAttribute('aria-describedby');
+    if (ctl.tagName !== 'INPUT' || ctl.type !== 'hidden') ctl.setAttribute('aria-label', rot || corto(c.rotulo));
+  });
+}
+function conDepende(raiz, cols) {
+  if (!cols.some(c => c.depende)) return;
+  aplicaDepende(raiz, cols);
+  raiz.addEventListener('input', () => aplicaDepende(raiz, cols));
+}
+/* «✓ Hecho» junto a las casillas que se marcan con un ✓. */
+function conHecho(raiz, cols) {
+  cols.filter(c => c.hecho).forEach(c => {
+    const ctl = raiz.querySelector('[data-col="' + c.id + '"]');
+    if (!ctl || ctl.type === 'hidden') return;
+    /* Se deshace con otro toque (clínico-legal 10-12: un ✓ por error). */
+    const b = boton('✓ Hecho', 'suave reg-hecho-b', () => {
+      const ya = String(ctl.value || '').trim() === '✓';
+      ctl.value = ya ? '' : '✓'; marcaCambio(ctl); estado(); b.focus();
+    });
+    const estado = () => b.setAttribute('aria-pressed', String(String(ctl.value || '').trim() === '✓'));
+    b.setAttribute('aria-label', 'Hecho: ' + corto(c.rotulo));
+    ctl.addEventListener('input', estado); estado();
+    ctl.insertAdjacentElement('afterend', b);
+  });
+}
+
+/* --- El temporizador (nota del 18-11) -------------------------------------
+   Una cuenta atrás de `minutos`, en una barra que se queda arriba al bajar
+   por la ficha. Al acabar, una vibración y un tono suaves y el texto de
+   `al_acabar`; no bloquea nada y no guarda nada. Se puede parar. Va por la
+   hora de llegada, no por ticks: si el móvil duerme la pestaña, al volver
+   marca bien lo que queda. */
+const TEMP = { fin: 0, int: null };
+function paraTemporizador() {
+  if (TEMP.int) clearInterval(TEMP.int);
+  TEMP.int = null; TEMP.fin = 0;
+  const b = $('h-temp'); if (b) { b.hidden = true; b.innerHTML = ''; }
+}
+function tono() {
+  try { if (navigator.vibrate) navigator.vibrate([180, 120, 180]); } catch (_) {}
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const a = new C(), o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = 660; g.gain.value = 0.0001;
+    o.connect(g); g.connect(a.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(0.12, a.currentTime + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 1.2);
+    o.stop(a.currentTime + 1.3);
+  } catch (_) {}
+}
+function empiezaTemporizador(t, alEmpezar) {
+  paraTemporizador();
+  const min = Math.max(1, Math.min(120, Number(t.minutos) || 15));
+  TEMP.fin = Date.now() + min * 60000;
+  const b = $('h-temp'); b.hidden = false; b.innerHTML = '';
+  const reloj = el('p', 'temp-reloj'); reloj.setAttribute('role', 'timer'); reloj.setAttribute('aria-live', 'off');
+  const dice = el('p', 'temp-dice'); dice.setAttribute('role', 'status');
+  const parar = boton('Parar', 'suave', () => { paraTemporizador(); });
+  b.append(reloj, parar, dice);
+  const pinta = () => {
+    const q = Math.max(0, TEMP.fin - Date.now());
+    const m = Math.floor(q / 60000), s = Math.floor(q / 1000) % 60;
+    reloj.textContent = 'Tu rato: ' + m + ':' + String(s).padStart(2, '0');
+    reloj.setAttribute('aria-label', 'Quedan ' + m + ' minutos y ' + s + ' segundos');
+    if (q > 0) return;
+    clearInterval(TEMP.int); TEMP.int = null;
+    reloj.textContent = 'Tu rato: 0:00';
+    dice.textContent = t.al_acabar || 'Se acabó tu rato. Lo que quede, para el de mañana. Cierra aquí y vuelve a lo que estabas haciendo.';
+    parar.textContent = 'Cerrar';
+    b.classList.add('acabado');
+    tono();
+  };
+  b.classList.remove('acabado');
+  pinta(); TEMP.int = setInterval(pinta, 1000);
+  dice.textContent = 'Empieza tu rato de ' + min + ' minutos. Puedes pararlo cuando quieras.';
+  if (alEmpezar) alEmpezar();
+}
+
+/* --- El audio guiado (nota del 18-11) -------------------------------------
+   Solo si el portal tiene el archivo (`audios` en `mios`). Se carga al
+   pulsar, no antes (preload none). */
+let AUDIOS = {};
+function ponAudio(def) {
+  const c = $('h-audio'); if (!c) return;
+  c.innerHTML = ''; c.hidden = true;
+  const a = def && def.audio, f = a && a.id && AUDIOS[a.id];
+  if (!f) return;
+  const dur = Number(a.duracion_s) || 0;
+  const txt = 'Escuchar' + (a.titulo ? ': ' + a.titulo : '') + (dur ? ' (' + (dur >= 60 ? Math.floor(dur / 60) + ' min ' : '') + (dur % 60 ? dur % 60 + ' s' : '') + ')' : '');
+  const b = boton(txt.replace(/\s+\)/, ')'), 'suave', () => {
+    const au = document.createElement('audio'); au.controls = true; au.preload = 'none'; au.src = 'audios/' + f;
+    au.setAttribute('aria-label', a.titulo || 'Audio guiado');
+    b.replaceWith(au); au.play().catch(() => {});
+  });
+  c.append(b, el('span', 'apunte', ' Si en algún momento te sienta mal, páralo.')); c.hidden = false;
+}
+
+/* --- «Apuntar» en un toque y «Mi rato» (nota del 02-12) ------------------- */
+async function guardaFila(fecha, fila, uid, tarea) {
+  uid = uid || uidNuevo(); tarea = tarea || HERR.tarea;
+  const copia = { fecha, fila, guardado: new Date().toISOString() };
+  const r = await api('entrada', { id: tarea, uid, fecha,
+    cifrado: sellarHaciaElMac(sobreEntrada(uid, fecha, fila, false, tarea), macPublica),
+    copia: sellarHaciaElMac(copia, miPublica) });
+  if (!r.ok) return { ok: false, error: r.j.error };
+  const prev = HERR.entradas.find(x => x.uid === uid);
+  HERR.entradas = HERR.entradas.filter(x => x.uid !== uid).concat([{ uid, fecha, fila, creado: (prev && prev.creado) || new Date().toISOString(), tarea }]);
+  return { ok: true, uid };
+}
+function cajaRapido(def, b) {
+  const col = (b.columnas || []).find(c => c.id === def.rapido);
+  if (!col) return null;
+  const caja = el('div', 'reg-rapido');
+  const abre = boton('Apuntar', 'reg-rapido-b', () => { abre.hidden = true; form.hidden = false; inp.focus(); });
+  const form = el('div', 'reg-rapido-f'); form.hidden = true;
+  const lab = el('label', 'campo-h');
+  lab.appendChild(el('span', 'rotulo', corto(col.rotulo)));
+  const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 300; inp.autocomplete = 'off';
+  lab.appendChild(inp);
+  const est = el('p', 'apunte'); est.setAttribute('role', 'status');
+  const g = boton('Guardar', '', async () => {
+    const t = inp.value.trim();
+    if (!t) { est.textContent = 'Escribe en pocas palabras qué te preocupa.'; inp.focus(); return; }
+    g.disabled = true;
+    try {
+      const fila = { [col.id]: t };
+      const m = colMomento(b); if (m) fila[m.id] = ahoraMomento();
+      const r = await guardaFila(hoyISO(), fila);
+      if (!r.ok) { est.textContent = r.error === 'despacio' ? 'Demasiados seguidos: espera un poco. Lo escrito sigue aquí.' : 'No se ha podido guardar. Inténtalo otra vez: lo escrito sigue aquí.'; return; }
+      pintaRegistro('✓ Apuntada. Ahora no: a tu rato.');
+    } finally { g.disabled = false; }
+  });
+  const x = boton('Cancelar', 'enlace-boton', () => { inp.value = ''; form.hidden = true; abre.hidden = false; est.textContent = ''; });
+  inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); g.click(); } });
+  const bs = el('p', 'reg-botones'); bs.append(g, x);
+  form.append(lab, bs, est);
+  caja.append(abre, form);
+  return caja;
+}
+function colsRato(def, b) {
+  const m = colMomento(b);
+  return colsEntrada(b).filter(c => c.id !== def.rapido && (!m || c.id !== m.id));
+}
+function pendientesRato(def, b) {
+  const pc = (def.rato && def.rato.pendiente) || (colsRato(def, b).filter(c => (pista(c) || {}).tipo === 'opciones').pop() || {}).id;
+  return HERR.entradas.filter(e => pc && !String((e.fila || {})[pc] || '').trim())
+    .sort((a, x) => (a.fecha < x.fecha ? -1 : a.fecha > x.fecha ? 1 : (a.creado < x.creado ? -1 : 1)));
+}
+/* «Mi rato»: una a una, las que aún no tienen respuesta, con lo que se
+   decide en el rato. «Guardar y siguiente», «Saltar» o «Terminar». */
+function pintaRato(raiz) {
+  const def = HERR.def, b = HERR.principal;
+  const pend = pendientesRato(def, b).filter(e => !(HERR.rato.saltadas || []).includes(e.uid));
+  const caja = el('section', 'reg-rato caja'); caja.setAttribute('aria-labelledby', 'rato-t');
+  const h = el('h2', 'titulo-h', 'Tu rato'); h.id = 'rato-t'; h.tabIndex = -1; caja.appendChild(h);
+  if (!pend.length) {
+    caja.appendChild(el('p', null, (HERR.rato.hechas ? 'Ya está: has pasado por todas.' : 'No tienes ninguna apuntada pendiente.')
+      + (TEMP.fin > Date.now() ? ' Cierra aquí y vuelve a lo que estabas haciendo, aunque quede tiempo.' : ' Cierra aquí y vuelve a lo que estabas haciendo.')));
+    caja.appendChild(boton('Terminar mi rato', 'suave', () => { HERR.rato = null; pintaRegistro(); }));
+    raiz.appendChild(caja); return;
+  }
+  const e = pend[0];
+  const col = (b.columnas || []).find(c => c.id === def.rapido), m = colMomento(b);
+  caja.appendChild(el('p', 'apunte', (pend.length === 1 ? 'Te queda una.' : 'Te quedan ' + pend.length + '.') + (m && e.fila[m.id] ? ' Apuntada: ' + e.fila[m.id] + '.' : '')));
+  if (col) caja.appendChild(el('blockquote', 'rato-que', String(e.fila[col.id] || '')));
+  const f = el('div', 'reg-editor rato-campos');
+  const cols = colsRato(def, b);
+  cols.forEach(c => f.appendChild(control(pista(c), { clave: 'col', id: c.id, valor: e.fila[c.id] || '', rotulo: c.rotulo, multilinea: (c.ancho || 4) >= 6, lineas: 2 })));
+  caja.appendChild(f);
+  conDepende(f, cols);
+  const ex = cajaExtras(extrasDe(e.fila, b)); if (ex) caja.appendChild(ex);
+  const est = el('p', 'apunte'); est.setAttribute('role', 'status');
+  const bs = el('p', 'reg-botones');
+  const g = boton('Guardar y siguiente', '', async () => {
+    const nueva = Object.assign({}, e.fila);
+    f.querySelectorAll('[data-col]').forEach(i => { nueva[i.dataset.col] = i.value; });
+    g.disabled = true;
+    try {
+      const r = await guardaFila(e.fecha, nueva, e.uid, e.tarea);
+      if (!r.ok) { est.textContent = 'No se ha podido guardar. Inténtalo otra vez: lo marcado sigue aquí.'; return; }
+      HERR.rato.hechas = (HERR.rato.hechas || 0) + 1;
+      pintaRegistro();
+    } finally { g.disabled = false; }
+  });
+  const s = boton('Saltar esta', 'suave', () => { (HERR.rato.saltadas = HERR.rato.saltadas || []).push(e.uid); pintaRegistro(); });
+  const t = boton('Terminar mi rato', 'enlace-boton', () => { HERR.rato = null; pintaRegistro(); });
+  bs.append(g, s, t);
+  caja.append(bs, est);
+  raiz.appendChild(caja);
+}
+
+/* --- «Ordenar por lo que cuesta» (nota del 03-12) ------------------------- */
+function botonOrdenar(def, b) {
+  const c = (b.columnas || []).find(x => x.id === def.ordenar);
+  if (!c) return null;
+  const caja = el('p', 'reg-ordenar');
+  const est = el('span', 'apunte'); est.setAttribute('role', 'status');
+  const bt = boton('Ordenar por ' + corto(c.rotulo).toLowerCase() + ', de menos a más', 'suave', () => {
+    const v = camposDelForm();
+    const libres = idsTabla(b).filter(x => !x.fija).map(x => x.n);
+    const filas = libres.map(n => { const o = {}; b.columnas.forEach(k => { o[k.id] = v[b.id + '.' + n + '.' + k.id] || ''; }); return o; });
+    const num = (o) => { const x = Number(String(o[c.id] || '').replace(',', '.')); return String(o[c.id] || '').trim() !== '' && isFinite(x) ? x : Infinity; };
+    const llena = (o) => b.columnas.some(k => String(o[k.id] || '').trim());
+    const orden = filas.map((o, i) => ({ o, i })).sort((a, x) => (llena(x.o) - llena(a.o)) || (num(a.o) - num(x.o)) || (a.i - x.i)).map(z => z.o);
+    libres.forEach((n, j) => b.columnas.forEach(k => { v[b.id + '.' + n + '.' + k.id] = orden[j][k.id]; }));
+    if (HERR.modo === 'vivo') montaVivo(v, HERR.actualizado); else montaUna(v);
+    const prim = document.querySelector('#h-cuerpo [data-campo]'); if (prim) marcaCambio(prim);
+    const nb = document.querySelector('#h-cuerpo .reg-ordenar button'); if (nb) nb.focus();
+    const ne = document.querySelector('#h-cuerpo .reg-ordenar .apunte'); if (ne) ne.textContent = 'Ordenado: arriba, lo que menos cuesta.';
+  });
+  caja.append(bt, est);
+  return caja;
+}
+
 function editaEntrada(e) {
   const b = HERR.principal, diario = esDiario(b), cols = colsEntrada(b);
   /* Un día, un apunte: si ese día ya tiene, se abre ése. */
@@ -6032,8 +6495,15 @@ function editaEntrada(e) {
   }
   cols.forEach(col => {
     const largo = (b.alto || 0) > 1.2 || (col.ancho || 4) >= 8 || col.rotulo.length > 40;
-    f.appendChild(control(pista(col), { clave: 'col', id: col.id, valor: fila[col.id] || '', rotulo: col.rotulo, multilinea: largo, lineas: 3 }));
+    /* 10-12: «Cuándo», relleno solo al apuntar uno nuevo (se puede corregir). */
+    const valor = fila[col.id] || (col.entrada === 'momento' && !e.uid ? ahoraMomento() : '');
+    f.appendChild(control(pista(col), { clave: 'col', id: col.id, valor, rotulo: col.rotulo, multilinea: largo, lineas: 3 }));
   });
+  /* 10-12: columnas que dependen de otra, «✓ Hecho» y lo de la versión anterior. */
+  conDepende(f, cols);
+  conHecho(f, cols);
+  const ex = cajaExtras(extrasDe(e.fila || {}, b));
+  if (ex) f.appendChild(ex);
   ponAyudaRueda(HERR.def, f);
   const est = el('p', 'apunte'); est.id = 'reg-estado'; est.setAttribute('role', 'status');
   const bs = el('p', 'reg-botones');
@@ -6079,6 +6549,9 @@ async function guardaEntrada(e) {
   if (!fecha || fecha > hoyISO()) { est.textContent = 'Elige un día de hoy hacia atrás.'; return; }
   const fila = filaDelEditor();
   if (!Object.values(fila).some(v => v.trim())) { est.textContent = 'Escribe algo antes de guardar.'; return; }
+  /* 10-12: lo de la versión anterior de la herramienta, se conserva. */
+  const viejo = e.uid ? (HERR.entradas.find(x => x.uid === e.uid) || {}).fila : null;
+  Object.assign(fila, Object.assign(extrasDe(viejo || e.fila || {}, HERR.principal), filaDelEditor()));
   let uid = e.uid, tarea = e.tarea || HERR.tarea;
   if (!uid && esDiario(HERR.principal)) { const ex = HERR.entradas.find(x => x.fecha === fecha); if (ex) { uid = ex.uid; tarea = ex.tarea || tarea; } }
   uid = uid || uidNuevo();
@@ -6146,7 +6619,7 @@ $('h-todo').addEventListener('click', () => {
   imprimeHojas(semanas.map(hojaSemana));
 });
 
-$('h-volver').addEventListener('click', () => { if (SUBIDA.pendiente) subeBorrador(); panel(); });
+$('h-volver').addEventListener('click', () => { if (SUBIDA.pendiente) subeBorrador(); paraTemporizador(); if (HERR) HERR.rato = null; panel(); });
 
 /* El plan de seguridad: se busca entre sus copias enviadas (se abren
    aquí, con su clave) la más reciente que sea de riesgo. */

@@ -18,7 +18,7 @@
   Header always set Referrer-Policy "no-referrer"
   Header always set X-Robots-Tag "noindex, nofollow, noarchive"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-  Header always set Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests"
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests"
 
   # Nada de este portal se cachea en ningún intermediario, salvo
   # libsodium, que es un megabyte que no cambia nunca.
@@ -27,6 +27,10 @@
   </FilesMatch>
   <FilesMatch "^(sodio-sumo(-env)?\.js|.*\.woff2)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # 10-12: los audios guiados (genéricos, sin datos de nadie): una semana.
+  <FilesMatch "\.(m4a|mp3)$">
+    Header set Cache-Control "public, max-age=604800"
   </FilesMatch>
   # 03-11: el service worker y el manifiesto, siempre frescos. Un sw.js
   # cacheado tarda hasta un día en dejar de servir la versión vieja.
@@ -38,6 +42,8 @@
 # Sin esto, con «nosniff», hay servidores que lo mandan como
 # application/octet-stream.
 AddType application/manifest+json .webmanifest
+AddType audio/mp4 .m4a
+AddType audio/mpeg .mp3
 
 <IfModule mod_expires.c>
   ExpiresActive Off

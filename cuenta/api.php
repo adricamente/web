@@ -19,15 +19,43 @@ require __DIR__ . '/lib/arranque.php';
    además, qué ha fallado y dónde (nunca datos: el mensaje del error y
    la línea). Al navegador, solo «error interno». */
 function adr_fallo_interno(string $tipo, string $msg, string $fichero, int $linea): void {
-    error_log("adr: $tipo: $msg en $fichero:$linea");
+    static $hecho = false;
+    if ($hecho) return;   // la excepción y el apagado no lo cuentan dos veces
+    $hecho = true;
+    /* 10-12 (nota del 27-11): cada fallo lleva un identificador (`ref`),
+       el mismo en la respuesta, en el registro del servidor y en la tabla
+       `fallos`, que el Mac puede leer con la acción `fallos`. Sin datos:
+       la acción, el tipo, el mensaje del error y la línea. */
+    $ref = bin2hex(random_bytes(4));
+    $accion = preg_replace('/[^a-z_]/', '', (string)($_GET['a'] ?? ''));
+    /* La base ocupada no es un fallo del código: 503 y «reintentar». Lo
+       que fallaba no ha quedado a medias (va en una transacción). */
+    /* Sin datos en lo que se guarda (clínico-legal 10-12): fuera correos,
+       lo que va entre comillas, números largos y rutas. */
+    $msg = preg_replace(['/[^\s@]+@[^\s@]+/', '/\'[^\']*\'|"[^"]*"/', '/\d{5,}/', '#(/[^\s/:]+){2,}/?#'], ['[correo]', '[…]', '[n]', '[ruta]'], $msg);
+    error_log("adr [$ref] $accion: $tipo: $msg en " . basename($fichero) . ":$linea");
+    $ocupada = stripos($msg, 'database is locked') !== false || stripos($msg, 'database is busy') !== false;
+    try {
+        if (isset($GLOBALS['db']) && $GLOBALS['db'] instanceof PDO) {
+            $d = $GLOBALS['db'];
+            if ($d->inTransaction()) $d->rollBack();
+            // Si la base estaba ocupada, apuntarlo no espera otros 15 s.
+            if ($ocupada) $d->exec('PRAGMA busy_timeout = 3000');
+            $d->exec('CREATE TABLE IF NOT EXISTS fallos (id INTEGER PRIMARY KEY, ref TEXT, cuando TEXT, accion TEXT, tipo TEXT, detalle TEXT, donde TEXT)');
+            $d->prepare('INSERT INTO fallos (ref, cuando, accion, tipo, detalle, donde) VALUES (?,?,?,?,?,?)')
+              ->execute([$ref, date('c'), $accion, $tipo, mb_substr($msg, 0, 300), basename($fichero) . ':' . $linea]);
+            $d->exec('DELETE FROM fallos WHERE id NOT IN (SELECT id FROM fallos ORDER BY id DESC LIMIT 200)');
+        }
+    } catch (Throwable $e) {}
     if (!headers_sent()) {
-        http_response_code(500);
+        http_response_code($ocupada ? 503 : 500);
         header('Content-Type: application/json; charset=utf-8');
     }
     $mac = ($_SERVER['HTTP_X_ADR_MAC'] ?? '') !== '' && isset($GLOBALS['ADR'])
         && !empty($GLOBALS['ADR']['mac']) && hash_equals((string)$GLOBALS['ADR']['mac'], (string)$_SERVER['HTTP_X_ADR_MAC']);
-    echo json_encode(['error' => 'error interno del servidor'] + ($mac ? [
-        'tipo' => $tipo, 'detalle' => mb_substr($msg, 0, 300), 'donde' => basename($fichero) . ':' . $linea] : []),
+    echo json_encode(['error' => $ocupada ? 'El servidor está ocupado. Vuelve a intentarlo en un minuto.' : 'Algo ha fallado en el servidor. Si se repite, dímelo con esta referencia: ' . $ref . '.', 'ref' => $ref]
+        + ($ocupada ? ['reintentar' => true] : [])
+        + ($mac ? ['tipo' => $tipo, 'detalle' => mb_substr($msg, 0, 300), 'donde' => basename($fichero) . ':' . $linea, 'accion' => $accion] : []),
         JSON_UNESCAPED_UNICODE);
 }
 set_exception_handler(function (Throwable $e) {
@@ -340,8 +368,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-10a';
-const ADR_ACCIONES_NUEVAS = ['credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-10b';
+const ADR_ACCIONES_NUEVAS = ['acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -410,6 +438,19 @@ case 'entrar': {
         adr_json(['error' => 'no hemos podido entrar'], 401);
     }
     adr_apunta($db, $f['cod'], 'entrada');
+    /* 10-12 (nota de Offline del 20-11): si entra con su enlace personal
+       (`acceso`), se gasta y se le lleva a donde dice (la firma). Solo si
+       el enlace es de ESTA cuenta, no ha caducado y no se ha usado. */
+    $ir = null;
+    if (($t = (string)($in['acceso'] ?? '')) !== '' && preg_match('/^[A-Za-z0-9_-]{30,64}$/', $t)) {
+        $q = $db->prepare('SELECT * FROM enlaces_acceso WHERE hash = ?');
+        try { $q->execute([hash('sha256', $t)]); $ea = $q->fetch(); } catch (Throwable $e) { $ea = null; }
+        if ($ea && $ea['cod'] === $f['cod'] && $ea['usado'] === null && strtotime((string)$ea['caduca']) > time()) {
+            $db->prepare('UPDATE enlaces_acceso SET usado = ? WHERE hash = ?')->execute([adr_ahora(), $ea['hash']]);
+            adr_apunta($db, $f['cod'], 'entró con un enlace de acceso');
+            $ir = $ea['ir'];
+        }
+    }
 
     adr_freno_limpia($db, 'ent:' . $correo);
     /* instalar_entradas: para «Ahora no» del aviso de la pantalla de
@@ -417,7 +458,7 @@ case 'entrar': {
     $db->prepare('UPDATE pacientes SET ultimo = ?, instalar_entradas = instalar_entradas + 1 WHERE cod = ?')
        ->execute([adr_ahora(), $f['cod']]);
     adr_sesion_pon($f['cod'], $ADR['secreto']);
-    adr_json(['ok' => true, 'envuelta' => adr_b64($f['envuelta'])]);
+    adr_json(['ok' => true, 'envuelta' => adr_b64($f['envuelta'])] + ($ir ? ['ir' => $ir] : []));
 }
 
 /* --- Activar (primera vez) y restablecer -----------------------------
@@ -579,7 +620,7 @@ case 'mios': {
                                  AND c.direccion = 2 ORDER BY c.id DESC LIMIT 1) AS copia_v
                        FROM sobres s
                        WHERE s.cod = ? AND s.direccion = 2
-                         AND s.clase NOT IN ('progreso','mensaje','agenda','copia','historial','objetivos','pago','orden')
+                         AND s.clase NOT IN ('progreso','mensaje','agenda','copia','historial','objetivos','pago','orden','cuestionario_personal')
                        ORDER BY s.creado DESC, s.id DESC LIMIT 200");
     $q->execute([$cod]);
 
@@ -605,6 +646,12 @@ case 'mios': {
                         ORDER BY id DESC LIMIT 1");
     $hi->execute([$cod]);
     $historial = $hi->fetch() ?: null;
+    /* 10-12: las frases de su cuestionario personal, igual. */
+    $cp = $db->prepare("SELECT id, para_v FROM sobres
+                        WHERE cod = ? AND direccion = 2 AND clase = 'cuestionario_personal'
+                        ORDER BY id DESC LIMIT 1");
+    $cp->execute([$cod]);
+    $cpersonal = $cp->fetch() ?: null;
     /* «Mis objetivos»: uno y el último, sellado, sin aviso. */
     $ob = $db->prepare("SELECT id, para_v FROM sobres
                         WHERE cod = ? AND direccion = 2 AND clase = 'objetivos'
@@ -831,6 +878,18 @@ case 'mios': {
               'objetivos' => $objetivos ? ['id' => (int)$objetivos['id'],
                                            'para_v' => (int)$objetivos['para_v']] : null,
               'orden' => $orden ? ['id' => (int)$orden['id'], 'para_v' => (int)$orden['para_v']] : null,
+              'cuestionario_personal' => $cpersonal ? ['id' => (int)$cpersonal['id'], 'para_v' => (int)$cpersonal['para_v']] : null,
+              /* 10-12: los audios guiados que hay (`audio.id` de la
+                 herramienta → su fichero en audios/). Genéricos. */
+              'audios' => (function () {
+                  $out = [];
+                  foreach (glob(__DIR__ . '/audios/*.{m4a,mp3}', GLOB_BRACE) ?: [] as $f) {
+                      $n = basename($f);
+                      $id = preg_replace('/\.(m4a|mp3)$/', '', $n);
+                      if (preg_match('/^[a-z0-9-]{1,80}$/', $id) && (!isset($out[$id]) || str_ends_with($n, '.m4a'))) $out[$id] = $n;
+                  }
+                  return (object)$out;
+              })(),
               /* 11-11: en qué apartado va cada herramienta (`seccion`) y cada
                  cuánto se usa (`frecuencia`), con su «para qué», tal como lo
                  dice el catálogo, que es texto público: todas, también las de
@@ -1504,7 +1563,9 @@ case 'publicar': {
        qué sesión es cada una). Lo sabe el Mac (`.tareas_para_leer.json`) y
        no el servidor: va sellado a su clave, y lo aplica su navegador al
        pintar. Uno y el último, como el progreso, y sin aviso. */
-    if (!in_array($clase, ['sesion', 'documento', 'progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden'], true)) $clase = 'documento';
+    /* 10-12: «cuestionario_personal», las frases de su cuestionario personal
+       (nota de Offline del 24-11): uno y el último, sellado, sin aviso. */
+    if (!in_array($clase, ['sesion', 'documento', 'progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden', 'cuestionario_personal'], true)) $clase = 'documento';
 
     /* Lo de antes del portal (pacientes que llevan meses): el Mac lo
        publica con `atrasado` y la fecha en que pasó de verdad. Así sale
@@ -1526,8 +1587,12 @@ case 'publicar': {
        se publica un duplicado sin querer. */
     $sustituye = trim(preg_replace('/\s+/u', ' ', (string)($in['sustituye'] ?? '')));
     $sustituidos = 0;
+    /* 10-12 (nota del 27-11): borrar lo viejo e insertar lo nuevo, juntos o
+       nada. Antes, un fallo entre medias (la base ocupada) dejaba la cuenta
+       sin el documento viejo y sin el nuevo. */
+    $db->exec('BEGIN IMMEDIATE');
     if ($sustituye !== '') {
-        if (!in_array($clase, ['sesion', 'documento'], true)) adr_json(['error' => 'solo se sustituyen sesiones o documentos'], 400);
+        if (!in_array($clase, ['sesion', 'documento'], true)) { $db->exec('ROLLBACK'); adr_json(['error' => 'solo se sustituyen sesiones o documentos'], 400); }
         /* También un documento para firmar que aún NO se ha firmado (15-10:
            tras un cambio de contraseña el Mac vuelve a sellar el
            consentimiento pendiente). Lo firmado no se sustituye nunca. */
@@ -1536,7 +1601,7 @@ case 'publicar': {
                            ORDER BY creado ASC");
         $v->execute([$cod, mb_substr($sustituye, 0, 80, 'UTF-8')]);
         $viejos = $v->fetchAll();
-        if (!$viejos) adr_json(['error' => 'no encuentro ningún documento publicado con ese título para sustituir'], 404);
+        if (!$viejos) { $db->exec('ROLLBACK'); adr_json(['error' => 'no encuentro ningún documento publicado con ese título para sustituir'], 404); }
         $creado = $viejos[0]['creado'];
         $atrasado = true;
         foreach ($viejos as $x) {
@@ -1552,7 +1617,7 @@ case 'publicar': {
        nuevo — y se borra de verdad, porque el contenido que sustituye
        es el mismo dato desactualizado. */
     /* La agenda igual: la próxima sesión es una sola. */
-    if (in_array($clase, ['progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden'], true)) {
+    if (in_array($clase, ['progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden', 'cuestionario_personal'], true)) {
         $db->prepare("DELETE FROM sobres WHERE cod = ? AND direccion = 2 AND clase = ?")
            ->execute([$cod, $clase]);
     }
@@ -1569,12 +1634,14 @@ case 'publicar': {
                   VALUES (?,2,?,?,?,?,?,?,?)')
        ->execute([$cod, $titulo, $cifrado, $para_v, $creado, $clase,
                   (int)(!empty($in['requiere_firma']) && !$firmado), $firmado]);
+    $nuevo_id = (int)$db->lastInsertId();
+    $db->exec('COMMIT');
     /* La gráfica no se avisa: se republica cada vez que él recoge algo
        y avisaría cada dos por tres de algo que el paciente no ha
        pedido. Lo demás sí. */
-    if (!in_array($clase, ['progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden'], true) && !$atrasado
+    if (!in_array($clase, ['progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden', 'cuestionario_personal'], true) && !$atrasado
         && (($in['avisar'] ?? true) !== false)) adr_avisa($db, $ADR, $cod);
-    adr_json(['ok' => true, 'sustituidos' => $sustituidos]);
+    adr_json(['ok' => true, 'sustituidos' => $sustituidos, 'id' => $nuevo_id]);
 }
 
 /* Adrián le escribe al paciente. Sellado a la clave del paciente, con
@@ -2203,7 +2270,7 @@ case 'asignar': {
     $q = $db->prepare('SELECT activado FROM pacientes WHERE cod = ?');
     $q->execute([$cod]);
     $pac = $q->fetch();
-    $es_cuestionario = !in_array($in['tipo'] ?? '', ['herramienta', 'objetivos'], true);
+    $es_cuestionario = !in_array($in['tipo'] ?? '', ['herramienta', 'objetivos', 'cuestionario_personal'], true);
     if (!$pac || ($pac['activado'] === null && ($cod === 'hoja' || !$es_cuestionario))) {
         adr_json(['error' => 'ese paciente no tiene cuenta activa',
                   'sin_activar' => $pac && $pac['activado'] === null], 404);
@@ -2332,6 +2399,25 @@ case 'asignar': {
         adr_json(['ok' => true, 'id' => $id, 'ignorados' => $obj_ign]);
     }
 
+    /* 10-12 (nota del 24-11): el cuestionario personal (formato Personal
+       Questionnaire). Como la valoración de objetivos: en claro solo los
+       ids (p1…p10); las frases, con sus palabras, van selladas en el
+       documento «cuestionario_personal». */
+    if (($in['tipo'] ?? '') === 'cuestionario_personal') {
+        $ids = is_array($plantilla) ? ($plantilla['ids'] ?? null) : null;
+        if (!is_array($ids) || !$ids || count($ids) > 10 || count(array_unique($ids)) !== count($ids)
+            || array_filter($ids, fn($x) => !is_string($x) || !preg_match('/^p(10|[1-9])$/', $x))) {
+            adr_json(['error' => 'el cuestionario personal necesita «ids» de p1 a p10 (de 1 a 10, sin repetir)'], 400);
+        }
+        $db->prepare("INSERT INTO tareas (cod, titulo, plantilla, creado, caduca, tipo)
+                      VALUES (?,?,?,?,?,'cuestionario_personal')")
+           ->execute([$cod, mb_substr($titulo ?: 'Tu cuestionario personal', 0, 80, 'UTF-8'),
+                      json_encode(['ids' => array_values($ids)]), adr_ahora(), $in['caduca'] ?? null]);
+        $id = (int)$db->lastInsertId();
+        if (($in['avisar'] ?? true) !== false) adr_avisa($db, $ADR, $cod);
+        adr_json(['ok' => true, 'id' => $id, 'ignorados' => $obj_ign]);
+    }
+
     /* Se valida la forma aquí, no en el navegador. Una plantilla sin
        `items` pinta una pantalla vacía, y una con el bloque `riesgo`
        apuntando al ítem que no es vigila la pregunta equivocada — y
@@ -2400,7 +2486,7 @@ case 'tarea': {
                   'cifrado' => adr_b64($t['cifrado']), 'para_v' => (int)$t['para_v']]);
     }
     adr_json(['id' => (int)$t['id'], 'titulo' => $t['titulo'],
-              'tipo' => in_array($t['tipo'], ['herramienta', 'objetivos'], true) ? $t['tipo'] : 'cuestionario',
+              'tipo' => in_array($t['tipo'], ['herramienta', 'objetivos', 'cuestionario_personal'], true) ? $t['tipo'] : 'cuestionario',
               'plantilla' => json_decode($t['plantilla'], true),
               /* La herramienta sellada y lo que lleve guardado a medias
                  (sellado a SU clave): el servidor no lee ninguno de los dos. */
@@ -3257,6 +3343,46 @@ case 'mover_pago': {
     $q = $db->prepare('UPDATE citas SET inicio = ?, fin = ?, cal_uid = COALESCE(?, cal_uid), avisar_desde = NULL WHERE uid = ?');
     $q->execute([$ini, adr_cita_fin(['inicio' => $ini]), $cu !== '' ? $cu : null, (string)($in['uid'] ?? '')]);
     adr_json(['ok' => (bool)$q->rowCount(), 'movidas' => $q->rowCount()]);
+}
+
+/* Enlace personal para entrar a firmar (10-12, nota del 20-11). Solo para
+   cuentas YA activadas (las otras tienen su enlace de `alta`). No salta la
+   contraseña, y no puede: la llave privada se abre con ella en su
+   navegador, y sin llave no se lee ni se firma el consentimiento sellado.
+   Lo que hace: abre la pantalla de entrada diciendo para qué es y, al
+   entrar con ESA cuenta, va directo a la firma (o a la cuenta, si ya
+   firmó). Un solo uso, 7 días; al pedir otro, el anterior deja de valer.
+   El servidor guarda solo el hash del enlace. */
+case 'acceso': {
+    if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
+    $cod = (string)($in['cod'] ?? '');
+    $ir = (string)($in['ir'] ?? 'consentimiento');
+    if (!in_array($ir, ['consentimiento', 'cuenta'], true)) adr_json(['error' => 'ir: «consentimiento» o «cuenta»'], 400);
+    $q = $db->prepare('SELECT activado FROM pacientes WHERE cod = ?');
+    $q->execute([$cod]);
+    $p = $q->fetch();
+    if (!$p) adr_json(['error' => 'no existe esa cuenta'], 404);
+    if ($p['activado'] === null) adr_json(['error' => 'esa cuenta no está activada: para ella está su enlace de activación (alta)'], 409);
+    $db->exec('CREATE TABLE IF NOT EXISTS enlaces_acceso (hash TEXT PRIMARY KEY, cod TEXT NOT NULL, ir TEXT NOT NULL,
+               creado TEXT NOT NULL, caduca TEXT NOT NULL, usado TEXT)');
+    $db->prepare('DELETE FROM enlaces_acceso WHERE cod = ? OR caduca < ?')->execute([$cod, date('c', time() - 30 * 86400)]);
+    $t = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+    $caduca = date('c', time() + 7 * 86400);
+    $db->prepare('INSERT INTO enlaces_acceso (hash, cod, ir, creado, caduca) VALUES (?,?,?,?,?)')
+       ->execute([hash('sha256', $t), $cod, $ir, adr_ahora(), $caduca]);
+    adr_json(['enlace' => rtrim($ADR['sitio'], '/') . '/?acceso=' . $t, 'caduca' => $caduca, 'ir' => $ir]);
+}
+
+/* 10-12: los últimos fallos internos (con su `ref`), para que el Mac
+   pueda ver qué pasó sin entrar en Hostinger. Sin datos de pacientes. */
+case 'fallos': {
+    if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
+    $db->exec('CREATE TABLE IF NOT EXISTS fallos (id INTEGER PRIMARY KEY, ref TEXT, cuando TEXT, accion TEXT, tipo TEXT, detalle TEXT, donde TEXT)');
+    $r = trim((string)($in['ref'] ?? ''));
+    $q = $r !== '' ? $db->prepare('SELECT ref, cuando, accion, tipo, detalle, donde FROM fallos WHERE ref = ?')
+                   : $db->prepare('SELECT ref, cuando, accion, tipo, detalle, donde FROM fallos ORDER BY id DESC LIMIT 50');
+    $q->execute($r !== '' ? [$r] : []);
+    adr_json(['fallos' => $q->fetchAll()]);
 }
 
 /* Lo que ha llegado de Cal.com (para entender un desajuste). */

@@ -83,6 +83,8 @@ function adr_cabeceras(): void {
         . " style-src 'self' 'unsafe-inline';"
         . " img-src 'self' data:;"
         . " font-src 'self';"
+        /* 10-12: los audios guiados (audios/), del mismo sitio. */
+        . " media-src 'self';"
         . " connect-src 'self';"
         /* 03-11: con default-src 'none', sin estas dos el navegador no
            lee el manifiesto ni registra sw.js, y la cuenta no se puede

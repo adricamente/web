@@ -54,7 +54,10 @@ function adr_db(array $ADR): PDO {
        foráneas de verdad, que SQLite no activa por su cuenta. */
     $pdo->exec('PRAGMA journal_mode = WAL');
     $pdo->exec('PRAGMA foreign_keys = ON');
-    $pdo->exec('PRAGMA busy_timeout = 4000');
+    /* 10-12 (nota de Offline del 27-11): 4 segundos se quedaban cortos
+       cuando la recogida del Mac escribe mucho a la vez («database is
+       locked» → 500 en `publicar`). El Mac espera 25. */
+    $pdo->exec('PRAGMA busy_timeout = 15000');
 
     $pdo->exec('
       CREATE TABLE IF NOT EXISTS pacientes (

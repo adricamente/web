@@ -1314,3 +1314,45 @@ h3{font-weight:700}
 .ob-h{font-size:17.5px;color:var(--ink)}
 .semana-h{font-size:17.5px}
 .fila .texto p.para-objetivo{color:var(--ink-2)}
+
+/* 10-12: el cuestionario personal. Cada frase, sus 7 opciones con su
+   número y su ancla entera: en el móvil, una debajo de otra (las anclas
+   no caben en una fila); desde 720 px, en fila. */
+.cp-item{border:1px solid var(--line);margin:0 0 14px;padding:12px 14px}
+.cp-item legend{font-weight:600;font-size:17px;padding:0 4px;line-height:1.35}
+.cp-item.falta{border-color:var(--aviso);box-shadow:0 0 0 2px var(--aviso)}
+.cp-ops{display:grid;gap:6px;margin-top:6px}
+.cp-op{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.cp-op input{width:22px;height:22px;margin:0;flex:none}
+.cp-op .cp-n{font-weight:700;min-width:1.2em}
+.cp-op:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+@media (min-width:720px){
+  .cp-ops{grid-template-columns:repeat(7,1fr)}
+  .cp-op{flex-direction:column;justify-content:flex-start;text-align:center;gap:4px;padding:8px 4px}
+  .cp-op .cp-a{font-size:13px;line-height:1.25}
+}
+
+/* 10-12: el temporizador (arriba, también al bajar por la ficha), «Apuntar»
+   en un toque, «Mi rato», lo de la versión anterior, «✓ Hecho» y ordenar. */
+.temporizador{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;
+  margin:0 0 14px;padding:10px 14px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--r-m)}
+.temporizador .temp-reloj{margin:0;font:700 22px/1.2 var(--titulo);font-variant-numeric:tabular-nums;color:var(--accent-3)}
+.temporizador .temp-dice{flex-basis:100%;margin:0;color:var(--ink-2)}
+.temporizador.acabado{background:var(--surface);border-color:var(--accent-3)}
+.temporizador.acabado .temp-dice{color:var(--ink);font-weight:600}
+.reg-rapido{margin:0 0 12px}
+.reg-rapido-b{width:100%;font-size:18px;min-height:52px}
+.reg-rapido-f .campo-h input{width:100%}
+.reg-rato-b{margin-top:4px}
+.reg-rato{margin:0 0 18px}
+.reg-rato .rato-que{margin:8px 0 12px;padding:10px 14px;border-left:4px solid var(--accent);background:var(--surface-2);font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.reg-extras{margin:12px 0;padding:8px 12px;border:1px dashed var(--line-strong);border-radius:var(--r-s)}
+.reg-extras summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.reg-extras dt{font-weight:600;margin-top:6px}
+.reg-extras dd{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.reg-hecho-b{margin:6px 0 0;min-height:44px}
+.reg-ordenar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0 10px}
+.reg-para summary{font-weight:600}
+
+/* El temporizador va pegado arriba: que no tape el título al llevar el foco. */
+.reg-rato h3, #rato-t { scroll-margin-top: 7rem; }
