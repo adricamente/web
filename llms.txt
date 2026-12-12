@@ -1,10 +1,10 @@
 # adricamente
 
-> Web de Adrián Cuñat Andrés, psicólogo colegiado nº CM03836 (Colegio Oficial de Psicología de Castilla-La Mancha), cursando el Máster en Psicología General Sanitaria, en prácticas supervisadas en el centro sanitario Neurococos. No ejerce por cuenta propia: el servicio lo presta y lo factura el centro (con supervisión hasta el 18 de diciembre de 2026). Terapia psicológica online por videollamada para personas residentes en España o en otro país de la Unión Europea (adultas), con terapias contextuales y cognitivo-conductuales, sobre todo para ansiedad, ánimo bajo, autoestima y procrastinación, y también para estrés y burnout, pareja y relaciones (en terapia individual, no de pareja), ansiedad social y duelo. Espacio seguro LGTBI+. Primera media hora gratis; después, sesión de 50 minutos a 60 € desde el 4 de enero de 2027. Del 21 de diciembre al 3 de enero no hay sesiones de 50 minutos (sí media hora gratis el 28 y el 29 de diciembre). Desde el 4 de enero sigo atendiendo dentro del centro sanitario Neurococos, que emite la factura.
+> Web de Adrián Cuñat Andrés, Psicólogo General Sanitario, colegiado nº CM03836, colaborador del centro sanitario Neurococos. Atiende como psicólogo autónomo colaborador del centro, que custodia la historia clínica. Las sesiones las factura el centro. Terapia psicológica online por videollamada para personas residentes en España o en otro país de la Unión Europea (adultas), con terapias contextuales y cognitivo-conductuales, sobre todo para ansiedad, ánimo bajo, autoestima y procrastinación, y también para estrés y burnout, pareja y relaciones (en terapia individual, no de pareja), ansiedad social y duelo. Espacio seguro LGTBI+. Como Psicólogo General Sanitario hace evaluación psicológica, tratamiento de trastornos (ansiedad, pánico, depresión, insomnio, entre otros), informes psicológicos clínicos y evaluación del TDAH en adultos; no receta, no da bajas ni hace peritajes, y deriva lo que necesita atención especializada. Primera sesión gratis (30 minutos, informativa); después, sesión de 50 minutos a 60 €. Atiende dentro del centro sanitario Neurococos, que emite la factura.
 
 Todo el contenido divulgativo es información general, con fuentes, y no sustituye una evaluación. En crisis en España: 024 (conducta suicida, 24 h, gratuito) o 112.
 
-Actualizado el 10 de diciembre de 2026.
+Actualizado el 12 de diciembre de 2026.
 
 ## A quién no atiendo
 
@@ -13,7 +13,7 @@ Actualizado el 10 de diciembre de 2026.
 - Urgencias: no es un servicio de urgencias. En crisis, 024 (conducta suicida, 24 h, gratuito) o 112.
 - Peritajes, informes periciales o certificados.
 - Terapia de pareja conjunta: solo terapia individual. La violencia en la pareja, al 016, el 028 o el 112.
-- Se derivan, o se atienden con la supervisión del centro sobre el caso desde el principio: los duelos por suicidio o por una muerte violenta y los que vienen con trauma. Una adicción con consumo activo va antes a un recurso especializado, y un problema de la conducta alimentaria, antes al médico de familia.
+- Se derivan siempre a quien trabaja ese tipo de duelo: los duelos por suicidio o por una muerte violenta y los que vienen con trauma. Una adicción con consumo activo va antes a un recurso especializado, y un problema de la conducta alimentaria, antes al médico de familia.
 
 ## Sobre la consulta
 
@@ -35,8 +35,7 @@ Actualizado el 10 de diciembre de 2026.
 - [Espacio seguro LGTBI+](https://adricamente.com/lgtbi/).
 - [Quién es quién en salud mental](https://adricamente.com/quien-es-quien-en-salud-mental/): psicólogo, PGS, clínico, psiquiatra y cómo comprobarlos.
 - [Cuánto cuesta un psicólogo online](https://adricamente.com/cuanto-cuesta-un-psicologo-online/): comparativa de precios en España.
-- [Lo que cuesta una sesión](https://adricamente.com/psicologo-online-economico/): 60 € la sesión de 50 minutos y qué incluye.
-- [Psicólogo en prácticas supervisadas](https://adricamente.com/psicologo-en-practicas/): qué significa atender en prácticas supervisadas, quién revisa el caso entre sesiones, quién factura y cómo comprobar la colegiación.
+- [Psicólogo General Sanitario: qué puedo hacer](https://adricamente.com/psicologo-en-practicas/): evaluación psicológica, tratamiento de trastornos, informes clínicos y evaluación de TDAH en adultos; lo que no hago y cómo comprobarlo.
 - [Psicólogo online para ataques de pánico](https://adricamente.com/areas/ansiedad/ataques-de-panico/): cómo se trabaja el pánico por videollamada (terapia cognitivo-conductual y exposición a las sensaciones), cuándo ir antes al médico o al 112.
 - [Psicólogo online para la hipocondría o ansiedad por la salud](https://adricamente.com/areas/ansiedad/ansiedad-por-la-salud/): por qué la terapia no consiste en tranquilizar, cómo se coordina con el médico y qué se trabaja.
 - [Psicólogo online para la dependencia emocional](https://adricamente.com/areas/pareja-y-relaciones/dependencia-emocional/): terapia individual, por qué no es un diagnóstico y cuándo va antes la seguridad (016, 028, 112).
@@ -69,7 +68,7 @@ Actualizado el 10 de diciembre de 2026.
 - [Psicólogo online para una crisis vital](https://adricamente.com/areas/estado-de-animo/crisis-vital/): cuando no sabes qué hacer con tu vida; terapia de aceptación y compromiso con valores y experimentos pequeños; en qué se diferencia de la orientación profesional.
 - [Psicólogo online para los conflictos con tu familia](https://adricamente.com/areas/pareja-y-relaciones/conflictos-familiares/): terapia individual (no familiar) para poner límites y llevar la culpa; si hay maltrato, 112, 016, 028 u Oficinas de Asistencia a las Víctimas; menores, ANAR.
 - [¿Puede una IA como ChatGPT hacer de psicólogo?](https://adricamente.com/ia-como-psicologo/): lo que puede y lo que no, con una tabla; el ensayo de Therabot (2025), el estudio de Stanford (2025), el aviso de la APA (noviembre de 2025) y la ley de Illinois.
-- [Psicólogo online mientras estás de baja](https://adricamente.com/psicologo-online-durante-la-baja/): terapia por videollamada durante la baja: la baja la lleva el médico; en sesión, lo que te trajo hasta ahí, la culpa y la vuelta. En prácticas no hace informes.
+- [Psicólogo online mientras estás de baja](https://adricamente.com/psicologo-online-durante-la-baja/): terapia por videollamada durante la baja: la baja la lleva el médico; en sesión, lo que te trajo hasta ahí, la culpa y la vuelta. Hace informes clínicos si se le piden (no peritajes).
 - [Psicólogo online para el agotamiento emocional](https://adricamente.com/areas/estres-y-burnout/agotamiento-emocional/): cuando el cansancio viene de cuidar, criar o sostener a todos, y no (solo) del trabajo; qué se trabaja y qué dicen los estudios.
 - [Psicólogo online en español si vives en otro país de la UE](https://adricamente.com/psicologo-online-en-la-ue/): quién entra (dónde vives, no la nacionalidad), qué cambia (el 112, el prefijo del teléfono, la hora) y por qué solo la Unión Europea (Directiva 2011/24/UE, art. 3.d); 60 € la sesión.
 - [Personas trans adultas: ansiedad, ánimo y estrés de minoría](https://adricamente.com/lgtbi/personas-trans-adultas/): terapia afirmativa por videollamada; el modelo de estrés de minoría, lo que se trabaja y lo que la terapia no hace (no evalúa ni confirma la identidad); 024, 028 y 112.
