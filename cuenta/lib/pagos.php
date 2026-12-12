@@ -72,36 +72,51 @@ function adr_pagos_tabla(PDO $db): void {
     $db->exec('CREATE TABLE IF NOT EXISTS creditos (cod TEXT PRIMARY KEY, uid_pago TEXT NOT NULL, hasta TEXT, creado TEXT NOT NULL)');
 }
 
-/* --- Importe por fecha y por evento (10-12, decisión de Adrián) ----------
-   Citas hasta el domingo 3-01-2027: 30 €. Desde el lunes 4-01-2027
-   (sesión de 50 minutos): 40 € quien ya era paciente en 2026 y 50 € quien
-   es nuevo. Cuenta la FECHA DE LA CITA. En Cal.com hay un evento público
-   (50 €) y otro oculto para pacientes (40 €): el importe sale del evento
-   reservado (`eventos` en la configuración: slug → importe). Si alguien
-   que no consta como paciente de 2026 reserva el de 40 €, no se cambia
-   solo: se apunta en `aviso_importe` para que lo mire Adrián. */
+/* --- Importe por fecha y por evento ---------------------------------------
+   10-12, cambiado el 11-12 (decisión de Adrián, nota de Web del 11-12):
+   citas hasta el domingo 3-01-2027: 30 €. Desde el lunes 4-01-2027
+   (sesión de 50 minutos): 60 € todo el que empieza ahora, y 40 € solo
+   quien YA HABÍA EMPEZADO ANTES DEL 12-12-2026. Cuenta la fecha de la cita.
+   En Cal.com: un evento público (60 €) y otro oculto para pacientes
+   (40 €); el importe sale del EVENTO reservado, nunca del campo `price`
+   del aviso de Cal.com (sigue en 30 € y no se lee). Los dos eventos van
+   por defecto (12-12: sin ellos en `eventos`, el aviso se ignoraba y la
+   reserva se quedaba sin cobro); lo que se ponga en la consola manda.
+   Si el importe del evento no casa con lo que ve el servidor, no se
+   cambia solo: se apunta en `aviso_importe` para que lo mire Adrián. */
 const ADR_PRECIO_CAMBIO = '2027-01-04';
 const ADR_IMPORTE_ANTES = 30;
 const ADR_IMPORTE_PACIENTE = 40;
-const ADR_IMPORTE_NUEVO = 50;
+const ADR_IMPORTE_NUEVO = 60;
+const ADR_EMPEZO_ANTES = '2026-12-12';
+const ADR_EVENTOS_DEFECTO = ['sesion-pacientes' => ADR_IMPORTE_PACIENTE, 'sesion-individual-50' => ADR_IMPORTE_NUEVO];
 const ADR_AVISO_ESPERA_MIN = 15;
 
-/** ¿Consta como paciente de 2026? Su cuenta se dio de alta antes del
- *  1-01-2027, o tiene alguna cita antes de esa fecha (por cuenta o por
- *  correo). El Mac lo sabe mejor (agenda, asistencia, S0); esto es lo que
- *  ve el servidor. */
-function adr_paciente_2026(PDO $db, ?string $cod, string $correo): bool {
+/** Los eventos de pago {slug: importe}: los de por defecto y, encima, los
+ *  de la configuración. */
+function adr_eventos(array $cfg): array {
+    $ev = is_array($cfg['eventos'] ?? null) ? $cfg['eventos'] : [];
+    return array_map('intval', $ev + ADR_EVENTOS_DEFECTO);
+}
+
+/** ¿Había empezado antes del 12-12-2026? Su cuenta se dio de alta antes,
+ *  o tiene una cita (por cuenta o por correo) de antes o reservada antes.
+ *  El servidor no ve las medias horas gratis (no son de pago): quien solo
+ *  reservó la informativa antes del 12-12 no consta aquí. El Mac lo sabe
+ *  mejor (`importe_para`); esto es lo que ve el servidor. */
+function adr_empezo_antes(PDO $db, ?string $cod, string $correo): bool {
+    $c = ADR_EMPEZO_ANTES;
     if ($cod) {
-        $q = $db->prepare("SELECT 1 FROM pacientes WHERE cod = ? AND substr(alta, 1, 10) < '2027-01-01'");
-        $q->execute([$cod]);
+        $q = $db->prepare("SELECT 1 FROM pacientes WHERE cod = ? AND substr(alta, 1, 10) < ?");
+        $q->execute([$cod, $c]);
         if ($q->fetch()) return true;
     }
-    $q = $db->prepare("SELECT 1 FROM pacientes WHERE correo = ? AND substr(alta, 1, 10) < '2027-01-01'");
-    $q->execute([$correo]);
+    $q = $db->prepare("SELECT 1 FROM pacientes WHERE correo = ? AND substr(alta, 1, 10) < ?");
+    $q->execute([$correo, $c]);
     if ($q->fetch()) return true;
-    $q = $db->prepare("SELECT 1 FROM citas WHERE (correo = ? OR (? IS NOT NULL AND cod = ?)) AND substr(inicio, 1, 10) < '2027-01-01'
-                       AND estado != 'prueba' LIMIT 1");
-    $q->execute([$correo, $cod, $cod]);
+    $q = $db->prepare("SELECT 1 FROM citas WHERE (correo = ? OR (? IS NOT NULL AND cod = ?))
+                       AND (substr(inicio, 1, 10) < ? OR substr(creado, 1, 10) < ?) AND estado != 'prueba' LIMIT 1");
+    $q->execute([$correo, $cod, $cod, $c, $c]);
     return (bool)$q->fetch();
 }
 
@@ -109,23 +124,28 @@ function adr_paciente_2026(PDO $db, ?string $cod, string $correo): bool {
  *  (null si la crea el Mac). */
 function adr_importe_para(PDO $db, array $cfg, string $inicio, ?string $cod, string $correo, ?string $slug = null): array {
     if (substr(adr_inicio_madrid($inicio), 0, 10) < ADR_PRECIO_CAMBIO) return [(int)($cfg['importe'] ?? ADR_IMPORTE_ANTES), null];
-    $de2026 = adr_paciente_2026($db, $cod, $correo);
-    $ev = is_array($cfg['eventos'] ?? null) ? $cfg['eventos'] : [];
+    $antes = adr_empezo_antes($db, $cod, $correo);
+    $ev = adr_eventos($cfg);
     if ($slug !== null && isset($ev[$slug])) {
-        $imp = (int)$ev[$slug];
-        $aviso = ($imp < ADR_IMPORTE_NUEVO && !$de2026)
-            ? 'reservó el evento de pacientes (' . $imp . ' €) y el portal no le ve citas ni cuenta de 2026: mira si es nuevo (' . ADR_IMPORTE_NUEVO . ' €)'
-            : null;
+        $imp = $ev[$slug];
+        $aviso = null;
+        if ($imp < ADR_IMPORTE_NUEVO && !$antes) {
+            $aviso = 'reservó el evento de pacientes (' . $imp . ' €) y el portal no ve que empezara antes del 12-12-2026: '
+                   . 'mira si es nuevo (' . ADR_IMPORTE_NUEVO . ' €) o si reservó su media hora antes del 12-12 (' . $imp . ' €)';
+        } elseif ($imp >= ADR_IMPORTE_NUEVO && $antes) {
+            $aviso = 'reservó el evento público (' . $imp . ' €), pero empezó antes del 12-12-2026: le tocan '
+                   . ADR_IMPORTE_PACIENTE . ' € (mira si cambiar el importe)';
+        }
         return [$imp, $aviso];
     }
-    return [$de2026 ? ADR_IMPORTE_PACIENTE : ADR_IMPORTE_NUEVO, null];
+    return [$antes ? ADR_IMPORTE_PACIENTE : ADR_IMPORTE_NUEVO, null];
 }
 
-/** ¿Es de un evento de pago? El de siempre (`slug`) o uno de `eventos`. */
+/** ¿Es de un evento de pago? El de siempre (`slug`) o uno de los eventos. */
 function adr_slug_de_pago(array $cfg, string $slug): bool {
     if ($slug === '') return false;
     if (!empty($cfg['slug']) && $slug === $cfg['slug']) return true;
-    return is_array($cfg['eventos'] ?? null) && isset($cfg['eventos'][$slug]);
+    return isset(adr_eventos($cfg)[$slug]);
 }
 
 /** La fila de una reserva de Cal.com: la suya (uid) o la que la cubre

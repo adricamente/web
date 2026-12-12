@@ -368,8 +368,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-10b';
-const ADR_ACCIONES_NUEVAS = ['acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-12a';
+const ADR_ACCIONES_NUEVAS = ['pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -3168,7 +3168,7 @@ case 'crear_pago': {
     $misma = adr_cita_misma($db, $cod, $correo, $inicio, $uid);
     if ($misma) $uid = $misma['uid'];
     /* 10-12: sin `importe`, el que toca por la fecha de la cita (30 € hasta
-       el 3-01-2027; desde el 4-01, 40 € o 50 €). */
+       el 3-01-2027; desde el 4-01, 40 € o 60 €). */
     $importe = isset($in['importe']) ? max(1, (int)$in['importe']) : adr_importe_para($db, $cfg, $inicio, $cod, $correo)[0];
     $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, $importe, 'mac', $nombre, $finIn);
     if ($finIn !== null && ($f = adr_cita_fin(['inicio' => $inicio, 'fin' => $finIn])) !== ($cita['fin'] ?? null)) {
@@ -3539,7 +3539,7 @@ case 'config_pagos': {
     adr_json(['ok' => true, 'configurado' => !empty($cfg['stripe_clave']),
               'modo' => str_contains((string)($cfg['stripe_clave'] ?? ''), '_test_') ? 'prueba' : (!empty($cfg['stripe_clave']) ? 'real' : null),
               'slug' => $cfg['slug'] ?? null, 'importe' => (int)($cfg['importe'] ?? 30), 'precio' => $cfg['precio'] ?? null,
-              'eventos' => $cfg['eventos'] ?? (object)[], 'cambio_precio' => ADR_PRECIO_CAMBIO,
+              'eventos' => (object)adr_eventos($cfg), 'eventos_defecto' => (object)ADR_EVENTOS_DEFECTO, 'cambio_precio' => ADR_PRECIO_CAMBIO,
               'tiene' => ['stripe_clave' => !empty($cfg['stripe_clave']), 'stripe_webhook' => !empty($cfg['stripe_webhook']),
                           'cal_secreto' => !empty($cfg['cal_secreto'])],
               'webhooks' => ['cal' => $base . '/api.php?a=cal_webhook', 'stripe' => $base . '/api.php?a=stripe_webhook'],
