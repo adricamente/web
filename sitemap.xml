@@ -1298,12 +1298,6 @@
     <image:image><image:loc>https://adricamente.com/fotos/adrian-online.webp</image:loc></image:image>
   </url>
   <url>
-    <loc>https://adricamente.com/psicologo-en-practicas/</loc>
-    <lastmod>2026-12-12</lastmod>
-    <image:image><image:loc>https://adricamente.com/fotos/a/sesion-casa-a1760.webp</image:loc></image:image>
-    <image:image><image:loc>https://adricamente.com/fotos/adrian-online.webp</image:loc></image:image>
-  </url>
-  <url>
     <loc>https://adricamente.com/psicologo-sin-lista-de-espera/</loc>
     <lastmod>2026-12-12</lastmod>
     <image:image><image:loc>https://adricamente.com/fotos/a/p-ventana-casa-a1760.webp</image:loc></image:image>
@@ -1852,5 +1846,11 @@
     <loc>https://adricamente.com/areas/estres-y-burnout/agotamiento-emocional/</loc>
     <lastmod>2026-12-12</lastmod>
     <image:image><image:loc>https://adricamente.com/fotos/a/manta-amarilla-a1760.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://adricamente.com/psicologo-general-sanitario/</loc>
+    <lastmod>2026-12-12</lastmod>
+    <image:image><image:loc>https://adricamente.com/fotos/a/sesion-casa-a1760.webp</image:loc></image:image>
+    <image:image><image:loc>https://adricamente.com/fotos/adrian-online.webp</image:loc></image:image>
   </url>
 </urlset>

@@ -249,7 +249,7 @@
 
   function crea(op) {
     var pie = op.pie || [
-      'Adrián Cuñat Andrés · Psicólogo colegiado nº CM03836, cursando el Máster en Psicología General Sanitaria, en prácticas supervisadas en el centro sanitario Neurococos · adricamente.com',
+      'Adrián Cuñat Andrés · Psicólogo General Sanitario, colegiado nº CM03836, colaborador del centro sanitario Neurococos · adricamente.com',
       'Hecho en tu navegador el ' + hoy() + ': no se ha enviado a ningún sitio. No es un test ni un diagnóstico. Si estás en peligro ahora mismo, llama al 024 o al 112.'
     ];
     var d = new Doc({ titulo: op.titulo, pie: pie });
