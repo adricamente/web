@@ -4894,3 +4894,104 @@ main{counter-reset:is fs}
    arriba conserva su margen de abajo y la línea queda algo más suelta. */
 p:has(+ .wa-frase){margin-bottom:4px}
 p.wa-frase,.cinta p.wa-frase,.llamada p.wa-frase,.llamada-media p.wa-frase{margin-top:4px;border-top:0;padding-top:0}
+
+/* --- 16.8 Todo lo que entra en los 60 € (/tarifas/, 12-12) ---------
+   Adrián: «imita el resto de la web: fotos, animaciones, gráficos…
+   hazla chula, no plana». El texto es el de la revisión legal; esto es
+   cómo se ve (rueda/incluye.py e incluye_dibujos.py).
+
+   Nada nuevo en la paleta ni en el movimiento: las piezas de 16.6 y
+   16.7 (m-dib, m-ap, m-pop), el disparo de siempre (.dibujado, una vez,
+   al entrar) y los iconos que se construyen trazo a trazo. El estado de
+   base es el final: sin JavaScript o con movimiento reducido, todo se ve
+   quieto y entero. Lo que se mueve lo hace con transform y opacity, así
+   que no desplaza nada (CLS 0).
+
+   Los dibujos de esta sección van en columnas de 250 a 330 px: los
+   rótulos se quedan en 11 del lienzo a cualquier ancho (los de 16.6
+   bajan a 8,8 porque allí el lienzo llega a 34rem). */
+.inc{margin:0 0 30px}
+.inc .figura{margin:0}
+.inc .figura.anim .dibujo{max-width:none}
+.inc .anim .m-txt{font-size:11px}
+.inc-cabeza{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:36px;align-items:end}
+.inc-cabeza .grande{margin-bottom:0}
+/* El tique: papel blanco, un poco torcido, como dejado encima de la mesa. */
+.anim .m-tique{fill:var(--surface);stroke:var(--ink);stroke-width:2}
+.anim .m-pauta{stroke:var(--line-strong);stroke-width:1.3;stroke-dasharray:1 5}
+.anim .m-total{font:800 27px var(--estrecha);fill:var(--accent-2)}
+.a-tique .dibujo{transform:rotate(-2.5deg);filter:drop-shadow(0 12px 14px rgba(37,35,31,.13))}
+.a-tique .m-tarea{stroke-width:1.4}
+
+/* Cada grupo: su dibujo o su foto a un lado y, al otro, el título con su
+   lista. Son tres hijos (título, figura, cuerpo) colocados por áreas, para
+   que en el móvil el título vaya siempre primero: detrás, la foto en «En la
+   sesión» y la lista en los otros dos, con su dibujo al final. */
+.inc-grupo{display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-areas:"f t" "f c";
+  column-gap:44px;align-content:center;margin:44px 0}
+.inc-grupo.al-reves{grid-template-columns:minmax(0,1fr) 350px;grid-template-areas:"t f" "c f";column-gap:40px}
+.inc-grupo > h3{grid-area:t;margin:0 0 2px}
+.inc-grupo > .figura{grid-area:f;align-self:center}
+.inc-grupo > .inc-cuerpo{grid-area:c}
+.inc-lista{list-style:none;padding:0;margin:14px 0 0;max-width:none;display:grid;gap:13px}
+.inc-lista li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 13px;align-items:start;margin:0;
+  line-height:1.5;color:var(--ink-2)}
+.inc-lista li .icono{margin-top:3px}
+.inc-lista strong{color:var(--ink)}
+.inc-lista + .apunte{margin:16px 0 0;max-width:none}
+
+/* La foto, con la insignia de los 50 minutos montada en la esquina. */
+.inc-foto{position:relative}
+.inc-foto img{display:block;width:100%;height:auto;border-radius:var(--r-m)}
+.inc-foto .inc-reloj{position:absolute;right:-22px;bottom:-22px;width:112px;height:112px;
+  filter:drop-shadow(0 8px 12px rgba(37,35,31,.18))}
+.anim .m-esfera{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+.anim .m-cifra{font:800 36px var(--estrecha);fill:var(--accent-2)}
+.inc-reloj .m-a{stroke-width:6}
+.inc-reloj .m-l{stroke-width:6;stroke:var(--accent-soft)}
+
+/* La cuenta: dos capturas en su móvil, abiertas en abanico. */
+.inc-cuenta .inc-grupo{margin:0}
+.inc-abanico{position:relative;width:300px;height:372px;margin:0 auto}
+.inc-movil{position:absolute;top:22px;right:8px;box-sizing:border-box;width:176px;height:auto;
+  border:6px solid #1d1d1f;border-radius:26px;background:#FAF9F5;
+  box-shadow:0 18px 30px -14px rgba(37,35,31,.45);transform:rotate(4deg)}
+.inc-movil.detras{top:0;right:auto;left:8px;transform:rotate(-7deg)}
+.inc-moviles figcaption{text-align:center;margin:6px auto 0}
+
+/* «Y siempre», en ficha; lo que no entra, tachado y sin color. */
+.inc > h3{margin-top:44px}
+.inc-siempre{margin-top:14px}
+.inc-no{margin:22px 0 0;padding:18px 20px 16px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-m)}
+.inc-no p{margin:0 0 11px;max-width:none}
+.inc-no ul{list-style:none;padding:0;margin:0 0 11px;max-width:none;display:flex;flex-wrap:wrap;gap:8px}
+.inc-no li{display:inline-flex;align-items:center;gap:7px;margin:0;padding:6px 14px 6px 10px;
+  border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);
+  font-size:15.5px;line-height:1.3;color:var(--ink-2)}
+.inc-no li .icono{color:var(--muted);width:18px;height:18px}
+.inc-no .apunte{margin:0}
+
+@media (max-width:759px){
+  .inc-cabeza{grid-template-columns:minmax(0,1fr);gap:22px}
+  .inc-grupo{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "f" "c";row-gap:14px}
+  .inc-grupo.al-reves{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "c" "f";row-gap:14px}
+  .inc-grupo.al-reves > .figura{margin-top:8px}
+  .inc-cabeza .figura{width:min(290px,84%);margin:4px auto 0}
+  .inc-grupo{margin:34px 0}
+  .inc-foto{width:min(220px,60%);margin:4px 0 18px}
+  .inc-foto .inc-reloj{width:96px;height:96px;right:-30px;bottom:-18px}
+  .a-informe{width:min(350px,100%);margin-inline:auto}
+  .inc-moviles{margin-inline:auto}
+  .inc-abanico{width:270px;height:340px}
+  .inc-movil{width:160px}
+}
+@media (prefers-reduced-motion:no-preference){
+  /* Los dos móviles salen juntos y se abren; la foto no se mueve. */
+  .a-moviles .inc-movil{transition:transform .9s var(--entra),opacity .5s ease-out}
+  .a-moviles .inc-movil:not(.detras){transition-delay:.18s}
+  .js-dibujo .a-moviles:not(.dibujado) .inc-movil{opacity:0;transform:translateY(18px) rotate(0)}
+  .js-dibujo .a-moviles:not(.dibujado) .inc-movil.detras{transform:translate(40px,18px) rotate(0)}
+}
+@media print{
+  .inc-foto .inc-reloj,.a-tique .dibujo{filter:none}
+}
