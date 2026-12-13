@@ -4995,3 +4995,38 @@ p.wa-frase,.cinta p.wa-frase,.llamada p.wa-frase,.llamada-media p.wa-frase{margi
 @media print{
   .inc-foto .inc-reloj,.a-tique .dibujo{filter:none}
 }
+
+/* --- 16.9 Las páginas de contratar, con dibujos (13-12) ------------
+   Medido el 13-12: las páginas de contratar (rueda/genera_demanda.py)
+   eran las más planas de la web: tres fotos y ningún dibujo en unas
+   1.900 palabras. Dos piezas, con el idioma de 16.6 a 16.8:
+
+   .medir4   «Cómo sabrás si te está sirviendo»: cuatro fichas, cada una
+             con su dibujo animado de /como-trabajo/ arriba.
+   .inc-par  un texto y, al lado, su dibujo (las páginas de evaluación).
+             Con .izq el dibujo va a la izquierda; en el móvil, siempre
+             debajo del texto. */
+.medir4{list-style:none;padding:0;margin:20px 0 14px;max-width:none;display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.medir4 li{margin:0;padding:14px 18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m)}
+.medir4 .figura{margin:0 0 10px}
+.medir4 .figura.anim .dibujo{max-width:none}
+.medir4 .anim .m-txt{font-size:10px}
+.medir4 .figura figcaption{margin-top:4px}
+.medir4 strong{display:block;color:var(--ink)}
+.medir4 li p{margin:2px 0 0;max-width:none;font-size:15.5px;line-height:1.5;color:var(--ink-2)}
+.medir4 + .apunte{max-width:none}
+.inc-par{display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:40px;align-items:center;margin:14px 0 8px}
+.inc-par.izq{grid-template-columns:330px minmax(0,1fr)}
+.inc-par.izq > .figura{order:-1}
+.inc-par > .figura{margin:0}
+.inc-par .figura.anim .dibujo{max-width:none}
+.inc-par .anim .m-txt,.pasos .a-entrevista .m-txt,.pasos .a-cuestionario .m-txt{font-size:11px}
+.inc-par > .inc-lista{margin:0}
+.inc-par > div > :first-child{margin-top:0}
+@media (max-width:759px){
+  .medir4{grid-template-columns:minmax(0,1fr)}
+  .inc-par,.inc-par.izq{grid-template-columns:minmax(0,1fr);row-gap:18px}
+  .inc-par.izq > .figura{order:0}
+  .inc-par > .figura{width:min(350px,100%);margin-inline:auto}
+}
