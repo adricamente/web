@@ -4,7 +4,7 @@
 
 ## Datos de la consulta
 
-- Profesional: Adrián Cuñat Andrés, Psicólogo General Sanitario, colegiado nº CM03836 (Colegio Oficial de Psicología de Castilla-La Mancha). Grado en Psicología (UNED) y Máster en Psicología General Sanitaria (UNIR, 2026; título en expedición).
+- Profesional: Adrián Cuñat Andrés, Psicólogo General Sanitario, colegiado nº CM03836 (Colegio Oficial de Psicología de Castilla-La Mancha). Grado en Psicología (UNED) y Máster en Psicología General Sanitaria (UNIR).
 - Modalidad: psicólogo online, por videollamada; atiende dentro del centro sanitario Neurococos (Gandia, Valencia), que emite la factura y custodia la historia clínica.
 - Para quién: personas adultas que viven en España o en otro país de la Unión Europea. En español.
 - Precio: primera media hora gratis (informativa); después, 60 € la sesión de 50 minutos, sin bonos ni permanencia.
@@ -83,7 +83,9 @@ Actualizado el 12 de diciembre de 2026.
 - [¿Puede una IA como ChatGPT hacer de psicólogo?](https://adricamente.com/ia-como-psicologo/): lo que puede y lo que no, con una tabla; el ensayo de Therabot (2025), el estudio de Stanford (2025), el aviso de la APA (noviembre de 2025) y la ley de Illinois.
 - [Psicólogo online mientras estás de baja](https://adricamente.com/psicologo-online-durante-la-baja/): terapia por videollamada durante la baja: la baja la lleva el médico; en sesión, lo que te trajo hasta ahí, la culpa y la vuelta. Hace informes clínicos si se le piden (no peritajes).
 - [Psicólogo online para el agotamiento emocional](https://adricamente.com/areas/estres-y-burnout/agotamiento-emocional/): cuando el cansancio viene de cuidar, criar o sostener a todos, y no (solo) del trabajo; qué se trabaja y qué dicen los estudios.
+- [Psicólogo online si estás en paro](https://adricamente.com/psicologo-online-si-estas-en-paro/): lo gratuito que hay antes (médico de familia, servicio público de empleo) y lo que cuesta: 60 € la sesión, unos 120 € al mes en quincenal, sin tarifa especial.
 - [Psicólogo online en español si vives en otro país de la UE](https://adricamente.com/psicologo-online-en-la-ue/): quién entra (dónde vives, no la nacionalidad), qué cambia (el 112, el prefijo del teléfono, la hora) y por qué solo la Unión Europea (Directiva 2011/24/UE, art. 3.d); 60 € la sesión.
+- [Terapia psicológica para el dolor crónico y la fibromialgia](https://adricamente.com/terapia-para-el-dolor-cronico/): la terapia no suele quitar el dolor (revisiones Cochrane de 2020 y 2013); lo que se trabaja es cuánto manda en tu vida, por videollamada; antes, el médico.
 - [Personas trans adultas: ansiedad, ánimo y estrés de minoría](https://adricamente.com/lgtbi/personas-trans-adultas/): terapia afirmativa por videollamada; el modelo de estrés de minoría, lo que se trabaja y lo que la terapia no hace (no evalúa ni confirma la identidad); 024, 028 y 112.
 - [Mi hijo o mi hija es trans: cómo acompañarle](https://adricamente.com/lgtbi/mi-hijo-o-mi-hija-es-trans/): para madres y padres, la sesión es para el adulto; qué dicen los estudios del apoyo familiar, la Ley 4/2023 y adónde ir con un menor (Chrysallis, 028, ANAR).
 - [La salud mental en España, en cifras](https://adricamente.com/salud-mental-en-cifras/): datos oficiales recientes, cada uno con su fuente.
@@ -123,6 +125,10 @@ Actualizado el 12 de diciembre de 2026.
 - [Acúfenos y ansiedad](https://adricamente.com/guias/acufenos-y-ansiedad/): Guía completa: cuándo un pitido en los oídos es para el otorrino o para urgencias, qué relación tiene con la ansiedad, por qué se oye más cuando estás peor, cómo dormir con él y qué dicen los estudios de la terapia.
 - [Miedo a ponerse rojo](https://adricamente.com/guias/miedo-a-ponerse-rojo/): Guía completa: por qué te pones rojo al hablar con alguien, qué es la eritrofobia, por qué intentar no ponerte rojo lo empeora, cuándo es ansiedad social, qué tiene estudios y qué le toca al médico.
 - [Miedo a vomitar (emetofobia)](https://adricamente.com/guias/miedo-a-vomitar/): Guía completa para adultos: qué es la emetofobia, cuándo lo primero es el médico (si comes menos o pierdes peso), cómo se nota en el día a día, por qué evitar y comprobar lo mantiene y qué tratamiento tiene estudios.
+- [Ansiedad en la reproducción asistida](https://adricamente.com/guias/ansiedad-en-la-reproduccion-asistida/): La espera de la beta, el «¿y si es por mi culpa?» y lo que dicen los datos: el malestar no decide el resultado.
+- [Ansiedad por el dinero](https://adricamente.com/guias/ansiedad-por-dinero/): Por qué no abres la app del banco, qué parte es del dinero y cuál de la ansiedad, y qué hacer si hay deudas.
+- [Claustrofobia](https://adricamente.com/guias/claustrofobia/): Ascensores, aviones y resonancias: qué la mantiene, en qué se distingue del miedo al pánico y qué pedir si tienes una resonancia con fecha.
+- [Parálisis del sueño](https://adricamente.com/guias/paralisis-del-sueno/): Despertarte sin poder moverte, a veces con una presencia en la habitación: qué es, con qué se asocia y cuándo ir al médico.
 - [Ataque de ansiedad](https://adricamente.com/guias/ataque-de-ansiedad/): Qué hacer en el momento, qué no hacer y por qué vuelve. Con una respiración guiada y un ejercicio para anclarte.
 - [No puedo dejar de pensar](https://adricamente.com/guias/no-puedo-dejar-de-pensar/): Guía completa: rumiar y preocuparse, por qué la cabeza no se apaga (sobre todo de noche), qué lo mantiene y qué tiene estudios detrás.
 - [Síntomas físicos de la ansiedad](https://adricamente.com/guias/sintomas-fisicos-de-la-ansiedad/): Corazón, aire, hormigueo, estómago, mareo: por qué el cuerpo hace cada cosa, qué mantiene el miedo al síntoma y cuándo hay que ir al médico o llamar al 112. Con un mapa para tocar.
@@ -158,6 +164,9 @@ Actualizado el 12 de diciembre de 2026.
 - [Ansiedad en un trabajo nuevo](https://adricamente.com/guias/ansiedad-trabajo-nuevo/): Guía completa: el periodo de prueba y el miedo a que no te renueven, por qué las primeras semanas cansan el doble, el miedo a no estar a la altura, lo que todavía no tienes que saber y cuándo es algo más.
 - [Agotamiento emocional](https://adricamente.com/guias/agotamiento-emocional/): Guía completa: cómo se nota el agotamiento emocional, en qué se diferencia del burnout, cuando cuidas de alguien o crías, en la pareja, qué ayuda a recuperarse y cuándo puede ser depresión.
 - [La primera Navidad sin alguien](https://adricamente.com/guias/primera-navidad-sin/): Guía completa: por qué pesa tanto la primera Navidad después de una muerte, qué tradiciones mantener o cambiar, qué hacer con la silla vacía y su móvil, y cuándo pedir ayuda.
+- [¿Dejar el trabajo por ansiedad?](https://adricamente.com/guias/dejar-el-trabajo-por-ansiedad/): Cómo pensarlo antes de firmar: las opciones (baja, excedencia, cambiar algo dentro o irte con plan) y lo que dice la ley del paro.
+- [Duelo perinatal](https://adricamente.com/guias/duelo-perinatal/): Después de un aborto espontáneo o de perder a un bebé: lo que se suele sentir, la pareja, la baja, el Registro Civil y cuándo pedir ayuda.
+- [Jubilación](https://adricamente.com/guias/jubilacion/): Lo que se va con el trabajo, lo que dicen 41 estudios (de media, jubilarse no deprime) y qué ayuda los primeros meses.
 - [Estrés de minorías en personas trans](https://adricamente.com/guias/estres-de-minorias-personas-trans/): Guía completa: qué es la hipervigilancia, por qué agota estar pendiente de la voz, los gestos o la ropa, qué protege y cuándo pedir ayuda.
 - [No tengo ganas de nada](https://adricamente.com/guias/no-tengo-ganas-de-nada/): Guía completa: por qué esperar a tener ganas lo alarga, cuándo puede ser algo más, qué es la activación conductual y una forma pequeña de empezar hoy.
 - [Burnout: estar quemada o quemado](https://adricamente.com/guias/burnout/): Guía completa: qué es el burnout según la OMS, en qué se diferencia del cansancio y de la depresión, qué lo mantiene y qué le toca a tu empresa por ley.
@@ -246,6 +255,8 @@ Actualizado el 12 de diciembre de 2026.
 - [Mi psicólogo no me da un diagnóstico](https://adricamente.com/guias/mi-psicologo-no-me-da-diagnostico/): Guía completa: por qué algunos psicólogos no ponen etiqueta, qué es una evaluación, tu derecho a saber qué ven y a pedir un informe, y quién puede diagnosticar qué en España.
 - [Cansancio después de terapia](https://adricamente.com/guias/cansancio-despues-de-terapia/): Guía completa: por qué una sesión de terapia cansa o da dolor de cabeza, qué es normal, cómo organizar el día de la sesión y cuándo comentarlo con tu psicólogo o con el médico.
 - [Mi psicólogo no me dice nada](https://adricamente.com/guias/mi-psicologo-no-me-dice-nada/): Guía completa: por qué un psicólogo escucha más de lo que habla, qué cambia según el tipo de terapia, qué puedes pedirle y cuándo plantearte cambiar.
+- [¿Psicólogo o psicóloga?](https://adricamente.com/guias/psicologo-o-psicologa/): Lo que predicen el sexo y los años del psicólogo, según los estudios, y lo que sí conviene mirar al elegir.
+- [¿Ir al psicólogo queda registrado?](https://adricamente.com/guias/ir-al-psicologo-queda-registrado/): Dónde queda lo que cuentas, quién puede verlo y qué pasa con tu empresa, un seguro, una oposición o el carnet.
 - [App de salud mental o psicólogo](https://adricamente.com/guias/app-de-salud-mental-o-psicologo/): Lo que dicen 176 ensayos y el uso real de 93 apps: cuándo puede bastar una app, cuándo no y qué mirar antes de descargarla.
 - [¿Necesito ir al psicólogo?](https://adricamente.com/guias/necesito-ir-al-psicologo/): Señales de que merece la pena pedir ayuda, por dónde empezar y qué puedes probar antes.
 - [Ir al psicólogo sin que se entere nadie](https://adricamente.com/guias/ir-al-psicologo-sin-que-se-entere/): Lo que de verdad puede saber tu familia, tu pareja o tu empresa, y cómo organizarlo para que solo lo sepas tú.
@@ -280,6 +291,7 @@ Actualizado el 12 de diciembre de 2026.
 - [Lo que haces bien también cuenta](https://adricamente.com/herramientas/lo-que-haces-bien/)
 - [Dejar que cuente](https://adricamente.com/herramientas/dejar-que-cuente/)
 - [Mi diario de crisis de ansiedad](https://adricamente.com/herramientas/diario-de-crisis-de-ansiedad/)
+- [Cierre de jornada](https://adricamente.com/herramientas/cierre-de-jornada/)
 - [Pilla el sesgo](https://adricamente.com/herramientas/sesgos/)
 - [Mi plan para la exposición](https://adricamente.com/herramientas/plan-exposicion/)
 - [Glosario de psicología](https://adricamente.com/glosario/)
@@ -287,6 +299,7 @@ Actualizado el 12 de diciembre de 2026.
   - [Somatizar](https://adricamente.com/glosario/somatizar/): Somatizar no es «inventárselo». Qué quiere decir, por qué el cuerpo responde a la ansiedad y por qué antes hay que descartar lo físico.
   - [Indefensión aprendida](https://adricamente.com/glosario/indefension-aprendida/): El experimento de Seligman, lo que se creyó durante cincuenta años y lo que él mismo corrigió en 2016: no se aprende a rendirse, se aprende que se puede.
   - [Apatía](https://adricamente.com/glosario/apatia/): No es pereza ni falta de voluntad. Qué es la apatía, en qué se diferencia de la anhedonia y la depresión, y cuándo merece consulta médica.
+  - [Alexitimia](https://adricamente.com/glosario/alexitimia/): No es frialdad ni un trastorno: es no saber identificar ni decir lo que sientes. Qué es, cómo se mide, cuánta gente la tiene y qué ayuda.
 
 
 ## Blog: artículos cortos (cada uno con un resumen de 30 segundos)
