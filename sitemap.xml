@@ -301,7 +301,7 @@
   </url>
   <url>
     <loc>https://adricamente.com/guias/</loc>
-    <lastmod>2026-11-09</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <image:image><image:loc>https://adricamente.com/fotos/a/calle-borrosa-a1760.webp</image:loc></image:image>
     <image:image><image:loc>https://adricamente.com/fotos/a/cama-manana-a1760.webp</image:loc></image:image>
     <image:image><image:loc>https://adricamente.com/fotos/a/planta-ventana-a1760.webp</image:loc></image:image>
@@ -1864,5 +1864,19 @@
     <lastmod>2026-12-13</lastmod>
     <image:image><image:loc>https://adricamente.com/fotos/a/notas-rotulador-a1760.webp</image:loc></image:image>
     <image:image><image:loc>https://adricamente.com/fotos/adrian-online.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://adricamente.com/guias/app-de-salud-mental-o-psicologo/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://adricamente.com/fotos/a/puerta-patio-a1760.webp</image:loc></image:image>
+    <image:image><image:loc>https://adricamente.com/fotos/a/taza-gris-a1760.webp</image:loc></image:image>
+    <image:image><image:loc>https://adricamente.com/fotos/a/cuaderno-estuche-a1760.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://adricamente.com/guias/propositos-de-ano-nuevo/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <image:image><image:loc>https://adricamente.com/fotos/a/cuaderno-mano-a1760.webp</image:loc></image:image>
+    <image:image><image:loc>https://adricamente.com/fotos/a/taza-vapor-a1760.webp</image:loc></image:image>
+    <image:image><image:loc>https://adricamente.com/fotos/a/notas-rotulador-a1760.webp</image:loc></image:image>
   </url>
 </urlset>
