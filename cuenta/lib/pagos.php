@@ -581,8 +581,8 @@ function adr_cita_avisa(array $ADR, PDO $db, array $cita): array {
         . "Hasta 24 horas antes, sin coste (si ya habías pagado, se te devuelve). Con menos de 24 horas, o si no te presentas, la sesión se cobra, salvo causa justificada.\n\n"
         . "Si ya la has pagado, no tienes que hacer nada más.\n\n"
         . "Un saludo,\nAdrián Cuñat Andrés\nPsicólogo colegiado nº CM03836\nhola@adricamente.com · adricamente.com\n\n"
-        . "--\nAdrián Cuñat Andrés, psicólogo colegiado nº CM03836, cursando el Máster en Psicología General Sanitaria, en prácticas supervisadas en el centro sanitario Neurococos (Gandia). "
-        . "Los pagos y las facturas son de Clínica Neurococos. Este correo no es un canal de urgencias: si estás en peligro, llama al 024 o al 112.\n";
+        . "--\nAdrián Cuñat Andrés, psicólogo colegiado nº CM03836, centro sanitario Neurococos (Gandia). "
+        . "Los pagos y las facturas son de Clínica Neurococos. Este correo no es un canal de urgencias: si estás en peligro, llama al 024 o al 112 (fuera de España, al 112).\n";
 
     $r = adr_manda($ADR, $cita['correo'], $asunto, $texto,
                    adr_correo_marco($asunto, $html, 'Tu sesión está reservada. Puedes pagarla con tarjeta, Apple Pay o Google Pay.'),
@@ -688,8 +688,8 @@ function adr_cita_vispera(array $ADR, PDO $db, array $cita): array {
         . ($pend ? "\nPara antes de la sesión: tienes $algo en tu cuenta. Te lleva unos minutos.\n$cuenta\n" : '')
         . "\nSi al final no puedes, avísame cuanto antes contestando a este correo. Con menos de 24 horas, o si no te presentas, la sesión se cobra, salvo causa justificada.\n\n"
         . "Un saludo,\nAdrián Cuñat Andrés\nPsicólogo colegiado nº CM03836\nhola@adricamente.com · adricamente.com\n\n"
-        . "--\nAdrián Cuñat Andrés, psicólogo colegiado nº CM03836, cursando el Máster en Psicología General Sanitaria, en prácticas supervisadas en el centro sanitario Neurococos (Gandia). "
-        . "Este correo no es un canal de urgencias: si estás en peligro, llama al 024 o al 112.\n";
+        . "--\nAdrián Cuñat Andrés, psicólogo colegiado nº CM03836, centro sanitario Neurococos (Gandia). "
+        . "Este correo no es un canal de urgencias: si estás en peligro, llama al 024 o al 112 (fuera de España, al 112).\n";
 
     $r = adr_manda($ADR, $cita['correo'], $asunto, $texto,
                    adr_correo_marco($asunto, $html, 'Mañana a las ' . $hora . '. ' . ($pagada ? 'Ya está pagada.' : 'Falta el pago.')),

@@ -127,7 +127,7 @@ $cuerpo .= <<<'HTML'
      cuenta. Si tiene plan de seguridad enviado, el plan va delante. -->
 <p class="plan-fijo" id="plan-fijo" hidden>
   <button type="button" id="b-plan" hidden>Mi plan de seguridad</button>
-  <span class="urgente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>¿En peligro ahora? <a href="tel:024">024</a> o <a href="tel:112">112</a></span>
+  <span class="urgente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>¿En peligro? <a href="tel:024">024</a> (España) o <a href="tel:112">112</a></span>
 </p>
 
 <!-- «Hoy», de arriba abajo en el orden en que se usa: lo que toca hoy,
@@ -265,7 +265,7 @@ $cuerpo .= <<<'HTML'
             <label class="opcion"><input type="checkbox" name="fr" value="para_tanto"> No sabía si lo mío era para tanto</label>
             <label class="opcion"><input type="checkbox" name="fr" value="miedo"> Miedo o vergüenza</label>
             <label class="opcion"><input type="checkbox" name="fr" value="online"> Desconfianza de la terapia online</label>
-            <label class="opcion"><input type="checkbox" name="fr" value="practicas"> Que esté en prácticas o no conocerme</label>
+            <label class="opcion"><input type="checkbox" name="fr" value="practicas"> No conocerme de antes</label>
             <label class="opcion"><input type="checkbox" name="fr" value="horario"> El horario</label>
             <label class="opcion"><input type="checkbox" name="fr" value="otro"> Otro</label>
             <label class="opcion cn-nodice"><input type="checkbox" name="fr" value="nada" id="fr-nada"> Nada, lo tenía claro</label>
@@ -495,7 +495,7 @@ $cuerpo .= <<<'HTML'
         <!-- 11-11: siempre, encima del cuadro. Sin «escribiendo…» ni
              «leído» en ningún lado: nada que meta prisa a ninguno de los dos. -->
         <p class="pista" id="m-pista"><strong>Esto no es un canal de urgencias:</strong> si estás en
-        peligro ahora, llama al <strong>024</strong> o al <strong>112</strong>. Contesto en horario de
+        peligro ahora, llama al <strong>024</strong> o al <strong>112</strong> (fuera de España, al 112). Contesto en horario de
         consulta.</p>
         <textarea id="m-texto" rows="4" aria-describedby="m-pista"></textarea>
       </div>
@@ -506,7 +506,7 @@ $cuerpo .= <<<'HTML'
         momento: puede que no sea hoy.</p>
         <p><strong>Si ahora mismo estás en peligro, llama al 024</strong>
         (atención a la conducta suicida, 24 horas, gratuito) <strong>o al
-        112</strong>. Si puedes, díselo a alguien que tengas cerca.</p>
+        112</strong> (fuera de España, al 112). Si puedes, díselo a alguien que tengas cerca.</p>
       </div>
       <div class="adjuntar">
         <label class="boton suave" for="m-archivo">Adjuntar un archivo</label>
@@ -713,7 +713,7 @@ $cuerpo .= <<<'HTML'
     cuando reviso, y puede que no sea hoy.</p>
     <p><strong>Si ahora mismo estás en peligro, llama al 024</strong>
     (atención a la conducta suicida, 24 horas, gratuito) <strong>o al
-    112</strong>. Si puedes, díselo a alguien que tengas cerca.</p>
+    112</strong> (fuera de España, al 112). Si puedes, díselo a alguien que tengas cerca.</p>
   </div>
 
   <form id="t-form">
@@ -778,7 +778,7 @@ $cuerpo .= <<<'HTML'
   <div class="auxilio h-riesgo" hidden>
     <p><strong>Si ahora mismo no puedes mantenerte a salvo, llama al
     024</strong> (atención a la conducta suicida, 24 horas, gratuito)
-    <strong>o al 112</strong>, o ve a urgencias.</p>
+    <strong>o al 112</strong>, o ve a urgencias. Fuera de España, al 112.</p>
   </div>
   <form id="h-form" autocomplete="off">
     <div id="h-cuerpo"></div>
@@ -798,7 +798,7 @@ $cuerpo .= <<<'HTML'
   </form>
   <div class="auxilio h-riesgo" hidden>
     <p><strong>024</strong> · atención a la conducta suicida, 24 horas,
-    gratuito. <strong>112</strong> · emergencias.</p>
+    gratuito, solo en España. <strong>112</strong> · emergencias, también en el resto de la Unión Europea.</p>
   </div>
 </section>
 
@@ -1542,7 +1542,7 @@ function pintaHerramientas(grupos, copias, v) {
       p.append('Si estás en peligro ahora: ');
       const a1 = el('a', null, '024'); a1.href = 'tel:024';
       const a2 = el('a', null, '112'); a2.href = 'tel:112';
-      p.append(a1, ' o ', a2, '.');
+      p.append(a1, ' o ', a2, ' (fuera de España, al 112).');
       f.querySelector('.texto').appendChild(p);
     }
     const it = { f, tipo: t.herr_id === 'plan-seguridad' ? null : grupoDe(t), rec: recienteDe(g.ts), cuenta: false, obj: g.objetivo };
@@ -2259,7 +2259,7 @@ $('cp-enviar').addEventListener('click', async () => {
     const r = await api('entregar', { id: CP_TAREA.id, cifrado: sellarHaciaElMac(sobre, macPublica) });
     if (!r.ok) { $('cp-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez: lo marcado sigue aquí.'; return; }
     const c = $('cp-items'); c.innerHTML = '';
-    c.appendChild(el('p', 'nota bien', 'Gracias. No lo leo en el momento: lo vemos en la próxima sesión. Si ahora mismo estás en peligro, llama al 024 o al 112.'));
+    c.appendChild(el('p', 'nota bien', 'Gracias. No lo leo en el momento: lo vemos en la próxima sesión. Si ahora mismo estás en peligro, llama al 024 o al 112 (fuera de España, al 112).'));
     $('cp-enviar').hidden = true; $('cp-enunciado').textContent = '';
   } finally { $('cp-enviar').disabled = false; }
 });
@@ -4319,7 +4319,7 @@ $('b-temas').addEventListener('click', () => {
   if (!TEMAS) return;
   $('i-titulo').textContent = TEMAS.titulo || 'Me interesaría trabajar…';
   $('i-explicacion').textContent = TEMAS.explicacion || '';
-  $('i-aviso').textContent = TEMAS.aviso || 'Esto no es para urgencias. Si estás en peligro, llama al 024 o al 112.';
+  $('i-aviso').textContent = TEMAS.aviso || 'Esto no es para urgencias. Si estás en peligro, llama al 024 o al 112 (fuera de España, al 112).';
   const c = $('i-temas'); c.innerHTML = '';
   TEMAS.temas.forEach(x => {
     const lab = document.createElement('label'); lab.className = 'opcion i-tema';
@@ -5217,7 +5217,7 @@ $('h-pdf').addEventListener('click', () => {
   if (HERR.def.subtitulo) cont.appendChild(el('p', 'apunte', HERR.def.subtitulo));
   if (HERR.def.riesgo) {
     const a = el('div', 'auxilio');
-    a.appendChild(el('p', null, 'Si no puedes mantenerte a salvo: 024 (24 horas, gratuito) o 112.'));
+    a.appendChild(el('p', null, 'Si no puedes mantenerte a salvo: 024 (24 horas, gratuito) o 112. Fuera de España, al 112.'));
     cont.appendChild(a);
   }
   cont.appendChild(pintaBloques(HERR.def, valores, 'texto', true));
@@ -6602,7 +6602,7 @@ function imprimeHojas(hojas) {
     if (h.sub || h.def.subtitulo) s.appendChild(el('p', 'apunte', h.sub || h.def.subtitulo));
     if (h.def.riesgo) {
       const a = el('div', 'auxilio');
-      a.appendChild(el('p', null, 'Si no puedes mantenerte a salvo: 024 (24 horas, gratuito) o 112.'));
+      a.appendChild(el('p', null, 'Si no puedes mantenerte a salvo: 024 (24 horas, gratuito) o 112. Fuera de España, al 112.'));
       s.appendChild(a);
     }
     s.appendChild(pintaBloques(h.def, h.valores, 'texto', true));

@@ -29,7 +29,7 @@ function adr_correo_aviso(array $ADR, string $a, ?string $cod = null): array {
         . $ADR['sitio'] . "\n\n"
         . "Si te viene mal ahora, no pasa nada: se queda ahí.\n\n"
         . "Esto no es un canal de urgencias. Si estás en peligro ahora "
-        . "mismo, llama al 024 o al 112.\n";
+        . "mismo, llama al 024 o al 112 (fuera de España, al 112).\n";
     $html = adr_correo_t('Tienes algo en tu cuenta')
         . adr_correo_p('Te espera algo nuevo en tu cuenta de adricamente. Entra cuando te venga bien.')
         . adr_correo_boton($ADR['sitio'], 'Entrar en mi cuenta')
@@ -286,11 +286,13 @@ function adr_correo_marco(string $titulo, string $cuerpo, string $previa, bool $
         . '<tr><td style="padding:18px 6px 0;' . $f . ';font-size:12.5px;line-height:1.5;color:#6C6963">'
         .   ($discreto
               ? 'Correo automático de adricamente.com. Si no esperabas este correo, puedes ignorarlo o contestar y lo miro.<br><br>'
-              . 'Este correo no es un canal de urgencias. Si estás en peligro ahora mismo, llama al 024 o al 112.<br>'
+              . 'Este correo no es un canal de urgencias. Si estás en peligro ahora mismo, llama al 024 o al 112 (fuera de España, al 112).<br>'
               . '<a href="https://adricamente.com/privacidad.html" style="color:#6C6963">Privacidad</a>'
-              : 'Adrián Cuñat Andrés, psicólogo colegiado nº CM03836, cursando el Máster en Psicología General Sanitaria, '
-              . 'en prácticas supervisadas en el centro sanitario Neurococos (Gandia). Los pagos y las facturas son de Clínica Neurococos.<br><br>'
-              . 'Este correo no es un canal de urgencias. Si estás en peligro ahora mismo, llama al 024 o al 112.<br>'
+              : /* 14-12, clínico-legal: un pie que es verdad en prácticas (citas hasta el
+                 3-01) y después; «cursando el Máster» ya no lo era. */
+              'Adrián Cuñat Andrés, psicólogo colegiado nº CM03836, '
+              . 'centro sanitario Neurococos (Gandia). Los pagos y las facturas son de Clínica Neurococos.<br><br>'
+              . 'Este correo no es un canal de urgencias. Si estás en peligro ahora mismo, llama al 024 o al 112 (fuera de España, al 112).<br>'
               . 'Datos tratados por Clínica Neurococos para gestionar tu cita. Más información en '
               . '<a href="https://adricamente.com/privacidad.html" style="color:#6C6963">adricamente.com/privacidad</a>.')
         . '</td></tr></table></td></tr></table></body></html>';

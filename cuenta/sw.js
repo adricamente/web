@@ -18,7 +18,7 @@
    - Una navegación va siempre a la red. Solo si la red falla se enseña
      offline.html, y lo que llega de la red no se guarda.
    =================================================================== */
-const CAJA = 'adr-sin-conexion-v1';
+const CAJA = 'adr-sin-conexion-v2';  // v2 (14-12): offline.html dice qué llamar fuera de España
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CAJA)

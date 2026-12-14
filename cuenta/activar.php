@@ -85,7 +85,8 @@ $cuerpo = <<<HTML
         supresión, oposición, limitación y portabilidad, escribiendo a
         <a href="mailto:clinicaneurococos@gmail.com">clinicaneurococos@gmail.com</a>.
         Si crees que no se han respetado, puedes reclamar ante la Agencia
-        Española de Protección de Datos.</li>
+        Española de Protección de Datos o ante la autoridad de protección
+        de datos del país de la Unión Europea donde vivas.</li>
       </ul>
       <p><a href="https://adricamente.com/privacidad.html#cuenta" target="_blank" rel="noopener">La información completa</a></p>
       <label class="acepto"><input type="checkbox" id="aviso" required>
@@ -175,7 +176,7 @@ $('f').addEventListener('submit', async (ev) => {
       body: JSON.stringify({
         papel, sal: id.sal, auth: id.auth,
         publica: id.publica, envuelta: id.privadaEnvuelta,
-        aviso: 'portal-v2',
+        aviso: 'portal-v3',
       }),
     });
     const j = await r.json().catch(() => ({}));
