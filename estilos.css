@@ -5030,3 +5030,46 @@ p.wa-frase,.cinta p.wa-frase,.llamada p.wa-frase,.llamada-media p.wa-frase{margi
   .inc-par.izq > .figura{order:0}
   .inc-par > .figura{width:min(350px,100%);margin-inline:auto}
 }
+
+/* --- 16.10 Las fechas de enero, bajo el botón de arriba (14-12) -----
+   En diciembre de 2026 el calendario tiene pocos días (la media hora
+   gratis, el 28 y el 29; las sesiones, desde el 4 de enero) y quien
+   pulsaba «reservar» se lo encontraba sin aviso. El bloque lo pone
+   fechas_enero.py, viene oculto (hidden) y lo enseña un guion en línea
+   SOLO mientras la fecha es verdad: sin JavaScript no se ve, y el 4 de
+   enero deja de verse solo. Las tres hojas de calendario son adorno
+   (aria-hidden): lo que dicen lo dice la frase de encima.
+   En /empieza/ va sobre azul: la frase hereda el color de la franja y
+   las hojas llevan su propio fondo. */
+.c4-fechas{margin:14px 0 6px;max-width:34em}
+.c4-fechas > p{margin:0 0 10px;max-width:none;font-size:15.5px;line-height:1.45;color:inherit}
+.c4-hojas{display:flex;align-items:stretch;gap:8px;margin:0;padding:0;list-style:none;max-width:25rem}
+.c4-hoja{flex:1 1 0;min-width:0;margin:0;border:1.5px solid var(--accent-borde);border-radius:var(--r-m);
+  background:var(--surface);color:var(--ink);overflow:hidden;text-align:center}
+.c4-dia{display:block;font:800 11px/1 Archivo,"Archivo reserva",sans-serif;letter-spacing:.08em;
+  text-transform:uppercase;background:var(--accent-soft);color:var(--accent-2);padding:7px 0 6px}
+.c4-num{display:block;font:800 30px/1 var(--estrecha);padding:8px 0 0}
+.c4-que{display:block;font-size:12.5px;line-height:1.25;color:var(--ink-2);padding:3px 6px 9px}
+.c4-hoja.es-sesion{border-color:var(--accent)}
+.c4-hoja.es-sesion .c4-dia{background:var(--accent);color:#fff}
+.c4-flecha{flex:0 0 18px;align-self:center;margin:0;color:var(--accent-borde)}
+.c4-flecha svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round}
+.franja.marino .c4-flecha{color:var(--sobre-accent)}
+@media (prefers-reduced-motion:no-preference){
+  .c4-hoja,.c4-flecha{animation:c4-entra .5s var(--entra) both;animation-delay:calc(var(--n,0)*.16s + .15s)}
+  /* Solo se mueven: si además se aclararan, a media animación el rótulo blanco sobre azul no tendría contraste. */
+  @keyframes c4-entra{from{transform:translateY(10px) scale(.9)}to{transform:none}}
+}
+@media print{.c4-fechas{display:none}}
+
+/* --- 16.11 La foto de la portada en el móvil, más pequeña (14-12) ---
+   Con la foto al 54 % del ancho, en un móvil de 360 × 740 el botón de
+   arriba caía justo en el borde de la primera pantalla, y en uno de
+   375 × 667, fuera. Umami (13-11 a 13-12): 54 de cada 100 clics de
+   reserva salen de ese botón. Al 42 % sube unos 55 px y la nota de al
+   lado («Adrián Cuñat, Psicólogo General Sanitario…») cabe en menos
+   líneas. Solo la portada: las otras fotos con nota no se tocan. */
+@media (max-width:859px){
+  .cuaderno .portada > .foto-portada{grid-template-columns:minmax(0,42%) 1fr}
+}

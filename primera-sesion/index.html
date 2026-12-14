@@ -64,7 +64,7 @@
 
   <link rel="preload" as="font" type="font/woff2" crossorigin
         href="/fuentes/archivo-estrecha-800.woff2">
-  <link rel="stylesheet" href="/estilos.min.css?v=93">
+  <link rel="stylesheet" href="/estilos.min.css?v=95">
 
 
   <script type="application/ld+json">
@@ -240,6 +240,18 @@
   <p style="display:flex;align-items:center;gap:12px;margin:18px 0 0;max-width:34em"><img src="/fotos/adrian-avatar.webp" width="64" height="64" decoding="async" alt="Adrián Cuñat Andrés" style="border-radius:50%;flex:none"><span style="font-size:.92em;line-height:1.4"><strong style="display:block">Adrián Cuñat Andrés</strong>Psicólogo General Sanitario, colegiado nº CM03836, colaborador del centro sanitario Neurococos.</span></p>
 <!-- /c2 -->
   <p style="margin:16px 0 4px"><a data-umami-event="cita" data-umami-event-sitio="arriba" class="boton" onclick="window.medir&&window.medir('clic_reserva_primera_arriba')" href="https://cal.com/adricamente/sesion-informativa-gratuita?utm_source=adricamente&amp;utm_medium=primera-sesion&amp;utm_content=primera_arriba" target="_blank" rel="noopener">Elegir día y hora</a></p>
+<!-- c4:fechas -->
+<div class="c4">
+<div class="c4-fechas" hidden data-hasta="2026-12-30">
+  <p><strong>Para empezar en enero:</strong> la media hora gratis, el lunes 28 o el martes 29 de diciembre (esos dos días la hago por mi cuenta, fuera del centro); las sesiones, desde el lunes 4 de enero.</p>
+  <ol class="c4-hojas" aria-hidden="true"><li class="c4-hoja" style="--n:0"><span class="c4-dia">lun · dic</span><span class="c4-num">28</span><span class="c4-que">media hora gratis</span></li><li class="c4-hoja" style="--n:1"><span class="c4-dia">mar · dic</span><span class="c4-num">29</span><span class="c4-que">media hora gratis</span></li><li class="c4-flecha" style="--n:2"><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3 9h12M10.5 4.5 15 9l-4.5 4.5"/></svg></li><li class="c4-hoja es-sesion" style="--n:3"><span class="c4-dia">lun · ene</span><span class="c4-num">4</span><span class="c4-que">sesiones</span></li></ol>
+</div>
+<div class="c4-fechas" hidden data-desde="2026-12-30" data-hasta="2027-01-04">
+  <p>Las sesiones empiezan el lunes 4 de enero.</p>
+</div>
+<script>(function(){var d=new Date(),h=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2),s=document.currentScript,b=s&&s.parentNode.querySelectorAll(".c4-fechas"),i;if(!b)return;for(i=0;i<b.length;i++){var a=b[i].getAttribute("data-desde"),z=b[i].getAttribute("data-hasta");if((!a||h>=a)&&h<z)b[i].hidden=false}})()</script>
+</div>
+<!-- /c4 -->
 <!-- c2:despues -->
   <p class="apunte">Primera sesión gratis de 30 min. Se abre el calendario y el enlace te llega por correo. Después de reservar te escribo por WhatsApp para confirmar la cita.</p>
   <p class="apunte">O, si lo prefieres, <a href="/empieza/#te-llamo" onclick="window.medir&&window.medir('clic_te_llamo_primera')">déjame tu teléfono y te llamo o te escribo</a>.</p>
