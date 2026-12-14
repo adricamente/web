@@ -589,6 +589,16 @@ $cuerpo .= <<<'HTML'
 
   <form class="caja ci" id="s-datos" hidden novalidate autocomplete="on">
     <h2 class="ci-t">Tus datos</h2>
+    <!-- 14-12 (Adrián): quien ya firmó antes con sus datos no los vuelve a
+         escribir. Salen de SU copia firmada (rellenaDeAntes) y se le
+         enseñan para que los revise; solo los cambia si algo ha cambiado. -->
+    <div id="ci-resumen" hidden>
+      <p class="apunte">Son los de tu firma anterior. Los necesita el centro para identificarte en tu historia clínica y van
+      cifrados desde este dispositivo hasta el centro. Revísalos: si todo sigue igual, solo tienes que firmar abajo.</p>
+      <dl class="ci-resumen" id="ci-resumen-l"></dl>
+      <p><button class="boton suave" type="button" id="ci-cambiar">Ha cambiado algo: corregir mis datos</button></p>
+    </div>
+    <div id="ci-campos">
     <p class="apunte">Los necesita el centro para identificarte en tu historia clínica. Van
     cifrados desde este dispositivo hasta el centro: el servidor de esta web no los puede leer.
     Los campos con * son obligatorios.</p>
@@ -640,6 +650,7 @@ $cuerpo .= <<<'HTML'
         <input type="tel" id="ci-em-tel" maxlength="20" autocomplete="off"></div>
     </div>
 
+    </div>
     <h3 class="ci-st">Al firmar, declaras que</h3>
     <ul class="ci-declara" id="ci-declara">
       <li data-k="atencion">Has leído este documento, has podido preguntar tus dudas y consientes la atención psicológica.</li>
@@ -2664,6 +2675,15 @@ function leeDatos() {
     casillas, opcionales };
 }
 
+/* ¿Vale lo que hay, sin dejar nada marcado ni mover el foco? */
+function leeDatosSinMarcar() {
+  const f = document.activeElement;
+  const d = leeDatos();
+  limpiaMal();
+  if (f && f.focus) f.focus();
+  return d;
+}
+
 /* Si ya firmó antes con datos (otra versión, otro documento), se le
    rellenan desde SU copia firmada, que solo abre su llave. */
 async function rellenaDeAntes() {
@@ -2687,6 +2707,24 @@ async function rellenaDeAntes() {
   }
   return false;
 }
+
+/* El resumen de los datos de antes (14-12): solo texto, nunca HTML. */
+function resumenDatos() {
+  const v = (id) => $(id).value.trim();
+  const dir = [v('ci-dir'), [v('ci-cp'), v('ci-loc')].filter(Boolean).join(' '), v('ci-prov')].filter(Boolean).join(', ');
+  const em = [v('ci-em-nombre'), v('ci-em-rel') && '(' + v('ci-em-rel') + ')', v('ci-em-tel')].filter(Boolean).join(' ');
+  const nac = v('ci-nac').split('-').reverse().join('/');
+  const filas = [['Nombre', v('ci-nombre') + ' ' + v('ci-apellidos')], [$('ci-doc-tipo').value, v('ci-doc')],
+                 ['Fecha de nacimiento', nac], ['Teléfono', v('ci-tel')], ['Domicilio', dir],
+                 ['Contacto en una emergencia', em || 'ninguno']];
+  const l = $('ci-resumen-l'); l.textContent = '';
+  filas.forEach(([k, x]) => { l.appendChild(el('dt', null, k)); l.appendChild(el('dd', null, x)); });
+}
+function datosAbiertos(abiertos) {
+  $('ci-campos').hidden = !abiertos;
+  $('ci-resumen').hidden = abiertos;
+}
+$('ci-cambiar').addEventListener('click', () => { datosAbiertos(true); $('ci-nombre').focus(); });
 
 $('ci-cp').addEventListener('input', () => {
   const cp = $('ci-cp').value.trim();
@@ -2722,7 +2760,7 @@ async function abrirFirma(id, titulo, refirma = false, frase = false) {
     ? 'Al firmar haces las declaraciones de arriba. Escribe tu nombre y apellidos como en tu documento de identidad y tu contraseña. Queda registrada la fecha y la hora, y te llega un correo de confirmación.'
     : 'Para firmarlo, escribe tu nombre y apellidos tal como aparecen en tu DNI. Queda registrada la fecha y la hora.';
   if (consentimiento) {
-    $('s-datos').reset(); limpiaMal();
+    $('s-datos').reset(); limpiaMal(); datosAbiertos(true);
     $('s-firmar').textContent = refirma ? 'Firmar otra vez con mis datos' : 'Firmar el consentimiento';
   } else {
     $('s-firmar').textContent = 'Firmar';
@@ -2739,8 +2777,10 @@ async function abrirFirma(id, titulo, refirma = false, frase = false) {
     /* Solo se puede firmar lo que se ha podido leer. */
     $('s-firmar').disabled = !FIRMA.texto;
   } catch (_) { $('s-cuerpo').textContent = 'No se ha podido abrir.'; }
-  if (consentimiento && await rellenaDeAntes() && !FIRMA.nombreTocado) {
-    $('s-nombre').value = ($('ci-nombre').value.trim() + ' ' + $('ci-apellidos').value.trim()).trim();
+  if (consentimiento && await rellenaDeAntes()) {
+    if (!FIRMA.nombreTocado) $('s-nombre').value = ($('ci-nombre').value.trim() + ' ' + $('ci-apellidos').value.trim()).trim();
+    /* Ya los dio: se le enseñan en limpio y no tiene que escribirlos. */
+    resumenDatos(); datosAbiertos(false);
   }
 }
 $('s-volver').addEventListener('click', panel);
@@ -2748,7 +2788,10 @@ $('s-firmar').addEventListener('click', async () => {
   const nombre = $('s-nombre').value.trim().replace(/\s+/g, ' ');
   let extra = null;
   if (FIRMA.consentimiento) {
-    extra = leeDatos();
+    /* Si algo de lo de antes ya no vale (p. ej., un teléfono que se quedó
+       corto), se abren los campos para que lo vea marcado. */
+    if (!$('ci-campos').hidden || leeDatosSinMarcar()) extra = leeDatos();
+    else { datosAbiertos(true); extra = leeDatos(); }
     if (!extra) { $('s-estado').textContent = 'Revisa lo que está marcado en rojo.'; return; }
     if (sinMarcas(nombre) !== sinMarcas(extra.datos.nombre + ' ' + extra.datos.apellidos)) {
       $('s-estado').textContent = 'La firma tiene que ser tu nombre y tus apellidos, igual que arriba.';

@@ -641,6 +641,11 @@ h3{font-weight:700}
 .ci-t{font-size:19px;margin:0 0 6px}
 .ci-st{font-size:16.5px;margin:22px 0 8px}
 .ci-op{font-weight:400;color:var(--muted);font-size:15px}
+/* 14-12: los datos de la firma anterior, en limpio. */
+.ci-resumen{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:6px 14px;margin:12px 0 14px}
+.ci-resumen dt{color:var(--muted);font-size:15px}
+.ci-resumen dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:420px){.ci-resumen{grid-template-columns:minmax(0,1fr)}.ci-resumen dd{margin-bottom:6px}}
 .ci-fila{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .ci-fila.ci-tres{grid-template-columns:1fr 1.4fr 1.2fr}
 .ci-fila .campo{min-width:0}
