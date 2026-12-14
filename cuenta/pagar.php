@@ -14,6 +14,9 @@ require __DIR__ . '/lib/pagos.php';
 
 $db = adr_db($ADR);
 adr_pagos_tabla($db);
+/* 14-12: antes de leer la cita, que la configuración se cargue (y, la
+   primera vez, que los cobros de 2027 a 60 € pasen a 50: adr_precio_50). */
+adr_pagos_cfg($ADR);
 
 /* Si la cita es de alguien con cuenta, un botón para entrar en ella
    (si ya tiene la sesión abierta, entra directo; si no, le pide la

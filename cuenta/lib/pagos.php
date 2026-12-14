@@ -73,11 +73,12 @@ function adr_pagos_tabla(PDO $db): void {
 }
 
 /* --- Importe por fecha y por evento ---------------------------------------
-   10-12, cambiado el 11-12 (decisión de Adrián, nota de Web del 11-12):
-   citas hasta el domingo 3-01-2027: 30 €. Desde el lunes 4-01-2027
-   (sesión de 50 minutos): 60 € todo el que empieza ahora, y 40 € solo
-   quien YA HABÍA EMPEZADO ANTES DEL 12-12-2026. Cuenta la fecha de la cita.
-   En Cal.com: un evento público (60 €) y otro oculto para pacientes
+   10-12, cambiado el 11-12 y el 14-12 (decisiones de Adrián, notas de Web
+   del 11-12 y del 14-12): citas hasta el domingo 3-01-2027: 30 €. Desde el
+   lunes 4-01-2027 (sesión de 50 minutos): 50 € todo el que empieza ahora
+   (fue 60 € del 11 al 14-12; nadie llegó a pagar 60), y 40 € solo quien
+   YA HABÍA EMPEZADO ANTES DEL 12-12-2026. Cuenta la fecha de la cita.
+   En Cal.com: un evento público (50 €) y otro oculto para pacientes
    (40 €); el importe sale del EVENTO reservado, nunca del campo `price`
    del aviso de Cal.com (sigue en 30 € y no se lee). Los dos eventos van
    por defecto (12-12: sin ellos en `eventos`, el aviso se ignoraba y la
@@ -87,7 +88,10 @@ function adr_pagos_tabla(PDO $db): void {
 const ADR_PRECIO_CAMBIO = '2027-01-04';
 const ADR_IMPORTE_ANTES = 30;
 const ADR_IMPORTE_PACIENTE = 40;
-const ADR_IMPORTE_NUEVO = 60;
+const ADR_IMPORTE_NUEVO = 50;
+/* El precio de «quien empieza» del 11 al 14-12. Solo para pasarlo a 50 una
+   vez (adr_precio_50): no se usa para cobrar. */
+const ADR_IMPORTE_NUEVO_ANTES = 60;
 const ADR_EMPEZO_ANTES = '2026-12-12';
 const ADR_EVENTOS_DEFECTO = ['sesion-pacientes' => ADR_IMPORTE_PACIENTE, 'sesion-individual-50' => ADR_IMPORTE_NUEVO];
 const ADR_AVISO_ESPERA_MIN = 15;
@@ -219,7 +223,69 @@ function adr_pagos_cfg(array $ADR): ?array {
     if (array_key_exists('adr_pagos_cfg', $GLOBALS)) return $GLOBALS['adr_pagos_cfg'];
     $f = adr_db($ADR)->query("SELECT valor FROM ajustes WHERE clave = 'pagos_cfg'")->fetch();
     $claro = $f ? adr_descifra_ajuste($ADR, (string)$f['valor']) : null;
-    return $GLOBALS['adr_pagos_cfg'] = ($claro ? json_decode($claro, true) : null);
+    $GLOBALS['adr_pagos_cfg'] = ($claro ? json_decode($claro, true) : null);
+    adr_precio_50($ADR);
+    return $GLOBALS['adr_pagos_cfg'];
+}
+
+/** 14-12: de 60 a 50 €, una sola vez (marca `precio_50_1412` en `ajustes`).
+ *  - En la configuración: un evento a 60 € pasa a 50. Hasta la consola
+ *    9331224a el campo del evento público mandaba siempre 60, así que un 60
+ *    ahí no es una decisión de Adrián: es lo único que la consola sabía
+ *    poner. Lo que se ponga después en la consola manda, también un 60.
+ *  - Los cobros de 2027 sin pagar que se crearon a 60 € pasan a 50, y su
+ *    página de pago de Stripe (que se creó con 60) se cierra: al abrir el
+ *    enlace se crea otra con 50.
+ *  - Si alguno ya se pagó a 60, no se toca: se apunta como último problema
+ *    de pagos para que Adrián devuelva la diferencia. */
+function adr_precio_50(array $ADR): void {
+    static $dentro = false;
+    if ($dentro) return;
+    $dentro = true;
+    try {
+        $db = adr_db($ADR);
+        if ($db->query("SELECT 1 FROM ajustes WHERE clave = 'precio_50_1412'")->fetch()) return;
+        adr_pagos_tabla($db);
+        $cfg = $GLOBALS['adr_pagos_cfg'] ?? null;
+        $evs_cambiados = 0;
+        if (is_array($cfg) && is_array($cfg['eventos'] ?? null)) {
+            foreach ($cfg['eventos'] as $sl => $im) {
+                if ((int)$im === ADR_IMPORTE_NUEVO_ANTES) { $cfg['eventos'][$sl] = ADR_IMPORTE_NUEVO; $evs_cambiados++; }
+            }
+            if ($evs_cambiados) adr_pagos_guarda($ADR, $cfg);
+        }
+        $desde = ADR_PRECIO_CAMBIO;
+        $viejo = ADR_IMPORTE_NUEVO_ANTES;
+        $q = $db->prepare("SELECT uid, checkout_id, checkout_caduca FROM citas WHERE importe = ? AND pagado_en IS NULL
+                           AND estado = 'activa' AND substr(inicio, 1, 10) >= ?");
+        $q->execute([$viejo, $desde]);
+        $pend = $q->fetchAll();
+        foreach ($pend as $c) {
+            if (!empty($c['checkout_id']) && (int)$c['checkout_caduca'] > time() && !empty($cfg['stripe_clave'])) {
+                adr_stripe($ADR, 'POST', '/v1/checkout/sessions/' . $c['checkout_id'] . '/expire');
+            }
+            $db->prepare("UPDATE citas SET importe = ?, checkout_id = NULL, checkout_url = NULL, checkout_caduca = NULL,
+                          aviso_importe = REPLACE(aviso_importe, '($viejo €)', '(' || ? || ' €)') WHERE uid = ?")
+               ->execute([ADR_IMPORTE_NUEVO, ADR_IMPORTE_NUEVO, $c['uid']]);
+        }
+        $q = $db->prepare("SELECT COUNT(*) FROM citas WHERE importe = ? AND pagado_en IS NOT NULL
+                           AND estado = 'activa' AND substr(inicio, 1, 10) >= ?");
+        $q->execute([$viejo, $desde]);
+        $pagados = (int)$q->fetchColumn();
+        if ($pagados) {
+            adr_pagos_apunta_error($ADR, 'precio_50', $pagados . ' cobro(s) de 2027 ya pagado(s) a 60 €: el precio es 50 €, '
+                . 'devuelve 10 € a cada uno desde Stripe (en Cobros salen con 60 €)');
+        }
+        $db->prepare("INSERT OR IGNORE INTO ajustes (clave, valor, puesto) VALUES ('precio_50_1412', ?, ?)")
+           ->execute([json_encode(['eventos' => $evs_cambiados, 'pendientes' => count($pend), 'pagados_a_60' => $pagados]), date('c')]);
+        if ($evs_cambiados || $pend) {
+            adr_apunta($db, 'mac', 'pagos: de 60 a 50 € (' . $evs_cambiados . ' evento(s), ' . count($pend) . ' cobro(s) pendiente(s))');
+        }
+    } catch (Throwable $e) {
+        error_log('adr precio_50: ' . $e->getMessage());
+    } finally {
+        $dentro = false;
+    }
 }
 
 function adr_pagos_guarda(array $ADR, array $cfg): void {
