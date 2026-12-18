@@ -5061,6 +5061,9 @@ p.wa-frase,.cinta p.wa-frase,.llamada p.wa-frase,.llamada-media p.wa-frase{margi
   /* Solo se mueven: si además se aclararan, a media animación el rótulo blanco sobre azul no tendría contraste. */
   @keyframes c4-entra{from{transform:translateY(10px) scale(.9)}to{transform:none}}
 }
+/* 18-12: cuatro hojas (la media hora también en enero). A 320 px los rótulos
+   partían en dos líneas: más juntos y un punto más pequeños solo ahí. */
+@media (max-width:374px){.c4-hojas{gap:6px}.c4-dia{font-size:10px;letter-spacing:.03em}}
 @media print{.c4-fechas{display:none}}
 
 /* --- 16.11 La foto de la portada en el móvil, más pequeña (14-12) ---
@@ -5073,3 +5076,16 @@ p.wa-frase,.cinta p.wa-frase,.llamada p.wa-frase,.llamada-media p.wa-frase{margi
 @media (max-width:859px){
   .cuaderno .portada > .foto-portada{grid-template-columns:minmax(0,42%) 1fr}
 }
+
+/* ---- 16.12 Los vídeos de la web (videos_web.py, 18-12) ------------
+   Alojados aquí, sin autoplay y con preload="none". El sitio lo guarda
+   aspect-ratio (del póster): sin salto al cargar. En vertical, más
+   estrecho, para que no ocupe dos pantallas en el ordenador. */
+.v1{margin:24px 0 26px;max-width:640px}
+.v1.vertical{max-width:340px}
+.v1 video{display:block;width:100%;height:auto;aspect-ratio:var(--ar,16/9);background:#1F2B33;border-radius:var(--r-m)}
+.v1 figcaption{font-size:15px;line-height:1.4;color:var(--ink-2);margin-top:9px}
+.v1-texto{margin-top:6px;font-size:15.5px}
+.v1-texto summary{cursor:pointer;font-weight:600;color:var(--accent-2);padding:6px 0;min-height:24px}
+.v1-texto p{margin:8px 0;max-width:62ch}
+@media print{.v1 video{display:none}}
