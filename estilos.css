@@ -5094,3 +5094,6 @@ p.wa-frase,.cinta p.wa-frase,.llamada p.wa-frase,.llamada-media p.wa-frase{margi
    Pegada al botón y en la primera pantalla: reservaban desde fuera de la UE. */
 .apunte.residencia.arriba{margin:6px 0 10px;font-size:14.5px;line-height:1.4;max-width:34em}
 .apunte.residencia.arriba strong{color:var(--ink-2)}
+
+/* ---- 16.14 Dibujos «niveles» (contenido_informativas.py, 19-12): el tercer nivel, en color fuerte ---- */
+.m-fuerte{fill:var(--accent-2);stroke:var(--accent-2);stroke-width:1.4}
