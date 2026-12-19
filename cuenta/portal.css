@@ -1361,3 +1361,6 @@ h3{font-weight:700}
 
 /* El temporizador va pegado arriba: que no tape el título al llevar el foco. */
 .reg-rato h3, #rato-t { scroll-margin-top: 7rem; }
+
+/* 19-12: un ítem con lista a), b), c)… dentro: cada letra en su línea. */
+.item legend .item-lista { display: block; margin-top: .2em; padding-left: 1em; }

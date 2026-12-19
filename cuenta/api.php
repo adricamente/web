@@ -368,8 +368,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-14c';
-const ADR_ACCIONES_NUEVAS = ['firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-19a';
+const ADR_ACCIONES_NUEVAS = ['herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -716,6 +716,9 @@ case 'mios': {
            para que la cuenta sepa si la nota ha cambiado (`sustituye`) sin
            volver a abrirla cada vez. */
         $x['cif'] = $x['cifrado'] !== null ? hash('crc32b', $x['cifrado']) : null;
+        /* 19-12: lo que diga su plantilla de dónde va (manda sobre el catálogo). */
+        $x['seccion'] = $x['tipo'] === 'herramienta' ? adr_seccion_plantilla($x) : null;
+        $x['frecuencia'] = $x['tipo'] === 'herramienta' ? adr_frecuencia_plantilla($x) : null;
         unset($x['plantilla'], $x['cifrado']);
         $tareas[] = array_merge($x, adr_objetivo_de($x));
     }
@@ -737,6 +740,8 @@ case 'mios': {
         $x['lectura'] = adr_es_lectura($x);
         $x['rellenable'] = adr_rellenable($x);
         $x['cif'] = $x['cifrado'] !== null ? hash('crc32b', $x['cifrado']) : null;
+        $x['seccion'] = adr_seccion_plantilla($x);
+        $x['frecuencia'] = adr_frecuencia_plantilla($x);
         unset($x['plantilla'], $x['cifrado']);
         if ($x['modo'] === 'una') continue;
         $vivas[] = array_merge($x, adr_objetivo_de($x));
@@ -2323,8 +2328,12 @@ case 'asignar': {
             adr_json(['error' => 'falta el resguardo de la herramienta (id y tipo)'], 400);
         }
         $modo = adr_modo_para($res, $in['modo'] ?? null);
+        $sec = in_array($res['seccion'] ?? null, ADR_SECCIONES, true) ? $res['seccion'] : null;
+        $fre = in_array($res['frecuencia'] ?? null, ADR_FRECUENCIAS, true) ? $res['frecuencia'] : null;
         $res = ['id' => $res['id'], 'tipo' => $res['tipo'], 'titulo' => mb_substr((string)($res['titulo'] ?? ''), 0, 80),
-                'riesgo' => !empty($res['riesgo']), 'sellada' => true, 'modo' => $modo];
+                'riesgo' => !empty($res['riesgo']), 'sellada' => true, 'modo' => $modo]
+             /* 19-12: dónde va y cada cuánto (ver adr_seccion_plantilla). */
+             + array_filter(['seccion' => $sec, 'frecuencia' => $fre]);
         if ($sus = adr_sustituida($db, $cod, $in, $res['id'])) {
             /* Lo que ya tenía (apuntes, lo escrito, su modo, cuándo se
                mandó) se queda; cambia solo la definición sellada, que es
@@ -2456,7 +2465,7 @@ case 'asignar': {
 case 'tarea': {
     $cod = adr_sesion($ADR['secreto']);
     if (!$cod) adr_json(['error' => 'entra primero'], 401);
-    $q = $db->prepare('SELECT id, titulo, plantilla, hecho, tipo, cifrado, para_v, borrador, borrador_v, modo, actualizado, archivada
+    $q = $db->prepare('SELECT id, titulo, plantilla, hecho, tipo, cifrado, para_v, borrador, borrador_v, borrador_mac, modo, actualizado, archivada
                        FROM tareas WHERE id = ? AND cod = ?');
     $q->execute([(int)($_GET['id'] ?? 0), $cod]);
     $t = $q->fetch();
@@ -2493,7 +2502,9 @@ case 'tarea': {
               'cifrado' => $t['tipo'] === 'herramienta' && $t['cifrado'] ? adr_b64($t['cifrado']) : null,
               'para_v' => (int)$t['para_v'], 'modo' => $modo, 'empezada' => $t['hecho'] !== null,
               'actualizado' => $t['actualizado'],
-              'borrador' => $t['borrador'] ? adr_b64($t['borrador']) : null, 'borrador_v' => (int)($t['borrador_v'] ?? 0)]);
+              'borrador' => $t['borrador'] ? adr_b64($t['borrador']) : null, 'borrador_v' => (int)($t['borrador_v'] ?? 0),
+              /* 19-12: si el Mac ya tiene copia de ESTE borrador (ver guardar_borrador). */
+              'borrador_al_mac' => $t['borrador'] ? hash('crc32b', $t['borrador']) === (string)$t['borrador_mac'] : null]);
 }
 
 /* Guardar a medias una herramienta (tareas de la semana: un día cada
@@ -2505,15 +2516,33 @@ case 'guardar_borrador': {
     $cif = adr_deb64($in['cifrado'] ?? null);
     if (!$cif || strlen($cif) > 512 * 1024) adr_json(['error' => 'borrador no válido'], 400);
     if (!adr_freno($db, 'borr:' . $cod, 120, 3600)) adr_json(['error' => 'despacio'], 429);
-    $tq = $db->prepare('SELECT tipo, plantilla FROM tareas WHERE id = ? AND cod = ?');
+    /* 19-12 (nota de Offline del 17-12, decisión de Adrián): en una
+       herramienta de una vez, lo guardado a medias va ADEMÁS sellado al
+       Mac (`mac`), para que Adrián lo vea antes de que la envíe. Es un
+       sobre de clase «ejercicio» como el de un documento vivo, marcado
+       `borrador: true` por dentro (el servidor no lo lee). No cierra la
+       tarea ni avisa a nadie. Sin `mac`, como siempre. */
+    $mac = array_key_exists('mac', $in) ? adr_deb64($in['mac']) : null;
+    if (array_key_exists('mac', $in) && (!$mac || strlen($mac) > 512 * 1024)) adr_json(['error' => 'borrador no válido'], 400);
+    $tq = $db->prepare('SELECT tipo, plantilla, titulo, modo FROM tareas WHERE id = ? AND cod = ?');
     $tq->execute([(int)($in['id'] ?? 0), $cod]);
-    if ($tt = $tq->fetch()) adr_ci_corta($db, $cod, $tt);
+    $tt = $tq->fetch();
+    if ($tt) adr_ci_corta($db, $cod, $tt);
+    if ($mac && (!$tt || $tt['tipo'] !== 'herramienta' || adr_modo_fila($tt) !== 'una')) $mac = null;
     $v = $db->prepare('SELECT publica_v FROM pacientes WHERE cod = ?');
     $v->execute([$cod]);
-    $q = $db->prepare('UPDATE tareas SET borrador = ?, borrador_v = ? WHERE id = ? AND cod = ? AND hecho IS NULL');
-    $q->execute([$cif, (int)$v->fetch()['publica_v'], (int)($in['id'] ?? 0), $cod]);
-    if (!$q->rowCount()) adr_json(['error' => 'no existe'], 404);
-    adr_json(['ok' => true, 'guardado' => adr_ahora()]);
+    $pv = (int)$v->fetch()['publica_v'];
+    $ahora = adr_ahora();
+    $db->beginTransaction();
+    $q = $db->prepare('UPDATE tareas SET borrador = ?, borrador_v = ?, borrador_mac = ? WHERE id = ? AND cod = ? AND hecho IS NULL');
+    $q->execute([$cif, $pv, $mac ? hash('crc32b', $cif) : null, (int)($in['id'] ?? 0), $cod]);
+    if (!$q->rowCount()) { $db->rollBack(); adr_json(['error' => 'no existe'], 404); }
+    if ($mac) {
+        $db->prepare("INSERT INTO sobres (cod, direccion, titulo, cifrado, creado, clase) VALUES (?,1,?,?,?,'ejercicio')")
+           ->execute([$cod, $tt['titulo'], $mac, $ahora]);
+    }
+    $db->commit();
+    adr_json(['ok' => true, 'guardado' => $ahora, 'al_mac' => (bool)$mac]);
 }
 
 /* Y la entrega. El sobre y la marca de hecho van en la MISMA
@@ -2974,6 +3003,29 @@ case 'cal_webhook': {
                   (string)($p['startTime'] ?? ''), (string)($p['rescheduleStartTime'] ?? ''), 'recibido (sin terminar)']);
     $ev_id = (int)$db->lastInsertId();
     $db->exec('DELETE FROM cal_eventos WHERE id NOT IN (SELECT id FROM cal_eventos ORDER BY id DESC LIMIT 300)');
+    /* 19-12 (nota de Web del 19-12, «datos del embudo»): un CONTADOR por
+       semana, tipo de cita y origen (utm_source, utm_medium y utm_content,
+       si Cal.com los manda), de todas las reservas, también la informativa.
+       Solo números: ni uid, ni hora, ni correo. Si no trae UTM, «-». Los
+       valores, recortados a letras, cifras, - y _ (los enlaces de la web
+       nunca llevan el tema). */
+    if (in_array($ev, ['BOOKING_CREATED', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED'], true)) {
+        try {
+            $utm = function (string $k) use ($p): string {
+                foreach ([$p['tracking'][$k] ?? null, $p['metadata'][$k] ?? null, $p['responses'][$k]['value'] ?? null,
+                          $p['responses'][$k] ?? null] as $v) {
+                    if (is_string($v) && ($v = substr(preg_replace('/[^a-z0-9_-]/', '', strtolower($v)), 0, 40)) !== '') return $v;
+                }
+                return '-';
+            };
+            $db->exec('CREATE TABLE IF NOT EXISTS embudo (semana TEXT NOT NULL, evento TEXT NOT NULL, slug TEXT NOT NULL,
+                       utm_source TEXT NOT NULL, utm_medium TEXT NOT NULL, utm_content TEXT NOT NULL, n INTEGER NOT NULL,
+                       PRIMARY KEY (semana, evento, slug, utm_source, utm_medium, utm_content))');
+            $db->prepare('INSERT INTO embudo VALUES (?,?,?,?,?,?,1) ON CONFLICT DO UPDATE SET n = n + 1')
+               ->execute([adr_madrid()->format('o-\\WW'), $ev, substr(preg_replace('/[^A-Za-z0-9_-]/', '', $slug), 0, 80) ?: '-',
+                          $utm('utm_source'), $utm('utm_medium'), $utm('utm_content')]);
+        } catch (Throwable $e) { error_log('adr embudo: ' . $e->getMessage()); }
+    }
     /* 10-12: cada respuesta deja dicho qué se hizo. Si algo falla por
        dentro, la fila se queda en «recibido (sin terminar)» y la respuesta
        es un 500, así que Cal.com lo reintenta. */
@@ -3044,7 +3096,8 @@ case 'cal_webhook': {
     }
     [$importe, $aviso_imp] = adr_importe_para($db, $cfg, $inicio, $cod, $correo, $slug);
     $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, $importe, 'cal',
-                          (string)($p['attendees'][0]['name'] ?? '') ?: null, $fin);
+                          (string)($p['attendees'][0]['name'] ?? '') ?: null, $fin,
+                          adr_es_pareja($cfg, $slug) ? 'pareja' : null);
     if ($aviso_imp) $db->prepare('UPDATE citas SET aviso_importe = ? WHERE uid = ?')->execute([$aviso_imp, $uid]);
     if (empty($cita['lugar']) && ($lugar = adr_cita_lugar($p))) {
         $db->prepare('UPDATE citas SET lugar = ? WHERE uid = ?')->execute([$lugar, $uid]);
@@ -3169,8 +3222,11 @@ case 'crear_pago': {
     if ($misma) $uid = $misma['uid'];
     /* 10-12: sin `importe`, el que toca por la fecha de la cita (30 € hasta
        el 3-01-2027; desde el 4-01, 40 € o 50 €). */
-    $importe = isset($in['importe']) ? max(1, (int)$in['importe']) : adr_importe_para($db, $cfg, $inicio, $cod, $correo)[0];
-    $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, $importe, 'mac', $nombre, $finIn);
+    /* 19-12: `servicio: "pareja"` (opcional): 60 € si no viene `importe`. */
+    $serv = ($in['servicio'] ?? null) === 'pareja' ? 'pareja' : null;
+    $importe = isset($in['importe']) ? max(1, (int)$in['importe'])
+             : ($serv ? (adr_eventos($cfg)[ADR_EVENTO_PAREJA] ?? ADR_IMPORTE_PAREJA) : adr_importe_para($db, $cfg, $inicio, $cod, $correo)[0]);
+    $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, $importe, 'mac', $nombre, $finIn, $serv);
     if ($finIn !== null && ($f = adr_cita_fin(['inicio' => $inicio, 'fin' => $finIn])) !== ($cita['fin'] ?? null)) {
         /* La misma cita, pedida otra vez con otro fin: manda el nuevo. */
         $db->prepare('UPDATE citas SET fin = ? WHERE uid = ?')->execute([$f, $uid]);
@@ -3385,6 +3441,19 @@ case 'fallos': {
     adr_json(['fallos' => $q->fetchAll()]);
 }
 
+/* 19-12: el contador del embudo (ver cal_webhook), para el informe semanal
+   del Mac. Solo recuentos. `desde` (AAAA-Www) opcional. */
+case 'embudo': {
+    if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
+    $db->exec('CREATE TABLE IF NOT EXISTS embudo (semana TEXT NOT NULL, evento TEXT NOT NULL, slug TEXT NOT NULL,
+               utm_source TEXT NOT NULL, utm_medium TEXT NOT NULL, utm_content TEXT NOT NULL, n INTEGER NOT NULL,
+               PRIMARY KEY (semana, evento, slug, utm_source, utm_medium, utm_content))');
+    $q = $db->prepare('SELECT * FROM embudo WHERE semana >= ? ORDER BY semana, evento, slug, n DESC');
+    $q->execute([(string)($in['desde'] ?? '')]);
+    adr_json(['semana_es' => 'la semana ISO en que llegó el aviso de Cal.com (hora de Madrid), no la de la cita',
+              'filas' => array_map(fn($r) => array_merge($r, ['n' => (int)$r['n']]), $q->fetchAll())]);
+}
+
 /* Lo que ha llegado de Cal.com (para entender un desajuste). */
 case 'eventos_cal': {
     if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
@@ -3486,6 +3555,15 @@ case 'config_pagos': {
         }
         if ($limpio) $nuevo['eventos'] = $limpio; else unset($nuevo['eventos']);
     }
+    /* 19-12: qué eventos son de pareja, además de ADR_EVENTO_PAREJA
+       (["slug", …]; [] los quita). Tienen que estar también en `eventos`. */
+    if (array_key_exists('pareja', $in)) {
+        $pa = $in['pareja'] ?? [];
+        if (!is_array($pa) || array_filter($pa, fn($x) => !is_string($x) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $x))) {
+            adr_json(['error' => 'pareja: una lista de slugs (letras, números, - y _)'], 400);
+        }
+        if ($pa) $nuevo['pareja'] = array_values(array_unique($pa)); else unset($nuevo['pareja']);
+    }
     if (!empty($in['stripe_clave'])) {
         if (!preg_match('/^rk_(test|live)_[A-Za-z0-9]+$/', $nuevo['stripe_clave'])) {
             adr_json(['error' => 'la clave de Stripe tiene que ser una clave RESTRINGIDA (empieza por rk_test_ o rk_live_), nunca la secreta completa'], 400);
@@ -3539,7 +3617,7 @@ case 'config_pagos': {
     adr_json(['ok' => true, 'configurado' => !empty($cfg['stripe_clave']),
               'modo' => str_contains((string)($cfg['stripe_clave'] ?? ''), '_test_') ? 'prueba' : (!empty($cfg['stripe_clave']) ? 'real' : null),
               'slug' => $cfg['slug'] ?? null, 'importe' => (int)($cfg['importe'] ?? 30), 'precio' => $cfg['precio'] ?? null,
-              'eventos' => (object)adr_eventos($cfg), 'eventos_defecto' => (object)ADR_EVENTOS_DEFECTO, 'cambio_precio' => ADR_PRECIO_CAMBIO,
+              'eventos' => (object)adr_eventos($cfg), 'eventos_defecto' => (object)ADR_EVENTOS_DEFECTO, 'pareja' => adr_eventos_pareja($cfg), 'cambio_precio' => ADR_PRECIO_CAMBIO,
               'tiene' => ['stripe_clave' => !empty($cfg['stripe_clave']), 'stripe_webhook' => !empty($cfg['stripe_webhook']),
                           'cal_secreto' => !empty($cfg['cal_secreto'])],
               'webhooks' => ['cal' => $base . '/api.php?a=cal_webhook', 'stripe' => $base . '/api.php?a=stripe_webhook'],

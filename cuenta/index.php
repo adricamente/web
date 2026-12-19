@@ -1150,8 +1150,10 @@ async function panel() {
   $('resumen').textContent = n ? (n === 1 ? 'Una cosa para hoy.' : n + ' cosas para hoy.') : 'Nada para hoy.';
   /* 12-11: el texto fijo de debajo del título ya dice qué es esto; aquí
      solo se dice algo cuando no hay nada. */
-  $('resumen-tareas').textContent = (n || otras.length + deTareas.length + deSemana.length) ? '' : 'Cuando te mande algo, aparecerá aquí.';
+  $('resumen-tareas').textContent = (n || otras.length + deTareas.length + deSemana.length || ALTA) ? '' : 'Cuando te mande algo, aparecerá aquí.';
   $('resumen-tareas').hidden = !$('resumen-tareas').textContent;
+  /* 19-12: con el alta ya no hay «hasta la próxima sesión». */
+  document.querySelector('#c-tareas .bajo-titulo').hidden = ALTA;
 
   const ct = $('tareas'); ct.innerHTML = '';
   if (CIP.falta && !CIP.id) {
@@ -1205,7 +1207,9 @@ async function panel() {
     f: filaTarea(g), tipo: grupoDe(g.t), rec: recienteDe(g.ts), inactiva: g.inactiva,
     cuenta: g.fr === 'una_vez' || (g.fr === 'diaria' && !g.hoy && !g.inactiva) })),
     'tareas', 5);
-  if (!ct.children.length) ct.appendChild(vacio('Cuando te mande algo que hacer, aparecerá aquí.'));
+  if (!ct.children.length) ct.appendChild(vacio(ALTA
+    ? 'No tienes nada pendiente. Todo lo que has ido usando está en «Mis herramientas»: es tuyo y puedes seguir usándolo cuando quieras.'
+    : 'Cuando te mande algo que hacer, aparecerá aquí.'));
 
   pintaHerramientas(deHerr, docs.filter(d => d.clase === 'herramienta'), r.j.v);
   pintaBiblioteca(r.j.biblioteca || [], vivas);
@@ -1237,23 +1241,31 @@ async function panel() {
    manda (su nota es la de arriba) y los apuntes de todas se ven juntos.
    «Mi tarea de esta semana» (tarea-libre) no se junta: cada una es una
    tarea distinta con el mismo molde. */
-let SECC = {}, ORDEN = {};
+let SECC = {}, ORDEN = {}, ALTA = false;
+/* 19-12 (nota de Offline del 14-12, decisión de Adrián): con el alta
+   («alta»: true en el orden, sellado a su clave: el servidor no lo sabe),
+   todo lo que tiene pasa a «Mis herramientas» y se queda: nada pendiente,
+   nada «sin hacer», y puede seguir abriendo y escribiendo en todo. */
 async function abreOrden(meta, v) {
+  ALTA = false;
   if (!meta || Number(meta.para_v) !== Number(v)) return {};
   try {
     const r = await api('abrir&id=' + encodeURIComponent(meta.id));
     const d = r.ok && r.j.cifrado ? abrirDelMac(r.j.cifrado, miPublica, privada) : null;
+    ALTA = !!(d && d.alta === true);
     return d && d.tareas && typeof d.tareas === 'object' ? d.tareas : {};
   } catch (_) { return {}; }
 }
 const FRECUENCIAS = ['siempre_a_mano', 'cuando_lo_necesites', 'diaria', 'cada_vez_que_ocurra', 'una_vez'];
 function apartadoDe(t) {
   const o = ORDEN[t.id] || {};
+  /* 19-12: con el alta, todo es suyo y a mano (lo de leer sigue en «Lo que vimos»). */
+  if (ALTA) return o.leer === true ? { ap: 'leer', fr: null } : { ap: 'herramientas', fr: null };
   /* 01-12: si el Mac dice el rol, manda el rol (sobre el orden y el
      catálogo): «consulta», a «Mis herramientas»; «practica», a «Esta
      semana» hasta su sesión y después a «De semanas anteriores». */
   if (t.rol === 'consulta') return { ap: 'herramientas', fr: null };
-  if (t.rol === 'practica') return { ap: t.semana_pasada ? 'pasadas' : 'semana', fr: frDeTarea(t, o, SECC[t.herr_id] || null) };
+  if (t.rol === 'practica') return { ap: t.semana_pasada ? 'pasadas' : 'semana', fr: frDeTarea(t, o, deLaPlantilla(t, SECC[t.herr_id] || null)) };
   if (o.leer === true) return { ap: 'leer', fr: null };
   /* 12-11, la regla de reserva: mientras el Mac no diga qué es para leer
      (o si no lo dice de esta), un recordatorio de sesión —una `tarea-libre`
@@ -1264,7 +1276,11 @@ function apartadoDe(t) {
      que no se ha podido abrir no se da por «sin campos»: sigue siendo tarea. */
   if (!ORDEN[t.id] && t.tipo === 'herramienta' && t.herr_id !== 'plan-seguridad' && !t.lectura
       && (t.herr_id === 'tarea-libre' || !SECC[t.herr_id]) && sinCampos(DEFS.get(claveDef(t)))) return { ap: 'leer', fr: null };
-  const c = SECC[t.herr_id] || null;
+  /* 19-12 (nota de Offline del 14-12): lo que diga la plantilla que llegó
+     con la asignación (`seccion`, `frecuencia`) manda sobre el catálogo: lo
+     que se manda en el cierre va a «Mis herramientas» aunque el catálogo
+     tenga ese id por tarea. */
+  const c = deLaPlantilla(t, SECC[t.herr_id] || null);
   let ap = ['tareas', 'herramientas'].includes(o.seccion) ? o.seccion : (c && c.seccion) || null;
   let fr = FRECUENCIAS.includes(o.frecuencia) ? o.frecuencia : (c && c.frecuencia) || null;
   if (!ap) {
@@ -1275,6 +1291,12 @@ function apartadoDe(t) {
   }
   if (ap === 'tareas') fr = frDeTarea(t, o, c);
   return { ap, fr };
+}
+function deLaPlantilla(t, c) {
+  const s = ['tareas', 'herramientas'].includes(t.seccion) ? t.seccion : null;
+  const f = FRECUENCIAS.includes(t.frecuencia) ? t.frecuencia : null;
+  if (!s && !f) return c;
+  return Object.assign({}, c || {}, s ? { seccion: s } : {}, f ? { frecuencia: f } : {});
 }
 /* Cada cuánto se hace una tarea: lo que diga el orden o el catálogo, si
    cuadra con cómo se usa (`modo`); si no, «una vez» o «cada vez que ocurra». */
@@ -4058,7 +4080,7 @@ async function abrirTarea(id) {
     }
     const fs = document.createElement('fieldset');
     const lg = document.createElement('legend');
-    lg.textContent = n + '. ' + texto + (OPC.has(n) ? ' (opcional)' : '');
+    ponTextoItem(lg, n + '. ' + texto + (OPC.has(n) ? ' (opcional)' : ''));
     fs.appendChild(lg);
     const ops = document.createElement('div');
     ops.className = 'opciones';
@@ -4221,6 +4243,16 @@ function recuperar() {
   } catch (_) {}
 }
 
+/* 19-12 (DIAMOND-SRS, ítems 29 y 30): un ítem que lleva dentro una lista
+   «a) … b) … c) …» (tres letras o más) se pinta con cada letra en su línea.
+   Es el mismo texto, en el mismo orden: solo cambia el salto de línea, que
+   en el móvil hacía de la lista un bloque difícil de leer. */
+function ponTextoItem(lg, texto) {
+  const trozos = String(texto).split(/(?:^|\s)(?=[a-z]\)\s)/);
+  if (trozos.length < 4) { lg.textContent = texto; return; }
+  lg.textContent = trozos[0];
+  trozos.slice(1).forEach(t => lg.appendChild(el('span', 'item-lista', t.trim())));
+}
 $('t-items').addEventListener('change', () => { guardar(); repintar(); });
 $('t-items').addEventListener('input', (ev) => { if (ev.target.classList.contains('numero')) { guardar(); repintar(); } });
 $('t-luego').addEventListener('click', () => { guardar(); panel(); });
@@ -5095,7 +5127,8 @@ async function abrirHerramienta(id, otras) {
   ponAudio(def);
   /* 17-10: lo que vive (un documento que se edita siempre, un registro). */
   if (r.j.modo === 'vivo' || r.j.modo === 'registro') { await abrirViva(r, def); return; }
-  HERR = { tarea: r.j.id, def, soloLeer: false };
+  HERR = { tarea: r.j.id, def, soloLeer: false, modo: 'una' };
+  UNA_ID.set(r.j.id, def.id);
   /* Lo guardado a medias: lo más reciente entre lo escrito en esta página
      (en memoria) y lo guardado en la cuenta (sellado a su clave). */
   let local = null, remoto = null;
@@ -5107,6 +5140,11 @@ async function abrirHerramienta(id, otras) {
   const cuando = (x) => (x && x.guardado) || '';
   const elegido = (remoto && (!local || cuando(remoto) > cuando(local))) ? remoto : local;
   montaUna(campos(elegido) || {});
+  /* 19-12: lo que ya tenía guardado a medias y el Mac aún no ha visto, una vez. */
+  if (remoto && r.j.borrador_al_mac === false && conAlgo(campos(remoto))) {
+    const x = { campos: campos(remoto), guardado: remoto.guardado || new Date().toISOString() };
+    guardaBorrador(r.j.id, x).catch(() => {});
+  }
 }
 
 /* 10-12: la de una vez también lleva «+ Añadir otra fila». Sin él, una
@@ -5161,12 +5199,35 @@ function programaSubida(tarea, x) {
   SUBIDA.reloj = setTimeout(subeBorrador, Math.max(6000, 45000 - (Date.now() - SUBIDA.ultima)));
 }
 function cancelaSubida() { clearTimeout(SUBIDA.reloj); SUBIDA.pendiente = null; }
+/* 19-12 (nota de Offline del 17-12, decisión de Adrián): en una herramienta
+   de una vez, cada vez que se guarda en su cuenta va también una copia
+   sellada a la clave del Mac, para que Adrián vea lo que lleva escrito antes
+   de que lo envíe. No la entrega ni avisa a nadie. Solo si ha cambiado
+   desde la última copia (en esta visita) y si hay algo escrito. */
+const AL_MAC = new Map(), UNA_ID = new Map();
+function conAlgo(v) {
+  if (v === null || v === undefined || v === false) return false;
+  if (typeof v === 'object') return Object.values(v).some(conAlgo);
+  return String(v).trim() !== '';
+}
+async function guardaBorrador(tarea, x) {
+  const cuerpo = { id: tarea, cifrado: sellarHaciaElMac(x, miPublica) };
+  const huella = JSON.stringify(x.campos || {});
+  if (UNA_ID.has(tarea) && macPublica && conAlgo(x.campos) && AL_MAC.get(tarea) !== huella) {
+    cuerpo.mac = sellarHaciaElMac({ herramienta: UNA_ID.get(tarea), modo: 'vivo', parte: 'documento', borrador: true,
+                                    campos: x.campos || {}, tarea, origen: 'cuenta', cod_web: miCod,
+                                    completado_en: ahoraLocal() }, macPublica);
+  }
+  const r = await api('guardar_borrador', cuerpo);
+  if (r.ok && cuerpo.mac) AL_MAC.set(tarea, huella);
+  return r;
+}
 async function subeBorrador() {
   const p = SUBIDA.pendiente;
   clearTimeout(SUBIDA.reloj); SUBIDA.pendiente = null;
   if (!p || !miPublica) return;
   SUBIDA.ultima = Date.now();
-  const r = await api('guardar_borrador', { id: p.tarea, cifrado: sellarHaciaElMac(p.x, miPublica) });
+  const r = await guardaBorrador(p.tarea, p.x);
   if (HERR && HERR.tarea === p.tarea && !HERR.soloLeer) {
     if (r.ok) avisoGuardado('Guardado en tu cuenta');
     else if (r.j.error === 'despacio') programaSubida(p.tarea, p.x);
@@ -5189,7 +5250,7 @@ $('h-guardar').addEventListener('click', async () => {
   try {
     const x = { campos: camposDelForm(), guardado: new Date().toISOString() };
     ponLocal(claveHerr(), x);
-    const r = await api('guardar_borrador', { id: HERR.tarea, cifrado: sellarHaciaElMac(x, miPublica) });
+    const r = await guardaBorrador(HERR.tarea, x);
     if (!r.ok) { $('h-estado').textContent = 'No se ha podido guardar en tu cuenta. Lo escrito sigue aquí mientras no cierres esta página: inténtalo otra vez.'; return; }
     await panel();
     $('panel-estado').textContent = 'Guardada. La retomas cuando quieras desde «Tareas».';

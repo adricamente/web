@@ -216,6 +216,11 @@ function adr_db(array $ADR): PDO {
             'objetivo'        => 'TEXT',
             'rol'             => 'TEXT',
             'hasta'           => 'TEXT',
+            /* 19-12 (nota de Offline del 17-12): huella (crc32b) del
+               `borrador` del que ya se le ha mandado copia al Mac. Si no
+               coincide con la del borrador de ahora, la cuenta le manda una
+               copia la próxima vez que se abra. No dice nada de lo escrito. */
+            'borrador_mac'    => 'TEXT',
         ],
         'pacientes' => [
             /* Cuándo se le avisó por última vez de que tiene algo

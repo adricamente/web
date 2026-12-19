@@ -78,6 +78,23 @@ function adr_modo_fila(array $t): string {
     return adr_modo_para(is_array($def) ? $def : null);
 }
 
+/* 19-12: `seccion` y `frecuencia` de la plantilla de una fila (la
+   completa, si va en claro; el resguardo, si va sellada), o null si no lo
+   dice o no es un valor conocido. Son palabras de una lista cerrada: no
+   dicen nada de nadie. */
+const ADR_SECCIONES = ['herramientas', 'tareas'];
+const ADR_FRECUENCIAS = ['siempre_a_mano', 'cuando_lo_necesites', 'diaria', 'cada_vez_que_ocurra', 'una_vez'];
+function adr_seccion_plantilla(array $t): ?string {
+    $def = json_decode((string)($t['plantilla'] ?? ''), true);
+    $s = is_array($def) ? ($def['seccion'] ?? null) : null;
+    return in_array($s, ADR_SECCIONES, true) ? $s : null;
+}
+function adr_frecuencia_plantilla(array $t): ?string {
+    $def = json_decode((string)($t['plantilla'] ?? ''), true);
+    $f = is_array($def) ? ($def['frecuencia'] ?? null) : null;
+    return in_array($f, ADR_FRECUENCIAS, true) ? $f : null;
+}
+
 function adr_herr_id(array $t): ?string {
     $def = json_decode((string)($t['plantilla'] ?? ''), true);
     return is_array($def) && isset($def['id']) ? (string)$def['id'] : null;
@@ -111,6 +128,12 @@ function adr_es_consulta(array $t): bool {
     if ($rol === 'consulta') return true;
     if ($rol === 'practica') return adr_practica_pasada($t);
     if (adr_es_lectura($t)) return true;
+    /* 19-12 (nota de Offline del 14-12): lo que diga la plantilla que llegó
+       con la asignación manda sobre el catálogo. Así lo que se manda en la
+       sesión de cierre (`seccion: herramientas`) no cuenta como pendiente
+       aunque el catálogo tenga ese id por tarea. */
+    $sec = adr_seccion_plantilla($t);
+    if ($sec !== null) return $sec === 'herramientas';
     $id = adr_herr_id($t);
     return $id === 'plan-seguridad' || ($id !== null && in_array($id, adr_ids_consulta(), true));
 }
