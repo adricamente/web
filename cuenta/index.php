@@ -587,82 +587,9 @@ $cuerpo .= <<<'HTML'
   anterior se conserva.</p></div>
   <div class="caja"><div id="s-cuerpo"></div></div>
 
-  <form class="caja ci" id="s-datos" hidden novalidate autocomplete="on">
-    <h2 class="ci-t">Tus datos</h2>
-    <!-- 14-12 (Adrián): quien ya firmó antes con sus datos no los vuelve a
-         escribir. Salen de SU copia firmada (rellenaDeAntes) y se le
-         enseñan para que los revise; solo los cambia si algo ha cambiado. -->
-    <div id="ci-resumen" hidden>
-      <p class="apunte">Son los de tu firma anterior. Los necesita el centro para identificarte en tu historia clínica y van
-      cifrados desde este dispositivo hasta el centro. Revísalos: si todo sigue igual, solo tienes que firmar abajo.</p>
-      <dl class="ci-resumen" id="ci-resumen-l"></dl>
-      <p><button class="boton suave" type="button" id="ci-cambiar">Ha cambiado algo: corregir mis datos</button></p>
-    </div>
-    <div id="ci-campos">
-    <p class="apunte">Los necesita el centro para identificarte en tu historia clínica. Van
-    cifrados desde este dispositivo hasta el centro: el servidor de esta web no los puede leer.
-    Los campos con * son obligatorios.</p>
-    <div class="ci-fila">
-      <div class="campo"><label for="ci-nombre">Nombre *</label>
-        <input type="text" id="ci-nombre" autocomplete="given-name" maxlength="60" required></div>
-      <div class="campo"><label for="ci-apellidos">Apellidos *</label>
-        <input type="text" id="ci-apellidos" autocomplete="family-name" maxlength="80" required></div>
-    </div>
-    <div class="ci-fila">
-      <div class="campo"><label for="ci-doc-tipo">Documento *</label>
-        <select id="ci-doc-tipo"><option value="DNI">DNI</option><option value="NIE">NIE</option>
-        <option value="Pasaporte">Pasaporte</option></select></div>
-      <div class="campo"><label for="ci-doc">Número *</label>
-        <input type="text" id="ci-doc" autocomplete="off" maxlength="20" spellcheck="false"
-               autocapitalize="characters" required aria-describedby="ci-doc-p">
-        <p class="pista" id="ci-doc-p">Con la letra. Por ejemplo, 12345678Z.</p></div>
-    </div>
-    <div class="ci-fila">
-      <div class="campo"><label for="ci-nac">Fecha de nacimiento *</label>
-        <input type="date" id="ci-nac" autocomplete="bday" required></div>
-      <div class="campo"><label for="ci-tel">Teléfono *</label>
-        <input type="tel" id="ci-tel" autocomplete="tel" maxlength="20" required aria-describedby="ci-tel-p">
-        <p class="pista" id="ci-tel-p">Por si se corta la videollamada.</p></div>
-    </div>
-    <h3 class="ci-st">Domicilio</h3>
-    <div class="campo"><label for="ci-dir">Dirección *</label>
-      <input type="text" id="ci-dir" autocomplete="street-address" maxlength="120" required
-             placeholder="Calle, número, piso"></div>
-    <div class="ci-fila ci-tres">
-      <div class="campo"><label for="ci-cp">Código postal *</label>
-        <input type="text" id="ci-cp" autocomplete="postal-code" inputmode="numeric" maxlength="5" required></div>
-      <div class="campo"><label for="ci-loc">Localidad *</label>
-        <input type="text" id="ci-loc" autocomplete="address-level2" maxlength="60" required></div>
-      <div class="campo"><label for="ci-prov">Provincia *</label>
-        <input type="text" id="ci-prov" autocomplete="address-level1" maxlength="40" required></div>
-    </div>
-    <p class="pista ci-pista">Este servicio es solo para personas que residen en España.</p>
-
-    <h3 class="ci-st">Persona de contacto en una emergencia <span class="ci-op">(opcional)</span></h3>
-    <p class="apunte">Solo se usaría si hubiera un riesgo grave para tu vida. Si pones a alguien,
-    díselo.</p>
-    <div class="ci-fila ci-tres">
-      <div class="campo"><label for="ci-em-nombre">Nombre</label>
-        <input type="text" id="ci-em-nombre" maxlength="80" autocomplete="off"></div>
-      <div class="campo"><label for="ci-em-rel">Relación</label>
-        <input type="text" id="ci-em-rel" maxlength="40" autocomplete="off" placeholder="Pareja, madre…"></div>
-      <div class="campo"><label for="ci-em-tel">Teléfono</label>
-        <input type="tel" id="ci-em-tel" maxlength="20" autocomplete="off"></div>
-    </div>
-
-    </div>
-    <h3 class="ci-st">Al firmar, declaras que</h3>
-    <ul class="ci-declara" id="ci-declara">
-      <li data-k="atencion">Has leído este documento, has podido preguntar tus dudas y consientes la atención psicológica.</li>
-      <li data-k="online">Sabes que las sesiones pueden ser por videollamada (Google Meet), en las condiciones que explica
-      el documento, y que no puedes grabarlas por tu cuenta.</li>
-      <li data-k="practicas">Sabes que te atiende Adrián Cuñat Andrés, psicólogo colegiado nº CM03836, cursando el Máster en
-      Psicología General Sanitaria, en prácticas supervisadas en el centro sanitario Neurococos; que tu
-      caso se revisa con un profesional colegiado del centro, sujeto a secreto profesional; y que puedes
-      pedir que te atienda otro profesional del centro.</li>
-      <li data-k="mayor_y_residente">Eres mayor de 18 años y resides en España.</li>
-    </ul>
-  </form>
+  <!-- Los campos no van en la página: se piden al servidor con la sesión
+       iniciada, al ir a firmar (ver traeCI). -->
+  <form class="caja ci" id="s-datos" hidden novalidate autocomplete="on"></form>
 
   <div class="caja">
     <h2 class="ci-t" id="s-firma-t">Firma</h2>
@@ -2634,12 +2561,25 @@ const CI = ['ci-nombre','ci-apellidos','ci-doc-tipo','ci-doc','ci-nac','ci-tel',
    casillas_modo: 'declaracion_firmada'. Sin opcionales: un
    consentimiento RGPD no puede venir marcado de antemano (RGPD,
    considerando 32; TJUE C-673/17), así que esos usos se quitan. */
-const DECLARA_1P = {
-  atencion: 'He leído este documento, he podido preguntar mis dudas y consiento la atención psicológica.',
-  online: 'Sé que las sesiones pueden ser por videollamada (Google Meet), en las condiciones que explica el documento, y que no puedo grabarlas por mi cuenta.',
-  practicas: 'Sé que me atiende Adrián Cuñat Andrés, psicólogo colegiado nº CM03836, cursando el Máster en Psicología General Sanitaria, en prácticas supervisadas en el centro sanitario Neurococos; que mi caso se revisa con un profesional colegiado del centro, sujeto a secreto profesional; y que puedo pedir que me atienda otro profesional del centro.',
-  mayor_y_residente: 'Soy mayor de 18 años y resido en España.'
-};
+let CIF = null;   // {html, declara, etiquetas, menor}
+let CIF_PIDE = null;
+
+/* 28-12: el formulario, las declaraciones y las etiquetas de lo firmado los
+   da el servidor solo con la sesión iniciada (acción ci_formulario): la
+   página se la baja cualquiera, y estos textos son para quien firma.
+   Devuelve null si no se han podido traer; la próxima vez se vuelve a pedir. */
+function traeCI() {
+  if (CIF) return Promise.resolve(CIF);
+  if (!CIF_PIDE) CIF_PIDE = api('ci_formulario').then(r => {
+    if (!r.ok || !r.j.html || !r.j.declara || !r.j.etiquetas) return null;
+    /* HTML nuestro y fijo (lib/consentimiento.php), sin nada de nadie. */
+    $('s-datos').innerHTML = r.j.html;
+    CIF = r.j;
+    montaCI();
+    return CIF;
+  }).catch(() => null).finally(() => { CIF_PIDE = null; });
+  return CIF_PIDE;
+}
 
 function documentoValido(tipo, n) {
   const L = 'TRWAGMYFPDXBNJZSQVHLCKE';
@@ -2681,7 +2621,7 @@ function leeDatos() {
     ? 'Revisa el número del pasaporte.' : 'Revisa el número: la letra no cuadra con los números.'));
   const nac = $('ci-nac').value;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(nac) || edad(nac) > 110 || edad(nac) < 0) malos.push(marcaMal('ci-nac', 'Pon tu fecha de nacimiento.'));
-  else if (edad(nac) < 18) malos.push(marcaMal('ci-nac', 'Este servicio es para mayores de 18 años. Escríbeme a hola@adricamente.com y te digo a quién acudir.'));
+  else if (edad(nac) < 18) malos.push(marcaMal('ci-nac', CIF.menor));
   const tel = v('ci-tel');
   if ((tel.match(/\d/g) || []).length < 9 || !/^[+\d\s().-]+$/.test(tel)) malos.push(marcaMal('ci-tel', 'Revisa el teléfono.'));
   if (v('ci-dir').length < 5) malos.push(marcaMal('ci-dir', 'Escribe la calle y el número.'));
@@ -2694,7 +2634,7 @@ function leeDatos() {
   if (hayEm && (!em.nombre || (em.telefono.match(/\d/g) || []).length < 9))
     malos.push(marcaMal(em.nombre ? 'ci-em-tel' : 'ci-em-nombre', 'Si pones a alguien, con su nombre y su teléfono.'));
   const casillas = {};
-  Object.keys(DECLARA_1P).forEach(k => { casillas[k] = true; });
+  Object.keys(CIF.declara).forEach(k => { casillas[k] = true; });
   const opcionales = null;
   if (malos.length) { $(malos[0]).focus(); return null; }
   return {
@@ -2754,26 +2694,29 @@ function datosAbiertos(abiertos) {
   $('ci-campos').hidden = !abiertos;
   $('ci-resumen').hidden = abiertos;
 }
-$('ci-cambiar').addEventListener('click', () => { datosAbiertos(true); $('ci-nombre').focus(); });
+/* Lo que se engancha a los campos, cuando ya están (traeCI). */
+function montaCI() {
+  $('ci-cambiar').addEventListener('click', () => { datosAbiertos(true); $('ci-nombre').focus(); });
 
-$('ci-cp').addEventListener('input', () => {
-  const cp = $('ci-cp').value.trim();
-  const n = Number(cp.slice(0, 2));
-  if (/^\d{5}$/.test(cp) && n >= 1 && n <= 52) $('ci-prov').value = PROVINCIAS[n - 1];
-});
-$('ci-doc-tipo').addEventListener('change', () => {
-  $('ci-doc-p').textContent = { DNI: 'Con la letra. Por ejemplo, 12345678Z.', NIE: 'Con las dos letras. Por ejemplo, X1234567L.',
-                                Pasaporte: 'Solo si no tienes DNI ni NIE.' }[$('ci-doc-tipo').value];
-});
-['ci-nombre', 'ci-apellidos'].forEach(id => $(id).addEventListener('input', () => {
-  if (!FIRMA || !FIRMA.consentimiento || FIRMA.nombreTocado) return;
-  $('s-nombre').value = ($('ci-nombre').value.trim() + ' ' + $('ci-apellidos').value.trim()).trim();
-}));
+  $('ci-cp').addEventListener('input', () => {
+    const cp = $('ci-cp').value.trim();
+    const n = Number(cp.slice(0, 2));
+    if (/^\d{5}$/.test(cp) && n >= 1 && n <= 52) $('ci-prov').value = PROVINCIAS[n - 1];
+  });
+  $('ci-doc-tipo').addEventListener('change', () => {
+    $('ci-doc-p').textContent = { DNI: 'Con la letra. Por ejemplo, 12345678Z.', NIE: 'Con las dos letras. Por ejemplo, X1234567L.',
+                                  Pasaporte: 'Solo si no tienes DNI ni NIE.' }[$('ci-doc-tipo').value];
+  });
+  ['ci-nombre', 'ci-apellidos'].forEach(id => $(id).addEventListener('input', () => {
+    if (!FIRMA || !FIRMA.consentimiento || FIRMA.nombreTocado) return;
+    $('s-nombre').value = ($('ci-nombre').value.trim() + ' ' + $('ci-apellidos').value.trim()).trim();
+  }));
+}
 $('s-nombre').addEventListener('input', () => { if (FIRMA) FIRMA.nombreTocado = true; });
 
 async function abrirFirma(id, titulo, refirma = false, frase = false) {
   const consentimiento = esConsentimiento(titulo);
-  FIRMA = { id, titulo, texto: null, consentimiento, refirma, nombreTocado: false };
+  const esta = FIRMA = { id, titulo, texto: null, consentimiento, refirma, nombreTocado: false };
   $('s-firmar').disabled = true;
   $('s-titulo').textContent = titulo || 'Documento';
   $('s-cuerpo').textContent = 'Abriendo…';
@@ -2784,18 +2727,24 @@ async function abrirFirma(id, titulo, refirma = false, frase = false) {
   $('s-refirma-t').textContent = frase
     ? 'Ya lo firmaste con tus datos, pero una frase del formulario estaba mal: la de la videollamada decía que las sesiones no se graban, y el documento explica en qué condiciones se registra el audio. Ya está corregida. Revisa el texto y las casillas y vuelve a firmar: tus datos ya están puestos. Tu firma anterior se conserva.'
     : 'Ya lo firmaste, pero faltaban tus datos de identificación. Revisa el texto, completa el formulario y vuelve a firmarlo. Tu firma anterior se conserva.';
-  $('s-datos').hidden = !consentimiento;
+  $('s-datos').hidden = true;   // se enseña cuando ha llegado (traeCI)
   $('s-clave-c').hidden = !consentimiento;
   $('s-firma-a').textContent = consentimiento
     ? 'Al firmar haces las declaraciones de arriba. Escribe tu nombre y apellidos como en tu documento de identidad y tu contraseña. Queda registrada la fecha y la hora, y te llega un correo de confirmación.'
     : 'Para firmarlo, escribe tu nombre y apellidos tal como aparecen en tu DNI. Queda registrada la fecha y la hora.';
   if (consentimiento) {
-    $('s-datos').reset(); limpiaMal(); datosAbiertos(true);
     $('s-firmar').textContent = refirma ? 'Firmar otra vez con mis datos' : 'Firmar el consentimiento';
   } else {
     $('s-firmar').textContent = 'Firmar';
   }
   ver('v-firmar');
+  if (consentimiento) {
+    const ci = await traeCI();
+    if (FIRMA !== esta) return;   // mientras llegaba, abrió otro
+    if (!ci) { $('s-cuerpo').textContent = 'No se ha podido cargar el formulario y no se ha firmado nada. Vuelve atrás e inténtalo otra vez. Si sigue igual, escríbeme a hola@adricamente.com.'; return; }
+    $('s-datos').reset(); limpiaMal(); datosAbiertos(true);
+    $('s-datos').hidden = false;
+  }
   const r = await api('abrir&id=' + encodeURIComponent(id));
   if (!r.ok || !r.j.cifrado) { $('s-cuerpo').textContent = 'No se ha podido traer.'; return; }
   try {
@@ -2866,7 +2815,7 @@ $('s-firmar').addEventListener('click', async () => {
        firmó, la hora y la huella, que es lo que puede saber sin leer nada. */
     /* Lo que decía cada casilla, tal cual: la prueba es lo que leyó, no
        lo que pone hoy en el código. */
-    const casillas_texto = extra ? Object.assign({}, DECLARA_1P) : {};
+    const casillas_texto = extra ? Object.assign({}, CIF.declara) : {};
     if (extra) { firma.casillas_texto = casillas_texto; firma.casillas_modo = 'declaracion_firmada'; }
     const cifrado = sellarHaciaElMac(Object.assign({ v: extra ? FIRMA_V : 1, tipo: 'firma', documento: FIRMA.id,
                                        titulo: FIRMA.titulo, documento_sha256: h, nombre,
@@ -3294,7 +3243,9 @@ async function abrir(id, titulo, clase, doc) {
   /* Un documento firmado se abre por su copia firmada, si la hay: el
      mismo texto, y debajo quién firmó, cuándo y la huella. */
   const usaCopia = doc && doc.copia_id && Number(doc.copia_v) === Number(miV);
-  const r = await api('abrir&id=' + encodeURIComponent(usaCopia ? doc.copia_id : id));
+  const [r, ci] = await Promise.all([
+    api('abrir&id=' + encodeURIComponent(usaCopia ? doc.copia_id : id)),
+    usaCopia && esConsentimiento(titulo) ? traeCI() : null]);
   if (!r.ok || !r.j.cifrado) { $('doc-cuerpo').textContent = 'No se ha podido traer.'; return; }
   try {
     const d = abrirDelMac(r.j.cifrado, miPublica, privada);
@@ -3327,15 +3278,14 @@ async function abrir(id, titulo, clase, doc) {
          ['Contacto en una emergencia', em ? em.nombre + (em.relacion ? ' (' + em.relacion + ')' : '') + ' · ' + em.telefono : 'No indicado']
         ].forEach(([k, v]) => { const tr = nuevo('tr'); tr.append(nuevo('th', k), nuevo('td', v || '—')); t.appendChild(tr); });
         caja.appendChild(t);
-        const ETQ = { atencion: 'Consiento la atención psicológica.', online: 'Sesiones por videollamada; no puedo grabarlas por mi cuenta.',
-          practicas: 'Me atiende un psicólogo en prácticas supervisadas en Neurococos.', mayor_y_residente: 'Soy mayor de 18 años y resido en España.',
-          resultados_anonimos: 'Uso anónimo de mis puntuaciones', memoria_practicas: 'Mi caso, anonimizado, en la memoria de prácticas' };
+        const ETQ = (ci && ci.etiquetas) || {};
+        const sinEtq = 'No se ha podido mostrar esta línea. Tu firma sigue guardada. Vuelve a abrir el documento.';
         const decl = f.casillas_modo === 'declaracion_firmada';
         if (decl) caja.appendChild(nuevo('p', 'Al firmar declaró que:', 'firma-et'));
         const ul = nuevo('ul', null, 'firma-casillas');
-        Object.entries(f.casillas || {}).forEach(([k, v]) => ul.appendChild(nuevo('li', decl ? '• ' + ((f.casillas_texto || {})[k] || ETQ[k] || k)
-                                                                                             : (v ? '☑ ' : '☐ ') + (ETQ[k] || k))));
-        Object.entries(f.opcionales || {}).forEach(([k, v]) => ul.appendChild(nuevo('li', (v ? '☑ ' : '☐ ') + (ETQ[k] || k) + (v ? ': sí' : ': no'))));
+        Object.entries(f.casillas || {}).forEach(([k, v]) => ul.appendChild(nuevo('li', decl ? '• ' + ((f.casillas_texto || {})[k] || ETQ[k] || (ci ? k : sinEtq))
+                                                                                             : (v ? '☑ ' : '☐ ') + (ETQ[k] || (ci ? k : sinEtq)))));
+        Object.entries(f.opcionales || {}).forEach(([k, v]) => ul.appendChild(nuevo('li', (v ? '☑ ' : '☐ ') + (ETQ[k] || (ci ? k : sinEtq)) + (v ? ': sí' : ': no'))));
         caja.appendChild(ul);
       }
       const recuadro = nuevo('div', null, 'firma-recuadro');
