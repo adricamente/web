@@ -402,8 +402,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-29a';
-const ADR_ACCIONES_NUEVAS = ['firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-29c';
+const ADR_ACCIONES_NUEVAS = ['invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -954,6 +954,11 @@ case 'mios': {
                   return (object)$out;
               })(),
               'justificantes' => $ju->fetchAll(),
+              'invitar_pareja' => (function () use ($db, $cod) {
+                  require_once __DIR__ . '/lib/pagos.php';
+                  adr_pagos_tabla($db);
+                  return adr_pareja_invita($db, $cod);
+              })(),
               'pagos' => (function () use ($db, $ADR, $cod) {
                   /* Sus citas de pago (de los últimos 90 días y los próximos 60),
                      con el enlace para pagarlas. Sin datos clínicos: fecha,
@@ -1314,6 +1319,33 @@ case 'interes': {
     $db->prepare("INSERT INTO sobres (cod, direccion, titulo, cifrado, creado, clase) VALUES (?,1,'Me interesaría trabajar',?,?,'interes')")
        ->execute([$cod, $cif, adr_ahora()]);
     adr_json(['ok' => true]);
+}
+
+/* «Invitar a mi pareja» (28-12, nota de Offline): los datos de la otra
+   persona, sellados al Mac. Aquí no se ve de quién son ni se dice nunca si
+   ese correo ya tiene cuenta: eso lo mira el Mac, que avisa a Adrián, y sin
+   su clic no se crea nada ni se escribe a nadie. Funciona sin consentimiento
+   firmado. Una sola: el día y el sobre van juntos o nada. */
+case 'invitar_pareja': {
+    $cod = adr_sesion($ADR['secreto']);
+    if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    $cif = adr_deb64($in['cifrado'] ?? null);
+    if (!$cif || strlen($cif) > 8192) adr_json(['error' => 'no válido'], 400);
+    require_once __DIR__ . '/lib/pagos.php';
+    adr_pagos_tabla($db);
+    $puede = adr_pareja_invita($db, $cod);
+    if (!$puede) adr_json(['error' => 'no disponible'], 403);
+    $db->beginTransaction();
+    try {
+        $q = $db->prepare('UPDATE pacientes SET pareja_invitada = ? WHERE cod = ? AND pareja_invitada IS NULL');
+        $q->execute([adr_hoy(), $cod]);
+        $toca = $q->rowCount() === 1;
+        if ($toca) $db->prepare("INSERT INTO sobres (cod, direccion, cifrado, creado, clase) VALUES (?,1,?,?,'invitacion')")
+                      ->execute([$cod, $cif, adr_ahora()]);
+        $db->commit();
+    } catch (Throwable $e) { $db->rollBack(); throw $e; }
+    if (!$toca) adr_json(['error' => 'ya_enviada'], 409);
+    adr_json(['ok' => true, 'dia' => adr_hoy()]);
 }
 
 /* Marcar un deber como hecho. Sin nota: la nota, si la hay, se manda

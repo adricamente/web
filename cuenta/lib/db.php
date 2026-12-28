@@ -270,6 +270,10 @@ function adr_db(array $ADR): PDO {
                                 lo lee en `claves` y no publica el suyo. */
             'ci_exigido'    => 'INTEGER',
             'ci_al_activar' => 'TEXT',
+            /* 28-12: «Invitar a mi pareja». Solo el DÍA en que lo mandó,
+               para que haya una petición y no dos. A quién invitó va
+               sellado al Mac: aquí no se sabe. */
+            'pareja_invitada' => 'TEXT',
         ],
     ];
     foreach ($columnas as $tabla => $cols) {

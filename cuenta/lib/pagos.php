@@ -109,6 +109,24 @@ const ADR_SESION_PAREJA_MIN = 60;
 const ADR_EVENTOS_DEFECTO = ['sesion-pacientes' => ADR_IMPORTE_PACIENTE, 'sesion-individual-50' => ADR_IMPORTE_NUEVO,
                              ADR_EVENTO_PAREJA => ADR_IMPORTE_PAREJA];
 
+/** «Invitar a mi pareja» (28-12, nota de Offline): null = no se enseña;
+ *  ['dia' => null] = puede invitar; ['dia' => 'AAAA-MM-DD'] = ya lo mandó.
+ *  Solo en la cuenta de quien tiene por delante una sesión de pareja en pie:
+ *  es un dato que el cobro ya tenía, no se guarda ninguno nuevo. Lo mandado
+ *  se enseña 30 días y luego la tarjeta desaparece. */
+function adr_pareja_invita(PDO $db, string $cod): ?array {
+    $q = $db->prepare("SELECT 1 FROM citas WHERE cod = ? AND servicio = 'pareja' AND estado = 'activa'
+                       AND substr(inicio, 1, 10) >= ? LIMIT 1");
+    $q->execute([$cod, adr_hoy()]);
+    if (!$q->fetch()) return null;
+    $q = $db->prepare('SELECT pareja_invitada d FROM pacientes WHERE cod = ?');
+    $q->execute([$cod]);
+    $d = $q->fetch()['d'] ?? null;
+    if ($d === null) return ['dia' => null];
+    $limite = (new DateTimeImmutable(adr_hoy(), new DateTimeZone('Europe/Madrid')))->modify('-30 days')->format('Y-m-d');
+    return $d >= $limite ? ['dia' => $d] : null;
+}
+
 /** Los slugs de pareja: el de por defecto y los que diga la consola. */
 function adr_eventos_pareja(array $cfg): array {
     $p = is_array($cfg['pareja'] ?? null) ? array_values(array_filter($cfg['pareja'], 'is_string')) : [];

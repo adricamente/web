@@ -315,6 +315,34 @@ $cuerpo .= <<<'HTML'
     </div>
 
 
+    <!-- «Invitar a mi pareja» (28-12). Solo si reservó una sesión de pareja
+         (lo dice el servidor por el cobro) y sin esperar al consentimiento.
+         Los datos van sellados al Mac; sin el visto bueno de Adrián no se
+         escribe a nadie. -->
+    <section class="caja" id="c-pareja" aria-labelledby="t-pareja" hidden>
+      <h2 id="t-pareja">Invitar a mi pareja</h2>
+      <div id="pa-antes">
+        <p>Cada persona tiene su propia cuenta y solo entra en la suya. Dame los datos de tu pareja y los
+        reviso. Si todo está bien, le llegará un correo con su enlace para crearla. Si lo prefiere, puede
+        escribirme directamente a hola@adricamente.com.</p>
+        <p><button class="boton" type="button" id="pa-abrir" aria-expanded="false" aria-controls="f-pareja">Invitar a mi pareja</button></p>
+        <form id="f-pareja" hidden novalidate>
+          <p class="apunte">Van cifrados hasta mi ordenador. Solo los uso para preparar su cuenta y mandarle el
+          enlace. Le diré que me los ha dado quien le avisó.</p>
+          <div class="campo"><label for="pa-nombre">Su nombre y apellidos</label>
+            <input type="text" id="pa-nombre" maxlength="140" autocomplete="off" required></div>
+          <div class="campo"><label for="pa-correo">Su correo</label>
+            <input type="email" id="pa-correo" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="pa-correo-p">
+            <p class="pista" id="pa-correo-p">Uno que solo lea tu pareja: con él entrará en su cuenta.</p></div>
+          <div class="campo"><label class="opcion"><input type="checkbox" id="pa-sabe" required> Se lo he dicho y le parece bien que te dé sus datos</label></div>
+          <p><button class="boton" type="submit" id="pa-enviar">Enviar</button>
+          <button class="enlace-boton" type="button" id="pa-no">Ahora no</button></p>
+        </form>
+      </div>
+      <p class="apunte" id="pa-estado" role="status"></p>
+      <div class="nota bien" id="pa-hecho" tabindex="-1" hidden><p id="pa-hecho-t"></p></div>
+    </section>
+
     <button class="tarjeta-ir aviso-pago" type="button" id="ir-pago" hidden>
       <span class="t">Sesión sin pagar</span>
       <span class="resumen" id="ir-pago-txt"></span>
@@ -1035,6 +1063,7 @@ async function panel() {
   pintaCI();
   pintaAgenda(r.j.agenda, r.j.v);
   pintaPagos(r.j.pagos || []);
+  pintaPareja(r.j.invitar_pareja);
   pintaProgreso(r.j.progreso, r.j.v);
   pintaPermisos(r.j.documentos || [], r.j.permisos || null);
   /* Primero el consentimiento, luego «¿Cómo me conociste?», luego el
@@ -2243,6 +2272,62 @@ $('cp-enviar').addEventListener('click', async () => {
     c.appendChild(el('p', 'nota bien', 'Gracias. No lo leo en el momento: lo vemos en la próxima sesión. Si ahora mismo estás en peligro, llama al 024 o al 112 (fuera de España, al 112).'));
     $('cp-enviar').hidden = true; $('cp-enunciado').textContent = '';
   } finally { $('cp-enviar').disabled = false; }
+});
+
+/* --- «Invitar a mi pareja» (28-12) -------------------------------------
+   `d`: null = no se enseña; {dia: null} = puede; {dia} = ya lo mandó. Lo
+   que se está escribiendo no se toca al actualizar. */
+function pintaPareja(d) {
+  $('c-pareja').hidden = !d;
+  if (!d) return;
+  $('pa-antes').hidden = !!d.dia;
+  $('pa-hecho').hidden = !d.dia;
+  if (d.dia) $('pa-hecho-t').textContent = 'Ya tengo los datos de tu pareja (' + fecha(d.dia) + '). Los reviso y, si todo '
+    + 'está bien, le llegará un correo con su enlace. Si hay que corregir algo, escríbeme en Mensajes.';
+}
+function abrePareja(si) {
+  $('f-pareja').hidden = !si;
+  $('pa-abrir').parentElement.hidden = si;
+  $('pa-abrir').setAttribute('aria-expanded', String(si));
+  (si ? $('pa-nombre') : $('pa-abrir')).focus();
+}
+function limpiaPareja() {
+  document.querySelectorAll('#f-pareja [aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
+  document.querySelectorAll('#f-pareja .ci-mal').forEach(e => e.remove());
+  $('pa-estado').textContent = '';
+}
+$('pa-abrir').addEventListener('click', () => abrePareja(true));
+$('pa-no').addEventListener('click', () => { $('f-pareja').reset(); limpiaPareja(); abrePareja(false); });
+$('f-pareja').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  limpiaPareja();
+  const nombre = $('pa-nombre').value.trim().replace(/\s+/g, ' ');
+  const correo = $('pa-correo').value.trim().toLowerCase();
+  const malos = [];
+  if (nombre.length < 5 || !nombre.includes(' ')) malos.push(marcaMal('pa-nombre', 'Escribe su nombre y sus apellidos.'));
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) malos.push(marcaMal('pa-correo', 'Revisa su correo.'));
+  else if (correo === String(miCorreo || '').toLowerCase()) malos.push(marcaMal('pa-correo', 'Ese es tu correo. Hace falta el suyo.'));
+  if (!$('pa-sabe').checked) {
+    malos.push(marcaMal('pa-sabe', 'Háblalo antes con tu pareja y marca la casilla.'));
+    const o = $('pa-sabe').parentElement;
+    o.after(o.querySelector('.ci-mal'));   // debajo, no al lado
+  }
+  if (malos.length) { $('pa-estado').textContent = 'Revisa lo que está marcado en rojo.'; $(malos[0]).focus(); return; }
+  $('pa-enviar').disabled = true;
+  try {
+    /* Sin móvil (revisión clínico-legal del 28-12): se lo da ella en su cuenta. */
+    const cifrado = sellarHaciaElMac({ v: 1, tipo: 'invitacion_pareja', nombre, correo, telefono: '',
+                                       escrito_en: ahoraLocal(), origen: 'cuenta' }, macPublica);
+    const r = await api('invitar_pareja', { cifrado });
+    if (!r.ok && r.j.error !== 'ya_enviada') { $('pa-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez.'; return; }
+    $('f-pareja').reset();
+    if (!r.ok) { await panel(); return; }
+    pintaPareja({ dia: r.j.dia });
+    $('pa-hecho-t').textContent = 'Hecho. Lo reviso y, si todo está bien, le llegará un correo con su enlace.';
+    $('pa-hecho').focus();
+  } catch (_) {
+    $('pa-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez.';
+  } finally { $('pa-enviar').disabled = false; }
 });
 
 /* --- Pagos ------------------------------------------------------------
