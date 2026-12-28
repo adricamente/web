@@ -18,6 +18,15 @@ require __DIR__ . '/lib/arranque.php';
 require __DIR__ . '/lib/sesion.php';
 require __DIR__ . '/lib/pagina.php';
 
+/* 28-12: qué pasa después, según esté o no en pausa el consentimiento (ver
+   adr_ci_pausa en lib/db.php). Si no se puede preguntar, el de la pausa:
+   no promete nada que luego no salga. */
+$ci_pausa = true;
+try { $ci_pausa = adr_ci_pausa(adr_db($ADR))['activa']; } catch (Throwable $e) {}
+$despues = $ci_pausa
+    ? 'El documento de consentimiento informado está pendiente de aprobación por el centro Neurococos. Te avisaré cuando puedas leerlo y firmarlo. Mientras tanto, puedes rellenar los cuestionarios que te dejo.'
+    : 'Después, al entrar, lo primero será leer y firmar el consentimiento informado de la atención. Hasta entonces no tendrás que rellenar nada.';
+
 $cuerpo = <<<HTML
 <div class="centrado">
   <!-- 04-11: «Crea tu cuenta», no «Tu cuenta»: una persona invitada leyó
@@ -92,13 +101,9 @@ $cuerpo = <<<HTML
       <label class="acepto"><input type="checkbox" id="aviso" required>
       He leído esta información sobre mis datos en el portal.</label>
     </div>
-    <!-- 04-11: el orden, dicho antes. Al entrar sale el consentimiento
-         informado (lo deja el portal al activar, o el Mac en unos
-         minutos si aún no ha subido el texto vigente) y, hasta firmarlo,
-         no se abre nada que se rellene. -->
-    <p class="apunte" id="despues">Después, al entrar, lo primero será leer y
-    firmar el consentimiento informado de la atención. Hasta entonces no
-    tendrás que rellenar nada.</p>
+    <!-- 04-11: el orden, dicho antes (con la pausa del 28-12, otro texto:
+         ver \$despues arriba). -->
+    <p class="apunte" id="despues">{$despues}</p>
     <p><button class="boton ancho" id="b" type="submit">Crear mi cuenta</button></p>
     <p class="apunte" id="estado" role="status"></p>
   </form>

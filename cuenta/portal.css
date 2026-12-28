@@ -565,7 +565,6 @@ h3{font-weight:700}
 .g-leyenda{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--muted);margin:6px 0 4px;max-width:none}
 .g-leyenda i{display:inline-block;width:18px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
 .g-leyenda i.ruido{background:rgba(247,223,114,.6)}
-.g-leyenda i.corte{height:0;border-top:2px dashed #7B4D13;border-radius:0;vertical-align:3px}
 
 /* ---- Mensajes: notas --------------------------------------------- */
 .burbuja{background:#fff;border:1px solid var(--line)}

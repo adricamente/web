@@ -421,6 +421,19 @@ $pdo->exec('
     return $pdo;
 }
 
+/** La pausa del consentimiento (28-12, decisión de Adrián): nadie recibe ni
+ *  firma ninguno hasta que el centro apruebe el v3. Es un interruptor en
+ *  `ajustes`, que mueve el Mac (api.php: consentimiento_pausa). Sin nada
+ *  guardado, está PUESTA: así vale desde que se publica, sin esperar a nadie.
+ *  `herramientas`: true = con la pausa se abren también las herramientas
+ *  para rellenar y la valoración de objetivos, no solo los cuestionarios. */
+function adr_ci_pausa(PDO $db): array {
+    $f = $db->query("SELECT valor FROM ajustes WHERE clave = 'consentimiento_pausa'")->fetch();
+    $x = $f ? json_decode((string)$f['valor'], true) : null;
+    return ['activa' => is_array($x) ? !empty($x['activa']) : true,
+            'herramientas' => is_array($x) && !empty($x['herramientas'])];
+}
+
 function adr_hoy(): string {
     return (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y-m-d');
 }

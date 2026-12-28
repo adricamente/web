@@ -67,7 +67,7 @@ if ($t_acceso !== '' && preg_match('/^[A-Za-z0-9_-]{30,64}$/', $t_acceso)) {
     } catch (Throwable $e) {}
     $aviso_acceso = ($ea && $ea['usado'] === null && strtotime((string)$ea['caduca']) > time())
         ? '<div class="nota info"><p><strong>Entra con tu correo y tu contraseña.</strong> '
-          . ($ea['ir'] === 'consentimiento' ? 'Después se abre tu consentimiento informado. Léelo con calma; si algo no está claro, lo hablamos antes de que firmes.' : 'Después se abre tu cuenta.') . '</p></div>'
+          . ($ea['ir'] === 'consentimiento' && !adr_ci_pausa(adr_db($ADR))['activa'] ? 'Después se abre tu consentimiento informado. Léelo con calma; si algo no está claro, lo hablamos antes de que firmes.' : 'Después se abre tu cuenta.') . '</p></div>'
         : '<div class="nota info"><p>Este enlace ya se usó o ha caducado. Puedes entrar igual con tu correo y tu contraseña.</p></div>';
 }
 $aviso_sigue = $sigue ? '
@@ -891,7 +891,12 @@ let PLAN_TAREA = null;    // su plan de seguridad vivo, si lo tiene
 /* 04-11: el consentimiento pendiente, {falta, id, titulo} (CI, sin P,
    es la lista de casillas del formulario). Con falta, lo que se rellena espera al
    consentimiento (el servidor lo corta igual: adr_ci_corta). */
-let CIP = { falta: false, id: null, titulo: null };
+let CIP = { falta: false, id: null, titulo: null, pausa: false, cierra: false };
+/* 28-12: lo que espera. Sin firma, todo lo que se rellena; con el
+   consentimiento en pausa, todo menos los cuestionarios. El servidor lo
+   corta igual (adr_ci_cierra). */
+const cerradaCI = (t) => !!t.rellenable && (CIP.falta
+  || (!!CIP.cierra && !['cuestionario', 'cuestionario_personal'].includes(t.tipo)));
 function ver(cual) {
   VISTAS.forEach(v => { $(v).hidden = (v !== cual); });
   /* La ayuda urgente está en todas las pantallas de la cuenta; el
@@ -1075,7 +1080,7 @@ async function panel() {
   macPublica = r.j.mac_publica || null;
   miCod = r.j.cod || null;
   miV = r.j.v;
-  CIP = r.j.consentimiento || { falta: false, id: null, titulo: null };
+  CIP = r.j.consentimiento || { falta: false, id: null, titulo: null, pausa: false, cierra: false };
   TITULOS = r.j.titulos_paciente || {};
   pintaCI();
   pintaAgenda(r.j.agenda, r.j.v);
@@ -1141,8 +1146,11 @@ async function panel() {
      que completar. */
   /* 11-11, noche: una diaria que lleva más de 8 semanas sin usarse
      (inactiva) ya no cuenta para hoy. */
-  const n = porFirmar.length + otras.length
-    + deTareas.concat(deSemana).filter(g => g.fr === 'una_vez' || (g.fr === 'diaria' && !g.hoy && !g.inactiva)).length
+  /* 28-12: con el consentimiento en pausa, lo que aún no se puede abrir no
+     cuenta: sería pedirle algo que no puede hacer. */
+  const espera = (t) => !!CIP.pausa && cerradaCI(t);
+  const n = porFirmar.length + otras.filter(t => !espera(t)).length
+    + deTareas.concat(deSemana).filter(g => !espera(g.t)).filter(g => g.fr === 'una_vez' || (g.fr === 'diaria' && !g.hoy && !g.inactiva)).length
     + (CIP.falta && !CIP.id ? 1 : 0);
   $('globo-tareas').hidden = !n;
   $('globo-tareas').textContent = n ? String(n) : '';
@@ -1190,7 +1198,7 @@ async function panel() {
                  t.caduca ? 'antes del ' + fecha(t.caduca) : null].filter(Boolean).join(' · ');
     const f = fila(t.titulo_paciente || t.titulo, pie || null);
     f.dataset.buscar = t.titulo_paciente || t.titulo;
-    if (CIP.falta && t.rellenable) { f.appendChild(esperaCI()); ct.appendChild(f); return; }
+    if (cerradaCI(t)) { f.appendChild(esperaCI()); ct.appendChild(f); return; }
     const b = document.createElement('button');
     b.className = 'boton'; b.type = 'button';
     b.textContent = esDeber ? 'Ver' : esValorar ? 'Valorar' : 'Rellenar';
@@ -1357,7 +1365,7 @@ function filaTarea(g) {
     f.classList.add('fr-cada-vez-que-ocurra');
     f.dataset.buscar = [g.titulo, g.para_que].filter(Boolean).join(' ');
     f.dataset.grupo = g.ids.join(',');
-    if (CIP.falta && t.rellenable) { f.appendChild(esperaCI()); return f; }
+    if (cerradaCI(t)) { f.appendChild(esperaCI()); return f; }
     f.appendChild(boton(g.fr === 'diaria' ? 'Apuntar' : 'Añadir apunte', '', () => abrirHerramienta(t.id, g.otras)));
     return f;
   }
@@ -1373,7 +1381,7 @@ function filaTarea(g) {
   f.dataset.buscar = [g.titulo, g.para_que].filter(Boolean).join(' ');
   f.dataset.grupo = g.ids.join(',');
   if (g.fr === 'diaria') f.querySelector('.texto').appendChild(puntosSemana(g.semana));
-  if (CIP.falta && t.rellenable) { f.appendChild(esperaCI()); return f; }
+  if (cerradaCI(t)) { f.appendChild(esperaCI()); return f; }
   const b = document.createElement('button');
   b.className = 'boton'; b.type = 'button'; b.textContent = txt;
   b.addEventListener('click', () => abrirHerramienta(t.id, g.otras));
@@ -1478,10 +1486,10 @@ function pintaHoy(otras, deTareas) {
     const b = boton(rotulo, 'suave', accion);
     x.appendChild(b); ul.appendChild(x);
   };
-  const q = otras.find(t => t.tipo === 'cuestionario' && !(CIP.falta && t.rellenable));
+  const q = otras.find(t => t.tipo === 'cuestionario' && !cerradaCI(t));
   if (q) li('Antes de tu sesión: ' + (q.titulo_paciente || q.titulo) + (q.preguntas ? ' (' + minutos(q.preguntas) + ')' : ''),
             () => abrirTarea(q.id), 'Rellenar');
-  const d = deTareas.find(g => g.fr === 'diaria' && !g.hoy && !g.inactiva && !(CIP.falta && g.t.rellenable));
+  const d = deTareas.find(g => g.fr === 'diaria' && !g.hoy && !g.inactiva && !cerradaCI(g.t));
   if (d) li('Tu apunte de hoy: ' + d.titulo, () => abrirHerramienta(d.t.id, d.otras), 'Apuntar');
   /* 12-11: el plan de seguridad es una herramienta, no algo que «toca hoy»:
      sale debajo de la lista, aparte, siempre a un toque. */
@@ -1544,7 +1552,7 @@ function pintaPasadas(gs) {
     f.classList.add('anterior');
     const p = lineaObjetivo(t, true);
     if (p) f.querySelector('.texto').appendChild(p);
-    if (CIP.falta && t.rellenable) { f.appendChild(esperaCI()); c.appendChild(f); return; }
+    if (cerradaCI(t)) { f.appendChild(esperaCI()); c.appendChild(f); return; }
     const b = boton('Abrir', 'suave', () => abrirHerramienta(t.id, []));
     b.setAttribute('aria-label', 'Abrir ' + g.titulo);
     f.appendChild(b);
@@ -1580,7 +1588,7 @@ function pintaHerramientas(grupos, copias, v) {
     }
     const it = { f, tipo: t.herr_id === 'plan-seguridad' ? null : grupoDe(t), rec: recienteDe(g.ts), cuenta: false, obj: g.objetivo };
     items.push(it);
-    if (CIP.falta && t.rellenable) { f.appendChild(esperaCI()); return; }
+    if (cerradaCI(t)) { f.appendChild(esperaCI()); return; }
     const b = document.createElement('button');
     b.className = 'boton'; b.type = 'button'; b.textContent = 'Abrir';
     b.addEventListener('click', () => abrirHerramienta(t.id, g.otras));
@@ -2607,7 +2615,7 @@ const esConsentimiento = (titulo) => /consentimiento/i.test(String(titulo || '')
 const FIRMA_V = 3;
 /* Volver a firmar solo si faltan los datos (v1). Las v2 valen: Adrián no
    quiere molestar a nadie por la frase corregida (14-10). */
-const faltanDatos = (d) => !!d.firmado && esConsentimiento(d.titulo) && Number(d.firma_v || 1) < 2;
+const faltanDatos = (d) => !CIP.pausa && !!d.firmado && esConsentimiento(d.titulo) && Number(d.firma_v || 1) < 2;
 const soloFrase = (d) => false;
 
 /* Las dos primeras cifras del código postal → provincia. */
@@ -3105,7 +3113,7 @@ $('ci-abrir').addEventListener('click', () => { if (CIP.id) abrirFirma(CIP.id, C
    apagado no explica nada y el lector de pantalla lo salta. */
 function esperaCI() {
   const e = document.createElement('span');
-  e.className = 'sello espera'; e.textContent = 'Primero, el consentimiento';
+  e.className = 'sello espera'; e.textContent = CIP.pausa ? 'Todavía no disponible' : 'Primero, el consentimiento';
   return e;
 }
 
@@ -3531,7 +3539,7 @@ $('doc-volver').addEventListener('click', () => {
 
 const MESES = ['', 'ene', 'feb', 'mar', 'abr', 'may', 'jun',
                'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-/* Las cifras en castellano: 48 y no 48.0; 2,3 y no 2.3. El corte del
+/* Las cifras en castellano: 48 y no 48.0; 2,3 y no 2.3. El
    WHO-5 llega reescalado (48.0) y la media del DES-II con decimales. */
 function cifra(v) {
   const n = Number(v);
@@ -3604,13 +3612,9 @@ function svgSerie(m, ancho) {
   svg.appendChild(texto(izq - 8, y(minv) + 4, cifra(minv), 12, '#6C6963', 'end'));
   svg.appendChild(texto(izq - 8, y(maxv) + 4, cifra(maxv), 12, '#6C6963', 'end'));
 
-  if (m.corte != null) {
-    const yc = y(m.corte);
-    svg.appendChild(linea(izq, yc, izq + w, yc, '#7B4D13', 1.5, '5 4'));
-    /* A 14 px del final y no a 6: el último punto (radio 6,5 con su
-       anillo) cae justo ahí y se comía la «c» de «corte». */
-    svg.appendChild(texto(izq + w + 14, yc + 4, 'corte ' + cifra(m.corte), 12, '#7B4D13'));
-  }
+  /* 28-12: el corte no se dibuja ni se nombra (clínico-legal, 18-11): una
+     raya que separa «por encima» y «por debajo» se lee como un diagnóstico.
+     El Mac puede seguir mandando `corte`: aquí no se usa. */
 
   const d = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.valor).toFixed(1)).join(' ');
   const path = document.createElementNS(NS, 'path');
@@ -3624,8 +3628,7 @@ function svgSerie(m, ancho) {
     const c = document.createElementNS(NS, 'circle');
     c.setAttribute('cx', x(i).toFixed(1)); c.setAttribute('cy', y(p.valor).toFixed(1));
     c.setAttribute('r', '4.5'); c.setAttribute('fill', '#1F5474');
-    /* Anillo blanco para que el punto no se pegue a la línea de corte
-       cuando la cruza. */
+    /* Anillo blanco para que el punto no se pegue a la línea. */
     c.setAttribute('stroke', '#FFFFFF'); c.setAttribute('stroke-width', '2');
     svg.appendChild(c);
     /* Con muchas medidas, la fecha solo en la primera y la última: en
@@ -3770,7 +3773,7 @@ window.addEventListener('resize', () => {
 /* 11-11, noche: «Tu evolución», ordenada para quien lleva dos años y tiene
    decenas de medidas. Se le enseña lo mismo que antes —nombre, qué mide,
    hacia dónde es mejor, la última cifra con su escala y su fecha, la línea,
-   el corte orientativo, la zona de ruido, todas sus medidas y la lectura—,
+   la zona de ruido, todas sus medidas y la lectura—,
    solo que en otro orden:
      arriba, una tarjeta por cuestionario: la última cifra, su fecha, cuánto
        ha cambiado respecto a la anterior (dicho como hecho, sin juzgar: si
@@ -3936,7 +3939,6 @@ function pintaGrafica(caja, m) {
   const ley = [];
   if (pts.length > 1 && m.cambio_fiable != null && Number(m.cambio_fiable) > 0)
     ley.push(['ruido', 'Zona en la que un cambio aún puede ser ruido del cuestionario']);
-  if (m.corte != null) ley.push(['corte', 'Corte orientativo']);
   if (g && ley.length) {
     const le = document.createElement('p'); le.className = 'g-leyenda';
     ley.forEach(([c, t]) => { const sp = document.createElement('span'); const i = document.createElement('i');
@@ -3954,7 +3956,7 @@ function pintaGrafica(caja, m) {
   pts.slice().reverse().forEach(p => { const tr = el('tr'); tr.append(el('td', null, dia(p.fecha) + ' ' + String(p.fecha).slice(0, 4)), el('td', null, cifra(p.valor))); bo.appendChild(tr); });
   tb.append(th, bo); v.appendChild(tb); caja.appendChild(v);
   caja.appendChild(el('p', 'apunte g-cifras', 'Escala de ' + cifra(m.minimo || 0) + ' a ' + cifra(m.maximo || 27)
-    + (m.corte != null ? ' · corte en ' + cifra(m.corte) : '') + ' · ' + pts.length + (pts.length === 1 ? ' medida' : ' medidas')
+    + ' · ' + pts.length + (pts.length === 1 ? ' medida' : ' medidas')
     + (pts.length < m.puntos.length ? ' en este periodo, de ' + m.puntos.length : '') + '.'));
 }
 
@@ -4353,7 +4355,7 @@ function pintaBiblioteca(lista, vivas) {
     /* 11-11: sin «último apunte»: en «Mis herramientas» nada lleva estado. */
     const f = fila(b.titulo, b.para_que || null);
     f.dataset.buscar = [b.titulo, b.para_que].filter(Boolean).join(' ');
-    if (CIP.falta && !b.lectura) { f.appendChild(esperaCI()); c.appendChild(f); return; }
+    if ((CIP.falta || CIP.cierra) && !b.lectura) { f.appendChild(esperaCI()); c.appendChild(f); return; }
     const bt = document.createElement('button');
     bt.className = 'boton'; bt.type = 'button'; bt.textContent = 'Abrir';
     bt.addEventListener('click', async () => {
