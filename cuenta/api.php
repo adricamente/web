@@ -399,8 +399,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-28b';
-const ADR_ACCIONES_NUEVAS = ['ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-28c';
+const ADR_ACCIONES_NUEVAS = ['consentimiento_pausa:bloqueo_v2', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -2280,6 +2280,10 @@ case 'consentimiento_pausa': {
     $toca = array_intersect_key($in, ['activa' => 1, 'herramientas' => 1]);
     foreach ($toca as $k => $v) {
         if (!is_bool($v)) adr_json(['error' => $k . ': true o false'], 400);
+        /* Ver ADR_CI_FORMULARIO_V: hasta el v3, no se quita. */
+        if ($k === 'activa' && !$v && ADR_CI_FORMULARIO_V === 'v2')
+            adr_json(['error' => 'no se puede quitar la pausa: el formulario lleva todavía las declaraciones del v2',
+                      'pausa' => true, 'formulario' => ADR_CI_FORMULARIO_V], 409);
         $p[$k] = $v;
     }
     if ($toca) {
@@ -2293,7 +2297,7 @@ case 'consentimiento_pausa': {
         if (adr_ci_sin_firma($db, $r['cod'])) $sin++;
     $por = (int)$db->query("SELECT COUNT(*) n FROM sobres WHERE direccion = 2 AND requiere_firma = 1 AND firmado IS NULL
                             AND titulo LIKE '%onsentimiento%'")->fetch()['n'];
-    adr_json(['ok' => true] + $p + ['cuentas_sin_firma' => $sin, 'por_firmar_ocultos' => $p['activa'] ? $por : 0, 'por_firmar' => $por]);
+    adr_json(['ok' => true] + $p + ['formulario' => ADR_CI_FORMULARIO_V, 'cuentas_sin_firma' => $sin, 'por_firmar_ocultos' => $p['activa'] ? $por : 0, 'por_firmar' => $por]);
 }
 
 /* El texto vigente del consentimiento (04-11), para dejarlo al activar.

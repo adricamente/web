@@ -8,7 +8,9 @@
 
    OJO con `etiquetas`: es lo que se firmó en su día con el consentimiento
    de entonces. No se actualiza a la identificación de ahora: cambiaría lo
-   que dice una firma ya hecha. Lo del v3 va con claves nuevas. */
+   que dice una firma ya hecha. Lo del v3 va con claves nuevas,
+   y al ponerlo se cambia ADR_CI_FORMULARIO_V (lib/db.php), que hasta
+   entonces no deja quitar la pausa. */
 
 /* Este fichero es código, no una página: 404 si se pide por URL (ver
    lib/arranque.php). */
