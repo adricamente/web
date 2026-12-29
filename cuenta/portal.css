@@ -44,12 +44,12 @@ body{
   background:var(--bg);
   color:var(--ink);
   font-family:var(--texto);
-  font-size:17px; line-height:1.6;
+  font-size:1.0625rem; line-height:1.6;
 }
 h1,h2,h3{font-family:var(--titulo);letter-spacing:-.015em;line-height:1.15;margin:0 0 14px}
-h1{font-size:clamp(28px,5vw,38px);font-weight:800}
-h2{font-size:clamp(21px,3vw,25px);font-weight:700;margin-top:34px}
-h3{font-size:18px;font-weight:700;margin-bottom:8px}
+h1{font-size:clamp(1.75rem,5vw,2.375rem);font-weight:800}
+h2{font-size:clamp(1.3125rem,3vw,1.5625rem);font-weight:700;margin-top:34px}
+h3{font-size:1.125rem;font-weight:700;margin-bottom:8px}
 p{margin:0 0 15px;max-width:62ch}
 a{color:var(--accent);text-underline-offset:3px}
 
@@ -68,12 +68,12 @@ a{color:var(--accent);text-underline-offset:3px}
   display:flex; align-items:center; gap:14px;
 }
 .marca{
-  font-family:var(--titulo); font-weight:800; font-size:18px;
+  font-family:var(--titulo); font-weight:800; font-size:1.125rem;
   color:var(--accent); text-decoration:none; margin-right:auto;
 }
 .barra nav{display:flex;gap:4px;flex-wrap:wrap}
 .barra nav a{
-  color:var(--ink-2); text-decoration:none; font-size:15px; font-weight:600;
+  color:var(--ink-2); text-decoration:none; font-size:.9375rem; font-weight:600;
   padding:7px 11px; border-radius:var(--r-s);
 }
 .barra nav a:hover{background:var(--surface-2);color:var(--ink)}
@@ -88,16 +88,16 @@ main{max-width:var(--ancho);margin:0 auto;padding:30px 20px 70px}
   border-radius:var(--r-m); padding:20px 22px; margin-bottom:16px;
 }
 .caja.plana{background:var(--surface-2);border-color:transparent}
-.apunte{font-size:15px;color:var(--ink-2)}
+.apunte{font-size:.9375rem;color:var(--ink-2)}
 .etiqueta{
-  font-family:var(--texto);font-size:12.5px;font-weight:700;
+  font-family:var(--texto);font-size:.78125rem;font-weight:700;
   letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 7px;
 }
 
 .boton{
   display:inline-block; border:0; cursor:pointer;
   background:var(--accent); color:#fff;
-  font-family:var(--texto); font-weight:700; font-size:16.5px;
+  font-family:var(--texto); font-weight:700; font-size:1.03125rem;
   padding:13px 22px; border-radius:var(--r-s);
   text-decoration:none; text-align:center;
 }
@@ -107,11 +107,11 @@ main{max-width:var(--ancho);margin:0 auto;padding:30px 20px 70px}
 .boton.suave{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .boton.suave:hover{background:var(--accent-soft)}
 .enlace-boton{
-  background:none;border:0;padding:5px 2px;font:inherit;font-size:15px;
+  background:none;border:0;padding:5px 2px;font:inherit;font-size:.9375rem;
   color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;
 }
 
-label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+label{display:block;font-weight:600;font-size:.9375rem;margin-bottom:6px}
 input[type=text],input[type=email],input[type=password],input[type=number],input[type=tel],input[type=date],textarea,select{
   width:100%; padding:11px 13px; font:inherit;
   background:var(--surface); color:var(--ink);
@@ -122,10 +122,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
   outline:2.5px solid var(--accent); outline-offset:2px;
 }
 .campo{margin-bottom:17px}
-.pista{font-size:14px;color:var(--muted);margin:5px 0 0}
+.pista{font-size:.875rem;color:var(--muted);margin:5px 0 0}
 
 /* --- Avisos ------------------------------------------------------ */
-.nota{border-radius:var(--r-s);padding:13px 16px;margin:0 0 16px;font-size:15.5px}
+.nota{border-radius:var(--r-s);padding:13px 16px;margin:0 0 16px;font-size:.96875rem}
 .nota p{margin:0;max-width:none}
 .nota p + p{margin-top:8px}
 .nota.mal{background:var(--error-soft);color:#6E1E20;border:1px solid #E9B7B4}
@@ -133,7 +133,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 /* La información de protección de datos al activar: en una caja propia,
    con la casilla debajo, para que no se confunda con el aviso de la
    contraseña. */
-.nota.privacidad{background:var(--surface);border:1px solid var(--line);font-size:14.5px}
+.nota.privacidad{background:var(--surface);border:1px solid var(--line);font-size:.90625rem}
 .nota.privacidad ul{margin:8px 0 8px;padding-left:20px}
 .nota.privacidad li{margin:0 0 6px}
 .nota.privacidad .acepto{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-weight:600;cursor:pointer}
@@ -160,14 +160,14 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 .fila:last-child{border-bottom:0;padding-bottom:0}
 .fila:first-child{padding-top:0}
 .fila .texto{flex:1;min-width:190px}
-.fila .texto p{margin:2px 0 0;font-size:14.5px;color:var(--muted)}
-.fila strong{font-size:16.5px}
+.fila .texto p{margin:2px 0 0;font-size:.90625rem;color:var(--muted)}
+.fila strong{font-size:1.03125rem}
 
 .vacio{text-align:center;padding:26px 10px;color:var(--ink-2)}
 .vacio p{margin:0 auto;max-width:36ch}
 
 .sello{
-  display:inline-block;font-size:12.5px;font-weight:700;
+  display:inline-block;font-size:.78125rem;font-weight:700;
   padding:3px 9px;border-radius:99px;
   background:var(--accent-soft);color:var(--accent-3);
 }
@@ -177,11 +177,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 .item{border-bottom:1px solid var(--line);padding:18px 0}
 .item:first-of-type{padding-top:4px}
 .enunciado{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:var(--r-s);padding:14px 16px 15px;margin:8px 0 20px}
-.enunciado p{margin:0;font-size:17.5px;line-height:1.5;color:var(--ink);max-width:none}
+.enunciado p{margin:0;font-size:1.09375rem;line-height:1.5;color:var(--ink);max-width:none}
 .enunciado p + p{margin-top:8px}
-.enunciado .enunciado-t{font-family:var(--titulo);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-3)}
-.recuerda{font-size:15px;color:var(--ink-2);border-left:3px solid var(--line-strong);padding:2px 0 2px 10px;margin:22px 0 12px}
-.item legend{font-weight:600;font-size:16.5px;padding:0;margin-bottom:11px}
+.enunciado .enunciado-t{font-family:var(--titulo);font-weight:700;font-size:.8125rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-3)}
+.recuerda{font-size:.9375rem;color:var(--ink-2);border-left:3px solid var(--line-strong);padding:2px 0 2px 10px;margin:22px 0 12px}
+.item legend{font-weight:600;font-size:1.03125rem;padding:0;margin-bottom:11px}
 .item fieldset{border:0;padding:0;margin:0}
 .opciones{display:flex;flex-direction:column;gap:2px}
 .opcion{
@@ -190,14 +190,14 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 }
 .opcion:hover{background:var(--surface-2)}
 #te-quien{border:0;padding:0;min-width:0}
-#te-quien legend{padding:0;font-weight:600;font-size:15px;margin-bottom:4px}
+#te-quien legend{padding:0;font-weight:600;font-size:.9375rem;margin-bottom:4px}
 .opcion input{width:19px;height:19px;margin:0;accent-color:var(--accent);flex:none}
 .progreso-barra{height:4px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 0 4px}
 .progreso-barra i{display:block;height:100%;background:var(--accent);transition:width .2s}
 
 /* --- Gráfica ----------------------------------------------------- */
 .grafica{width:100%;height:auto;display:block}
-.leyenda{list-style:none;padding:0;margin:12px 0 0;display:flex;gap:18px;flex-wrap:wrap;font-size:14.5px;color:var(--ink-2)}
+.leyenda{list-style:none;padding:0;margin:12px 0 0;display:flex;gap:18px;flex-wrap:wrap;font-size:.90625rem;color:var(--ink-2)}
 .leyenda li{display:flex;align-items:center;gap:7px}
 .muestra{width:22px;height:3px;border-radius:2px;background:var(--accent);flex:none}
 .muestra.corte{background:var(--error);height:0;border-top:2px dashed var(--error)}
@@ -209,12 +209,12 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 }
 
 /* --- Herramientas ------------------------------------------------- */
-.bloque-titulo{font-size:17px;margin:26px 0 4px}
+.bloque-titulo{font-size:1.0625rem;margin:26px 0 4px}
 .herr h2.titulo-h{margin:30px 0 4px}
-.herr .apartado-h{font-size:16.5px;font-weight:700;line-height:1.15;margin:22px 0 4px}
+.herr .apartado-h{font-size:1.03125rem;font-weight:700;line-height:1.15;margin:22px 0 4px}
 .herr .apunte{margin:0 0 8px}
 /* El aviso de derechos de un instrumento: pequeño, pero entero y legible. */
-.copyright{font-size:13px;margin-top:18px;overflow-wrap:anywhere}
+.copyright{font-size:.8125rem;margin-top:18px;overflow-wrap:anywhere}
 /* El borde de las casillas, con 3:1 sobre el fondo (WCAG 1.4.11): con
    --line apenas se veía dónde se escribe. */
 .herr textarea,.herr input[type=text]{width:100%;font:inherit;padding:9px 11px;
@@ -223,7 +223,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 .herr input:disabled,.herr textarea:disabled{background:var(--surface-2);color:var(--muted)}
 .campos-fila{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
 .campo-h{display:flex;flex-direction:column;gap:4px;min-width:0}
-.campo-h .rotulo{font-size:14px;color:var(--ink-2)}
+.campo-h .rotulo{font-size:.875rem;color:var(--ink-2)}
 .nota-h{background:var(--surface-2);border-radius:var(--r-s);padding:12px 14px;max-width:none}
 .tabla-h{overflow-x:auto;margin:8px 0 14px;-webkit-overflow-scrolling:touch}
 .tabla-h table{border-collapse:collapse;width:100%}
@@ -236,16 +236,16 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
   .tabla-h tr{display:block;border:1px solid var(--line);border-radius:var(--r-s);margin:0 0 10px;padding:6px 8px}
   .tabla-h table,.tabla-h tbody{display:block}
   .tabla-h td{display:block;border:0 !important;padding:4px 2px}
-  .tabla-h td::before{content:attr(data-rotulo);display:block;font-size:13px;font-weight:600;color:var(--ink-2)}
+  .tabla-h td::before{content:attr(data-rotulo);display:block;font-size:.8125rem;font-weight:600;color:var(--ink-2)}
   .tabla-h td textarea,.tabla-h td input{border:1px solid var(--line);padding:8px}
 }
-.tabla-h th,.tabla-h td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;font-size:14.5px}
+.tabla-h th,.tabla-h td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;font-size:.90625rem}
 .tabla-h th{background:var(--surface-2);font-weight:600}
 .tabla-h tr.ejemplo td{color:var(--muted);font-style:italic}
 .tabla-h td textarea,.tabla-h td input{border:0;padding:4px;background:transparent}
 .firma-h{display:flex;flex-wrap:wrap;gap:22px;margin-top:10px}
 .firma-col{flex:1 1 14rem}
-.fuente-h{font-size:13px;color:var(--muted);margin-top:26px}
+.fuente-h{font-size:.8125rem;color:var(--muted);margin-top:26px}
 .valor{border-bottom:1px solid var(--line);padding:4px 2px;min-height:1.6em;white-space:pre-wrap}
 .valor.multi{border:1px solid var(--line);border-radius:var(--r-s);padding:8px 10px}
 
@@ -261,14 +261,14 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 }
 
 /* --- Inicio y plan de seguridad fijo ------------------------------- */
-.resumen{font-size:17px;color:var(--ink-2);margin:-4px 0 18px}
+.resumen{font-size:1.0625rem;color:var(--ink-2);margin:-4px 0 18px}
 .plan-fijo{position:static;margin:0 0 16px;padding:10px 14px;
   background:var(--aviso-soft);border:1px solid #E7C89A;border-left:5px solid var(--aviso);
   border-radius:var(--r-s);display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:none;color:#5C390E}
 .plan-fijo button{font:inherit;font-weight:700;background:none;border:0;padding:0;
   color:#5C390E;text-decoration:underline;cursor:pointer}
 .plan-fijo a{color:#5C390E;font-weight:700}
-.accesos{list-style:none;padding:0;margin:8px 0 0;font-size:14.5px;color:var(--ink-2)}
+.accesos{list-style:none;padding:0;margin:8px 0 0;font-size:.90625rem;color:var(--ink-2)}
 .accesos li{padding:4px 0;border-bottom:1px solid var(--line)}
 .accesos li.fallo{color:#8A2B1E}
 #c-accesos summary{cursor:pointer}
@@ -285,7 +285,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 #hola{margin-bottom:4px}
 .salir{margin:0 0 20px}
 .caja.bloque{padding:22px 22px 18px}
-.caja.bloque > h2{margin-top:0;font-size:21px}
+.caja.bloque > h2{margin-top:0;font-size:1.3125rem}
 .caja.bloque .resumen{margin:-4px 0 14px}
 
 /* La próxima sesión: lo primero que se ve, en el azul de la marca. */
@@ -294,7 +294,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
   padding:20px 22px;margin:0 0 16px;
 }
 .tarjeta-sesion .etiqueta{color:#D3E0EA}
-.tarjeta-sesion .cuando{font-size:22px;font-weight:800;line-height:1.25;margin:0 0 14px;color:#fff}
+.tarjeta-sesion .cuando{font-size:1.375rem;font-weight:800;line-height:1.25;margin:0 0 14px;color:#fff}
 .tarjeta-sesion .botones{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 6px}
 .tarjeta-sesion .boton{background:#fff;color:var(--accent)}
 .tarjeta-sesion .boton:hover{background:var(--accent-soft)}
@@ -307,11 +307,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 .grafica{margin:0 0 22px;padding:0 0 18px;border-bottom:1px solid var(--line)}
 .grafica:last-of-type{border-bottom:0}
 .grafica figcaption{display:block;margin:0 0 6px}
-.g-nombre{font-size:19px;margin:0}
-.g-sub{margin:2px 0 8px;font-size:14.5px;color:var(--muted)}
-.g-ultimo{margin:0;font-size:15px;color:var(--ink-2)}
-.g-ultimo strong{font-size:30px;font-weight:800;color:var(--accent);line-height:1;margin-right:2px}
-.g-cambio{margin:4px 0 6px;color:var(--ink-2);font-size:15.5px}
+.g-nombre{font-size:1.1875rem;margin:0}
+.g-sub{margin:2px 0 8px;font-size:.90625rem;color:var(--muted)}
+.g-ultimo{margin:0;font-size:.9375rem;color:var(--ink-2)}
+.g-ultimo strong{font-size:1.875rem;font-weight:800;color:var(--accent);line-height:1;margin-right:2px}
+.g-cambio{margin:4px 0 6px;color:var(--ink-2);font-size:.96875rem}
 .grafica svg{display:block;max-width:100%;height:auto}
 .g-cifras{border-top:1px solid var(--line);padding-top:6px}
 
@@ -321,10 +321,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 /* Un texto largo (el consentimiento), para leerlo: líneas de unos 68
    caracteres, cuerpo de 17 px, interlineado 1,6 y aire entre partes.
    Sin caja con scroll propio: se desplaza la página entera. */
-.texto-largo{max-width:68ch;font-size:17px;line-height:1.6}
-.texto-largo .doc-t{font-size:22px;margin:0 0 4px}
+.texto-largo{max-width:68ch;font-size:1.0625rem;line-height:1.6}
+.texto-largo .doc-t{font-size:1.375rem;margin:0 0 4px}
 .texto-largo .doc-sub{color:var(--ink-2);margin:0 0 18px}
-.texto-largo h3{margin:26px 0 8px;font-size:18px}
+.texto-largo h3{margin:26px 0 8px;font-size:1.125rem}
 .texto-largo p{white-space:pre-line;max-width:68ch}
 .texto-largo .apartados{margin:0 0 15px;padding-left:16px;list-style:none}
 .texto-largo .apartados li{margin:0 0 8px}
@@ -333,7 +333,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
   padding:12px 16px;border-radius:0 var(--r-s) var(--r-s) 0;font-weight:600;
 }
 .doc-firma{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
-.doc-firma .apunte{overflow-wrap:anywhere;font-size:13.5px}
+.doc-firma .apunte{overflow-wrap:anywhere;font-size:.84375rem}
 
 /* Que un ancla no deje el título debajo de la barra fija de arriba. */
 #v-panel [id]{scroll-margin-top:70px}
@@ -365,30 +365,30 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,
 .pestanas{display:flex;gap:4px;margin:0 0 22px;padding:4px;background:var(--surface-2);
   border-radius:var(--r-m)}
 .pestanas a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;
-  padding:10px 8px;border-radius:var(--r-s);color:var(--ink-2);text-decoration:none;font-weight:600;font-size:15px}
+  padding:10px 8px;border-radius:var(--r-s);color:var(--ink-2);text-decoration:none;font-weight:600;font-size:.9375rem}
 .pestanas a[aria-current=page]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(37,35,31,.12)}
 .pestanas svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 .globo{min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--accent);color:#fff;
-  font-size:12px;font-weight:700;line-height:19px;text-align:center}
+  font-size:.75rem;font-weight:700;line-height:19px;text-align:center}
 .pestana > h1{margin-bottom:6px}
 .pestana > h1 + .apunte{margin-bottom:18px}
 .pie-panel{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
-.pie-panel .salir{margin-left:auto;font-size:15px}
+.pie-panel .salir{margin-left:auto;font-size:.9375rem}
 
 /* En el inicio, dos tarjetas que llevan a su apartado. */
 .tarjeta-ir{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);
   padding:16px 18px;margin:0 0 12px;text-decoration:none;color:var(--ink)}
 .tarjeta-ir:hover{border-color:var(--line-strong)}
-.tarjeta-ir .t{font-weight:700;font-size:17px}
-.tarjeta-ir .resumen{grid-column:1;margin:0;font-size:15px;color:var(--ink-2)}
-.tarjeta-ir .flecha{grid-column:2;grid-row:1 / span 2;font-size:22px;color:var(--accent)}
+.tarjeta-ir .t{font-weight:700;font-size:1.0625rem}
+.tarjeta-ir .resumen{grid-column:1;margin:0;font-size:.9375rem;color:var(--ink-2)}
+.tarjeta-ir .flecha{grid-column:2;grid-row:1 / span 2;font-size:1.375rem;color:var(--accent)}
 
 @media (max-width:720px){
   .pestanas{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;border-radius:0;z-index:6;
     background:var(--surface);border-top:1px solid var(--line);
     padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-  .pestanas a{flex-direction:column;gap:2px;font-size:12px;padding:7px 2px}
+  .pestanas a{flex-direction:column;gap:2px;font-size:.75rem;padding:7px 2px}
   .pestanas a[aria-current=page]{box-shadow:none;background:var(--accent-soft)}
   .pestanas .globo{position:absolute;top:2px;left:calc(50% + 6px)}
   main{padding-bottom:110px}
@@ -409,7 +409,7 @@ body{-webkit-font-smoothing:antialiased}
    guarda para cuando de verdad toca (el ítem 9, un mensaje que suena
    a riesgo): si está en todas las pantallas, ese día ya no se ve. */
 .plan-fijo{background:var(--surface-2);border:0;color:var(--ink-2);
-  padding:8px 14px;margin:0 0 18px;font-size:15.5px;gap:4px 16px;line-height:1.4}
+  padding:8px 14px;margin:0 0 18px;font-size:.96875rem;gap:4px 16px;line-height:1.4}
 .plan-fijo button{color:var(--accent-3);text-decoration-thickness:1px;text-underline-offset:3px;padding:4px 0}
 .plan-fijo .urgente{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
 .plan-fijo .urgente svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;flex:0 0 auto}
@@ -418,7 +418,7 @@ body{-webkit-font-smoothing:antialiased}
 /* Los títulos y las cifras grandes, en Archivo, como en la web. */
 .g-ultimo strong,.tarjeta-sesion .cuando,.pestanas a{font-family:var(--titulo)}
 .pestanas a{font-weight:700;letter-spacing:-.005em}
-.g-ultimo strong{font-size:32px}
+.g-ultimo strong{font-size:2rem}
 
 /* Las tarjetas del inicio que llevan a su apartado: un chevrón y, en
    «Tu evolución», la última cifra de cada cuestionario. */
@@ -428,13 +428,13 @@ body{-webkit-font-smoothing:antialiased}
 @media (prefers-reduced-motion:no-preference){.tarjeta-ir .flecha{transition:transform .2s ease}}
 .minis{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:6px}
 .mini{display:flex;flex-direction:column;line-height:1.15}
-.mini .n{font-size:14px;font-weight:600;color:var(--muted)}
-.mini .v{font-family:var(--titulo);font-weight:800;font-size:26px;color:var(--accent)}
-.mini .v small{font-family:var(--texto);font-size:14.5px;font-weight:600;color:var(--muted);margin-left:5px}
+.mini .n{font-size:.875rem;font-weight:600;color:var(--muted)}
+.mini .v{font-family:var(--titulo);font-weight:800;font-size:1.625rem;color:var(--accent)}
+.mini .v small{font-family:var(--texto);font-size:.90625rem;font-weight:600;color:var(--muted);margin-left:5px}
 
 /* En las listas, «Abrir» con menos peso: el título de cada fila es lo
    que se lee; el botón acompaña. */
-.fila .boton.suave{padding:10px 18px;font-size:15.5px}
+.fila .boton.suave{padding:10px 18px;font-size:.96875rem}
 
 /* La conversación. */
 /* 11-11: en su ventana, como un chat (lo último abajo). Más alta que las
@@ -442,18 +442,18 @@ body{-webkit-font-smoothing:antialiased}
 .hilo{display:flex;flex-direction:column;gap:12px;margin:0 0 22px;max-height:min(62vh,600px);overflow-y:auto;
   overscroll-behavior:contain;padding:2px 2px 6px}
 .hilo:focus-visible{outline:2.5px solid var(--accent);outline-offset:3px;border-radius:var(--r-s)}
-.hilo .dia-hilo{align-self:center;font-size:13.5px;font-weight:600;color:var(--ink-2);margin:6px 0 0;max-width:none}
-.burbuja .adjunto{font-size:14.5px;color:var(--ink-2);margin-top:6px;overflow-wrap:anywhere}
+.hilo .dia-hilo{align-self:center;font-size:.84375rem;font-weight:600;color:var(--ink-2);margin:6px 0 0;max-width:none}
+.burbuja .adjunto{font-size:.90625rem;color:var(--ink-2);margin-top:6px;overflow-wrap:anywhere}
 .hilo .vacio{padding:10px 0 4px;text-align:left}
 .hilo .vacio p{margin:0;max-width:none}
 .burbuja{align-self:flex-start;max-width:min(88%,520px);background:var(--surface-2);
   border-radius:16px 16px 16px 5px;padding:10px 15px 9px}
 .burbuja.mia{align-self:flex-end;background:var(--accent-soft);border-radius:16px 16px 5px 16px}
 .burbuja p{margin:0;max-width:none}
-.burbuja .quien{font-size:13.5px;font-weight:700;color:var(--ink-2);margin-bottom:2px}
-.burbuja .cuerpo{white-space:pre-wrap;font-size:16.5px;color:var(--ink);overflow-wrap:anywhere}
-.burbuja.cerrada .cuerpo{color:var(--muted);font-style:italic;font-size:15.5px}
-.burbuja .cuando{font-size:13px;color:var(--muted);margin-top:5px}
+.burbuja .quien{font-size:.84375rem;font-weight:700;color:var(--ink-2);margin-bottom:2px}
+.burbuja .cuerpo{white-space:pre-wrap;font-size:1.03125rem;color:var(--ink);overflow-wrap:anywhere}
+.burbuja.cerrada .cuerpo{color:var(--muted);font-style:italic;font-size:.96875rem}
+.burbuja .cuando{font-size:.8125rem;color:var(--muted);margin-top:5px}
 .escribir{border-top:1px solid var(--line);padding-top:18px;margin-top:4px}
 .escribir .pista{margin:0 0 10px;max-width:none;color:var(--ink-2)}
 
@@ -495,8 +495,8 @@ h1{font-size:clamp(2.5rem,9vw,3.3rem);font-weight:800;line-height:1}
 h2{font-weight:800;line-height:1.02}
 .caja.bloque > h2{font-size:1.75rem}
 h3{font-weight:700}
-.pestanas a{font-family:var(--estrecha);font-weight:700;font-size:16.5px;letter-spacing:.01em}
-@media (max-width:720px){.pestanas a{font-size:13.5px}}
+.pestanas a{font-family:var(--estrecha);font-weight:700;font-size:1.03125rem;letter-spacing:.01em}
+@media (max-width:720px){.pestanas a{font-size:min(.84375rem,4.6vw);line-height:1.2}}
 .marca{font-family:Archivo,var(--texto)}
 
 /* Las cajas de cada bloque dejan de ser tarjetas blancas: el bloque
@@ -508,7 +508,7 @@ h3{font-weight:700}
 /* ---- La próxima sesión ---------------------------------------- */
 .tarjeta-sesion{border-radius:12px;padding:20px 20px 18px}
 .tarjeta-sesion .cuando{font-family:var(--estrecha);font-weight:800;font-size:clamp(2.2rem,8vw,2.7rem);line-height:.98;margin:0 0 4px}
-.tarjeta-sesion .hora{font-size:18px;color:#fff;margin:0 0 16px}
+.tarjeta-sesion .hora{font-size:1.125rem;color:#fff;margin:0 0 16px}
 
 /* ---- Las dos tarjetas del inicio: ahora rayas, no cajas -------- */
 .tarjeta-ir{background:none;border:0;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line-strong);border-radius:0;
@@ -528,7 +528,7 @@ h3{font-weight:700}
 .fila:last-child{border-bottom:1px solid var(--line-strong);padding-bottom:15px}
 .fila strong{font-family:var(--estrecha);font-weight:700;font-size:1.32rem;line-height:1.12}
 .fila:has(> .boton) strong{color:var(--accent)}
-.fila .texto p{font-size:15px}
+.fila .texto p{font-size:.9375rem}
 .fila > .boton{background:none;color:var(--accent);box-shadow:none;padding:10px 2px 10px 6px;
   font-family:var(--estrecha);font-weight:700;font-size:1.05rem;display:inline-flex;align-items:center;gap:8px}
 .fila > .boton::before{content:"";position:absolute;inset:0;border-radius:4px}
@@ -564,14 +564,14 @@ h3{font-weight:700}
 .g-nombre{font-size:1.9rem;font-weight:800}
 .g-ultimo strong{font-family:var(--estrecha);font-size:3rem;line-height:.9}
 .g-cifras{border-top:1px solid var(--line-strong)}
-.g-leyenda{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--muted);margin:6px 0 4px;max-width:none}
+.g-leyenda{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.84375rem;color:var(--muted);margin:6px 0 4px;max-width:none}
 .g-leyenda i{display:inline-block;width:18px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
 .g-leyenda i.ruido{background:rgba(247,223,114,.6)}
 
 /* ---- Mensajes: notas --------------------------------------------- */
 .burbuja{background:#fff;border:1px solid var(--line)}
 .burbuja.mia{border-color:transparent}
-.burbuja .quien{font-family:var(--estrecha);font-weight:700;font-size:15px;letter-spacing:.01em}
+.burbuja .quien{font-family:var(--estrecha);font-weight:700;font-size:.9375rem;letter-spacing:.01em}
 
 /* El rotulador, para lo único que hay que llevarse. */
 .marcado{background:linear-gradient(var(--rotulador),var(--rotulador)) no-repeat 0 88%/100% 42%;padding:0 .08em;font-weight:600}
@@ -615,36 +615,36 @@ h3{font-weight:700}
 
 /* Cuestionarios del 09-10: explicación larga de un bloque (DOCS), rótulos
    de sección (ITQ) y respuesta numérica (S-EDE-Q). */
-.bloque-texto{white-space:pre-line;font-size:15.5px;color:var(--ink-2);margin:0 0 10px;padding:12px 14px;background:var(--surface-2);border-radius:var(--r-s)}
+.bloque-texto{white-space:pre-line;font-size:.96875rem;color:var(--ink-2);margin:0 0 10px;padding:12px 14px;background:var(--surface-2);border-radius:var(--r-s)}
 .seccion-titulo{font-weight:700;margin:22px 0 4px}
-.item input.numero{width:8rem;font:inherit;font-size:18px;padding:8px 10px;border:1.5px solid var(--borde-campo);border-radius:var(--r-s)}
+.item input.numero{width:8rem;font:inherit;font-size:1.125rem;padding:8px 10px;border:1.5px solid var(--borde-campo);border-radius:var(--r-s)}
 
 /* Mis objetivos */
 #c-objetivos .foco{font-weight:600;margin:0 0 14px}
 .objetivo{padding:14px 0;border-top:1px solid var(--line)}
 .objetivo h3{font-size:1.25rem;margin:0 0 6px}
-.objetivo p{margin:0 0 4px;font-size:15.5px;color:var(--ink-2)}
+.objetivo p{margin:0 0 4px;font-size:.96875rem;color:var(--ink-2)}
 .ob-linea{display:flex;align-items:center;gap:12px;margin-top:8px}
 .ob-linea .chispa{width:140px;height:30px;flex:0 0 auto}
-.ob-historia{margin:8px 0 0;padding-left:18px;font-size:14.5px;color:var(--ink-2)}
+.ob-historia{margin:8px 0 0;padding-left:18px;font-size:.90625rem;color:var(--ink-2)}
 .ob-otros{margin-top:12px}
 .ob-otros summary{cursor:pointer;font-weight:600}
 .campo.valorar{margin-bottom:20px}
 .deslizador{display:flex;align-items:center;gap:14px}
 .deslizador input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
-.deslizador output{font-weight:700;font-size:20px;min-width:2.2ch;text-align:right}
+.deslizador output{font-weight:700;font-size:1.25rem;min-width:2.2ch;text-align:right}
 
 /* Pagos (14-10) */
 .caja.pago .pago-fila .boton,.caja.pago .pago-fila .sello{white-space:nowrap}
 .caja.pago.falta #pago-estado{color:var(--ink-2);font-weight:400}
 
 /* --- Consentimiento informado: los datos de quien firma ------------ */
-.ci-t{font-size:19px;margin:0 0 6px}
-.ci-st{font-size:16.5px;margin:22px 0 8px}
-.ci-op{font-weight:400;color:var(--muted);font-size:15px}
+.ci-t{font-size:1.1875rem;margin:0 0 6px}
+.ci-st{font-size:1.03125rem;margin:22px 0 8px}
+.ci-op{font-weight:400;color:var(--muted);font-size:.9375rem}
 /* 14-12: los datos de la firma anterior, en limpio. */
 .ci-resumen{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:6px 14px;margin:12px 0 14px}
-.ci-resumen dt{color:var(--muted);font-size:15px}
+.ci-resumen dt{color:var(--muted);font-size:.9375rem}
 .ci-resumen dd{margin:0;overflow-wrap:anywhere}
 @media (max-width:420px){.ci-resumen{grid-template-columns:minmax(0,1fr)}.ci-resumen dd{margin-bottom:6px}}
 .ci-fila{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
@@ -654,34 +654,34 @@ h3{font-weight:700}
 .ci-casilla input{margin-top:2px}
 .ci-pista{margin:-6px 0 0}
 .campo input[aria-invalid=true],.campo select[aria-invalid=true]{border-color:var(--error);box-shadow:0 0 0 1px var(--error)}
-.ci-mal{color:var(--error);font-size:14px;margin:5px 0 0}
+.ci-mal{color:var(--error);font-size:.875rem;margin:5px 0 0}
 @media (max-width:560px){ .ci-fila,.ci-fila.ci-tres{grid-template-columns:1fr} }
-.ci-casilla{font-weight:400;font-size:15.5px}
+.ci-casilla{font-weight:400;font-size:.96875rem}
 
 /* La firma en la copia del paciente, como en papel */
-.firma-st{font-size:15.5px;margin:6px 0 8px}
-.firma-datos{border-collapse:collapse;width:100%;font-size:14.5px;margin-bottom:12px}
+.firma-st{font-size:.96875rem;margin:6px 0 8px}
+.firma-datos{border-collapse:collapse;width:100%;font-size:.90625rem;margin-bottom:12px}
 .firma-datos th,.firma-datos td{border:1px solid var(--line-strong);padding:7px 10px;text-align:left;vertical-align:top}
 .firma-datos th{width:38%;background:var(--surface-2);font-weight:600;color:var(--ink-2)}
-.firma-casillas{list-style:none;padding:0;margin:0 0 14px;font-size:14.5px}
+.firma-casillas{list-style:none;padding:0;margin:0 0 14px;font-size:.90625rem}
 .firma-casillas li{margin:3px 0}
 .firma-recuadro{border:1px solid var(--accent);border-radius:var(--r-s);padding:12px 16px;margin:4px 0 10px}
 .firma-recuadro p{margin:0 0 4px;max-width:none}
-.firma-et{font-size:13px;color:var(--muted)}
-.firma-nombre{font-family:"Snell Roundhand","Brush Script MT","Segoe Script",cursive;font-size:28px;color:var(--accent-3);line-height:1.2}
+.firma-et{font-size:.8125rem;color:var(--muted)}
+.firma-nombre{font-family:"Snell Roundhand","Brush Script MT","Segoe Script",cursive;font-size:1.75rem;color:var(--accent-3);line-height:1.2}
 @media print{.firma-datos th{background:#F5F3EF !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
-.ci-declara{margin:0 0 6px;padding-left:20px;font-size:15.5px}
+.ci-declara{margin:0 0 6px;padding-left:20px;font-size:.96875rem}
 .ci-declara li{margin:6px 0}
 .nota.info{background:var(--accent-soft);color:var(--accent-3);border:1px solid #C9D9E8}
 /* Tareas para casa: lo acordado en sesión, primero y destacado */
-.acordado-h{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:var(--r-s);padding:12px 14px;margin:0 0 16px;font-size:16px;max-width:none}
+.acordado-h{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:var(--r-s);padding:12px 14px;margin:0 0 16px;font-size:1rem;max-width:none}
 .acordado-h strong{color:var(--accent-3)}
 /* Adjuntar en mensajes */
 .adjuntar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
 .adjuntar input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .adjuntar label{margin:0;cursor:pointer}
-.burbuja .adjunto{font-size:14px;margin:6px 0 0;color:var(--ink-2)}
+.burbuja .adjunto{font-size:.875rem;margin:6px 0 0;color:var(--ink-2)}
 
 /* =================================================================
    Herramientas que viven (17-10): registros por días y documentos
@@ -690,10 +690,10 @@ h3{font-weight:700}
 .mas-fila{display:inline-block;margin:6px 0 4px;font-weight:600}
 .registro .reg-hoy{background:var(--accent-soft);border-radius:var(--r-s);padding:16px 16px 12px;margin:6px 0 14px;
   display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
-.registro .reg-hoy .boton{font-size:17px}
-.reg-hecho{margin:0;font-weight:700;color:#1E6B45;font-size:17px}
+.registro .reg-hoy .boton{font-size:1.0625rem}
+.reg-hecho{margin:0;font-weight:700;color:#1E6B45;font-size:1.0625rem}
 .reg-msg{margin:0;flex-basis:100%;font-weight:600;color:var(--accent-3)}
-.reg-aviso{border:1px solid var(--line);border-radius:var(--r-s);padding:10px 14px;margin:0 0 16px;font-size:15px;color:var(--ink-2)}
+.reg-aviso{border:1px solid var(--line);border-radius:var(--r-s);padding:10px 14px;margin:0 0 16px;font-size:.9375rem;color:var(--ink-2)}
 .reg-aviso p{margin:0 0 6px}
 .reg-aviso p:last-child{margin:0}
 .reg-aviso input[type=time]{font:inherit;padding:6px 8px;border:1px solid var(--borde-campo);border-radius:6px}
@@ -706,8 +706,8 @@ h3{font-weight:700}
 .reg-editor .campo-h{display:block;margin:0 0 14px}
 .reg-editor .campo-h .rotulo{display:block;font-weight:600;margin:0 0 4px}
 .reg-editor input[type=date]{font:inherit;padding:8px 10px;border:1px solid var(--borde-campo);border-radius:6px}
-.reg-dia-t{font-size:18px;font-weight:700;margin:0 0 10px}
-.reg-ejemplo{color:var(--ink-2);font-size:14.5px;background:var(--surface-2);border-radius:6px;padding:0 12px;margin:0 0 14px}
+.reg-dia-t{font-size:1.125rem;font-weight:700;margin:0 0 10px}
+.reg-ejemplo{color:var(--ink-2);font-size:.90625rem;background:var(--surface-2);border-radius:6px;padding:0 12px;margin:0 0 14px}
 .reg-ejemplo > summary{cursor:pointer;font-weight:700;color:var(--accent-3);min-height:44px;display:flex;align-items:center}
 .reg-ejemplo ul{margin:0;padding:0 0 10px 1.2em}
 .reg-botones{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
@@ -737,10 +737,10 @@ h3{font-weight:700}
 .rueda .sector:focus{outline:none}
 .rueda .sector:focus-visible,.rueda .sector.sel{stroke:var(--ink);stroke-width:3}
 .rueda text{pointer-events:none;font-weight:600}
-.rueda .et-anillo{font-size:7.6px}
-.rueda .et-anillo.larga{font-size:6.4px}
-.rueda .et-fam{font-family:var(--titulo);font-weight:700;font-size:9px}
-.rueda .et-fam.larga{font-size:7.4px}
+.rueda .et-anillo{font-size:.475rem}
+.rueda .et-anillo.larga{font-size:.4rem}
+.rueda .et-fam{font-family:var(--titulo);font-weight:700;font-size:.5625rem}
+.rueda .et-fam.larga{font-size:.4625rem}
 .rueda-familias{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0 14px;padding:0}
 .rueda-familias button{font:inherit;font-size:.98rem;min-height:44px;padding:8px 14px 8px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
   border:1.5px solid var(--borde-campo);background:var(--surface);color:var(--ink)}
@@ -760,17 +760,17 @@ h3{font-weight:700}
 .rueda-palabras button:hover,.rueda-palabras button:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
 @media (max-width:480px){.rueda-ficha dl{grid-template-columns:1fr}.rueda-ficha dd{margin-bottom:6px}}
 @media print{.rueda .et-anillo{display:inline}.rueda-caja{max-width:none}}
-.rueda-ficha h2,.rueda-ficha h3{margin:0 0 4px;font-size:19px;font-weight:700;line-height:1.15}
+.rueda-ficha h2,.rueda-ficha h3{margin:0 0 4px;font-size:1.1875rem;font-weight:700;line-height:1.15}
 .rueda-mas{margin:10px 0}
 .rueda-mas summary{cursor:pointer;font-weight:600}
-.rueda-ayuda{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;font:inherit;font-size:14px;font-weight:600;color:var(--accent);
+.rueda-ayuda{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;font:inherit;font-size:.875rem;font-weight:600;color:var(--accent);
   background:var(--accent-soft);border:1px solid #C7D7E6;border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;align-self:flex-start}
 .rueda-ayuda::before{content:"";width:14px;height:14px;border-radius:50%;
   background:conic-gradient(#F2B705 0 12.5%,#7FB77E 0 25%,#4FB0C6 0 37.5%,#8E7CC3 0 50%,#5B7DB1 0 62.5%,#D9534F 0 75%,#6B8E23 0 87.5%,#C27BA0 0)}
 .rueda-dialogo{width:min(680px,calc(100vw - 16px));max-height:calc(100vh - 16px);border:0;border-radius:var(--r-l);padding:16px 16px 20px;box-shadow:var(--shadow)}
 .rueda-dialogo::backdrop{background:rgba(37,35,31,.5)}
 .rueda-dialogo .rd-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-16px;background:#fff;padding:4px 0 8px;z-index:1}
-.rueda-dialogo h2{margin:0;font-size:20px}
+.rueda-dialogo h2{margin:0;font-size:1.25rem}
 /* --- «¿Cómo me conociste?» (03-11; 04-11: obligatoria) --------------
    Arriba de Inicio y hasta contestarla. Llamativa pero no chillona:
    fondo y borde del color de la marca, título grande con su icono.
@@ -784,9 +784,9 @@ h3{font-weight:700}
 .cn-ico{flex:none;width:26px;height:26px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .caja.conocido .apunte{margin:0 0 8px;color:var(--ink)}
 .caja.conocido fieldset{border:0;padding:0;margin:2px 0 0;min-width:0}
-.caja.conocido legend{font-size:15px;color:var(--ink-2);padding:0;margin:0 0 4px}
+.caja.conocido legend{font-size:.9375rem;color:var(--ink-2);padding:0;margin:0 0 4px}
 .cn-opciones{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
-.cn-opciones .opcion{font-weight:400;font-size:15.5px;line-height:1.25;margin:0;min-height:44px;padding:6px 6px;gap:9px}
+.cn-opciones .opcion{font-weight:400;font-size:.96875rem;line-height:1.25;margin:0;min-height:44px;padding:6px 6px;gap:9px}
 .cn-opciones .opcion:hover{background:var(--surface)}
 /* 11-11: las 21 de «¿Cómo me conociste?», como botones (chips): dos
    columnas en el móvil y tres desde 640 px, todos del mismo ancho. Desde
@@ -800,7 +800,7 @@ h3{font-weight:700}
    también sin color. «Otro» abre debajo su cuadro de texto, a lo ancho. */
 .cn-chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .cn-chips .opcion.cn-chip{align-items:center;border:1.5px solid var(--line-strong);border-radius:10px;background:var(--surface);
-  padding:6px 8px;gap:7px;font-size:14px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto;min-width:0;min-height:52px}
+  padding:6px 8px;gap:7px;font-size:.875rem;line-height:1.2;overflow-wrap:anywhere;hyphens:auto;min-width:0;min-height:52px}
 .cn-chips .opcion.cn-chip input{width:17px;height:17px}
 .cn-chips .opcion.cn-chip:hover{border-color:var(--accent)}
 .cn-chips .opcion.cn-chip:has(input:checked){border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -810,7 +810,7 @@ h3{font-weight:700}
    conocido, «Prefiero no decirlo» es un botón más, el último. */
 .cn-opciones:not(.cn-chips) .cn-nodice{grid-column:1 / -1;border-top:1px solid var(--borde-campo);margin-top:4px;padding-top:10px;border-radius:0}
 .cn-otro-caja{grid-column:1 / -1;padding:2px 0 4px}
-.cn-otro-caja label{display:block;font-size:15px;font-weight:600;margin:0 0 4px;color:var(--ink)}
+.cn-otro-caja label{display:block;font-size:.9375rem;font-weight:600;margin:0 0 4px;color:var(--ink)}
 .cn-otro-caja input[type=text]{width:100%;min-height:44px;padding:8px 10px;background:var(--surface)}
 /* «¿Qué casi te frenó…?» (09-11), su propia tarjeta debajo, con el mismo
    aspecto (revisión legal: cada pregunta, su «Enviar»). El título es una
@@ -840,7 +840,7 @@ h3{font-weight:700}
 .caja.instalar{background:var(--surface-2);border-color:transparent;padding:16px 18px 12px;margin:0 0 22px}
 .caja.instalar > h2{margin:0 0 6px;font-size:1.45rem}
 .caja.instalar p{margin:0 0 8px}
-.caja.instalar .apunte{font-size:14.5px}
+.caja.instalar .apunte{font-size:.90625rem}
 .in-pasos{margin:4px 0 10px;padding-left:1.3em}
 .in-pasos li{margin:0 0 4px;line-height:1.45}
 .ico-in{width:1.15em;height:1.15em;vertical-align:-.2em;color:var(--accent)}
@@ -848,7 +848,7 @@ h3{font-weight:700}
 .in-boton{margin:6px 0 10px}
 .aj-instalar{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
 .aj-instalar h3{font-size:1.15rem;margin:0 0 6px}
-.aj-instalar p{font-size:15px}
+.aj-instalar p{font-size:.9375rem}
 #in-hecho:focus{outline:none}
 
 /* =================================================================
@@ -869,11 +869,11 @@ h3{font-weight:700}
 .reg-chips.escala{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:6px;max-width:34rem}
 .reg-chips.escala.muchos{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media (min-width:520px){.reg-chips.escala.muchos{grid-template-columns:repeat(var(--n),minmax(0,1fr))}}
-.reg-chips.escala .reg-chip{min-width:0;padding:0;font-size:18px}
+.reg-chips.escala .reg-chip{min-width:0;padding:0;font-size:1.125rem}
 .reg-chip:hover{border-color:var(--accent)}
 .ctl-escala,.ctl-opciones,.ctl-deslizador,.ctl-lista{margin:4px 0 12px}
 .ctl-escala .rotulo,.ctl-opciones .rotulo,.ctl-deslizador .rotulo,.ctl-lista > .rotulo{font-weight:600;color:var(--ink)}
-.ctl-nota{font-size:13.5px;margin:0 0 6px !important}
+.ctl-nota{font-size:.84375rem;margin:0 0 6px !important}
 /* El deslizador: el número grande a su derecha; sin marcar, el pulgar
    apagado y un guion en vez de número (un 0 que nadie ha puesto se leería
    como un 0). */
@@ -886,12 +886,12 @@ h3{font-weight:700}
 /* Las marcas: los números, centrados sobre su sitio. El margen de 8 px
    es medio pulgar: el centro del pulgar no llega a los bordes de la
    barra, y sin él la raya del 100 caía fuera de donde se para. */
-.deslizador-ext{position:relative;height:30px;margin:0 8px;font-size:13px;color:var(--ink-2)}
+.deslizador-ext{position:relative;height:30px;margin:0 8px;font-size:.8125rem;color:var(--ink-2)}
 .deslizador-ext span{position:absolute;bottom:0;transform:translateX(-50%);font-variant-numeric:tabular-nums;line-height:1.2}
 .deslizador-ext.con-rayas::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;
   background:repeating-linear-gradient(to right,var(--line-strong) 0 1px,transparent 1px calc(100% / var(--pasos)));
   border-right:1px solid var(--line-strong)}
-.valor-num{font-family:var(--titulo);font-weight:800;font-size:26px;min-width:2.6em;text-align:center;
+.valor-num{font-family:var(--titulo);font-weight:800;font-size:1.625rem;min-width:2.6em;text-align:center;
   color:var(--accent-3);background:var(--accent-soft);border-radius:var(--r-s);padding:4px 8px;line-height:1.2}
 .ctl-deslizador.sin-valor .valor-num{color:var(--muted);background:var(--surface-2)}
 .herr input[type=date],.herr input[type=time]{font:inherit;padding:8px 10px;border:1px solid var(--borde-campo);border-radius:6px;background:var(--surface);max-width:100%}
@@ -900,11 +900,11 @@ h3{font-weight:700}
 .lista-h{list-style:none;counter-reset:linea;padding:0;margin:6px 0 4px;display:flex;flex-direction:column;gap:8px}
 .lista-h li{counter-increment:linea;display:flex;align-items:flex-start;gap:8px}
 .lista-h li::before{content:counter(linea);flex:none;width:28px;height:28px;margin-top:8px;border-radius:50%;
-  background:var(--accent-soft);color:var(--accent-3);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+  background:var(--accent-soft);color:var(--accent-3);font-weight:700;font-size:.875rem;display:flex;align-items:center;justify-content:center}
 /* field-sizing: la línea crece con lo escrito donde se puede; donde no,
    ajustaAltos() en el guion. */
 .lista-h textarea{flex:1;min-width:0;resize:none;min-height:44px;overflow:hidden;field-sizing:content}
-.lista-quitar{font:inherit;font-size:14px;flex:none;min-height:44px;padding:0 10px;border:0;background:transparent;
+.lista-quitar{font:inherit;font-size:.875rem;flex:none;min-height:44px;padding:0 10px;border:0;background:transparent;
   color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lista-mas{align-self:flex-start;margin:4px 0 0 36px;font-weight:600;min-height:44px}
 .valor-lista{padding-left:1.3em}
@@ -912,12 +912,12 @@ h3{font-weight:700}
 /* Apartados numerados y el progreso. */
 .apartado-h.paso{display:flex;align-items:flex-start;gap:10px}
 .paso-n{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;
-  border-radius:99px;background:var(--accent);color:var(--surface);font-size:14.5px;margin-top:-4px}
+  border-radius:99px;background:var(--accent);color:var(--surface);font-size:.90625rem;margin-top:-4px}
 .seccion-h{border-left:3px solid var(--line);padding:2px 0 4px 14px;margin:18px 0 0}
 .seccion-h.hecha{border-left-color:var(--accent)}
 .seccion-h > .apartado-h:first-child{margin-top:4px}
 .progreso-h{position:sticky;top:58px;z-index:2;background:var(--bg);padding:8px 0 6px;margin:0 0 6px}
-.progreso-t{margin:0 0 5px;font-size:14.5px;font-weight:600;color:var(--ink-2)}
+.progreso-t{margin:0 0 5px;font-size:.90625rem;font-weight:600;color:var(--ink-2)}
 @media print{.progreso-h{display:none}}
 /* Notas, avisos y fuentes, con su icono a la izquierda (decorativo). */
 .con-ico{position:relative;padding-left:44px !important}
@@ -941,25 +941,25 @@ h3{font-weight:700}
 @media (max-width:560px){
   .tabla-h.lectura tr{padding:10px 12px;background:var(--surface)}
   .tabla-h.lectura tbody tr:nth-child(even) td{background:transparent}
-  .tabla-h.lectura td.primera{font-size:16.5px;font-family:var(--titulo)}
+  .tabla-h.lectura td.primera{font-size:1.03125rem;font-family:var(--titulo)}
   .tabla-h.lectura td.primera::before{display:none}
 }
 /* Fichas: una por fila de la tabla. */
 .tabla-h.fichas{overflow:visible}
 .ficha{border:1px solid var(--line-strong);border-radius:var(--r-m);background:var(--surface);padding:12px 14px 6px;margin:0 0 12px;min-width:0}
-.ficha legend{font-family:var(--titulo);font-weight:700;font-size:15.5px;padding:0 6px;color:var(--accent-3)}
+.ficha legend{font-family:var(--titulo);font-weight:700;font-size:.96875rem;padding:0 6px;color:var(--accent-3)}
 .ficha-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:4px 16px}
 .ficha-campos > .ctl-escala,.ficha-campos > .ctl-opciones,.ficha-campos > .ctl-deslizador,.ficha-campos > .ctl-lista{grid-column:1/-1}
 .ficha-campos > .campo-h{margin:0 0 10px}
 .ficha-campos .rotulo{font-weight:600}
 .ficha-fija p{margin:0;font-weight:600}
-.ficha.ejemplo{background:var(--surface-2);border-style:dashed;color:var(--ink-2);font-size:14.5px;padding:0 14px}
+.ficha.ejemplo{background:var(--surface-2);border-style:dashed;color:var(--ink-2);font-size:.90625rem;padding:0 14px}
 .ficha.ejemplo .ficha-t{font-weight:700;cursor:pointer;padding:10px 0;min-height:44px;display:flex;align-items:center;gap:6px;color:var(--accent-3)}
 .ficha.ejemplo[open] .ficha-t{padding-bottom:6px}
 .ficha.ejemplo dl{margin:0 0 6px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
 .ficha.ejemplo dt{font-weight:600}
 .ficha.ejemplo dd{margin:0}
-.guardado-h{font-size:14px;color:var(--ink-2);margin-top:-6px}
+.guardado-h{font-size:.875rem;color:var(--ink-2);margin-top:-6px}
 /* El registro: «Hoy · Ayer · Otro día». */
 .reg-cuando{margin:0 0 10px}
 .reg-cuando-b{display:flex;flex-wrap:wrap;gap:8px}
@@ -971,9 +971,9 @@ h3{font-weight:700}
    dedo, y siete filas caben. Si aun así no cabe de lado (un registro con
    muchas columnas cortas), se desplaza con el día fijo a la izquierda. */
 .reg-tabla{overflow-x:auto;margin:4px 0 12px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface)}
-.reg-tabla-t{border-collapse:separate;border-spacing:0;width:100%;font-size:14.5px}
+.reg-tabla-t{border-collapse:separate;border-spacing:0;width:100%;font-size:.90625rem}
 .reg-tabla-t th,.reg-tabla-t td{padding:7px 8px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line)}
-.reg-tabla-t thead th{background:var(--surface-2);font-size:13px;font-weight:700;color:var(--ink-2);line-height:1.25;
+.reg-tabla-t thead th{background:var(--surface-2);font-size:.8125rem;font-weight:700;color:var(--ink-2);line-height:1.25;
   max-width:6.5em;overflow-wrap:break-word;hyphens:auto}
 .reg-tabla-t tbody th{position:sticky;left:0;background:var(--surface);z-index:1;white-space:nowrap;width:1%}
 .reg-tabla-t thead th:first-child{position:sticky;left:0;z-index:2;max-width:none}
@@ -997,7 +997,7 @@ h3{font-weight:700}
 .reg-dia:hover:not(:disabled){border-color:var(--accent)}
 .reg-dia:disabled{cursor:default}
 .reg-dia.hecho{border-color:var(--exito);background:var(--exito-soft)}
-.reg-dia-e{color:var(--accent);font-size:16px}
+.reg-dia-e{color:var(--accent);font-size:1rem}
 .reg-dia.hecho .reg-dia-e{color:var(--exito)}
 /* En el móvil, cada día es una tarjeta: el día arriba y lo apuntado en
    pastillas «Rótulo: valor». Lo vacío no ocupa sitio. */
@@ -1015,9 +1015,9 @@ h3{font-weight:700}
   .reg-tabla-t tr:not(.sin){display:flex;flex-wrap:wrap;gap:6px}
   .reg-tabla-t tr:not(.sin) th{flex-basis:100%}
   .reg-tabla-t td.num,.reg-tabla-t td.corta{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);
-    border-radius:99px;padding:3px 4px 3px 10px;font-size:14px}
+    border-radius:99px;padding:3px 4px 3px 10px;font-size:.875rem}
   .reg-tabla-t td.corta{padding-right:10px}
-  .reg-tabla-t td.txt{flex-basis:100%;font-size:14.5px}
+  .reg-tabla-t td.txt{flex-basis:100%;font-size:.90625rem}
   .reg-tabla-t td::before{content:attr(data-rotulo);color:var(--ink-2);font-weight:600}
   .reg-tabla-t td.txt::before{content:attr(data-rotulo) ": "}
   .reg-tabla-t td.txt .v-txt{display:inline}
@@ -1029,29 +1029,29 @@ h3{font-weight:700}
   .reg-tabla-t tr.sin .reg-dia{font-weight:600;color:var(--ink-2)}
 }
 /* Las líneas pequeñas de los números. */
-.reg-graficas-t{margin:4px 0 8px;font-size:16.5px}
+.reg-graficas-t{margin:4px 0 8px;font-size:1.03125rem}
 /* Dos por fila ya en el móvil: cinco líneas a todo el ancho eran cinco
    pantallas de dibujo para unos pocos puntos. */
 .reg-graficas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10.5rem),1fr));gap:10px;margin:0 0 16px}
 .reg-grafica{margin:0;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);padding:10px 12px 8px}
-.reg-grafica figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-size:14px;margin:0 0 4px;line-height:1.3}
+.reg-grafica figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-size:.875rem;margin:0 0 4px;line-height:1.3}
 .reg-grafica figcaption span{color:var(--ink-2);white-space:nowrap}
 .reg-linea{display:block;width:100%;height:auto}
 .reg-linea .serie{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .reg-linea circle{fill:var(--surface);stroke:var(--accent);stroke-width:2}
 .reg-linea .eje{stroke:var(--line-strong);stroke-width:1}
 .reg-linea .eje.tenue{stroke-dasharray:3 4}
-.reg-grafica-ejes{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.reg-grafica-ejes{display:flex;justify-content:space-between;font-size:.78125rem;color:var(--muted)}
 
 /* Arriba del registro: lo que ya lleva esta semana. */
 .reg-resumen{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;
   padding:0 0 12px;margin:0 0 2px;border-bottom:1px solid var(--line-strong)}
-.reg-resumen-t{margin:0;display:flex;flex-direction:column;gap:1px;font-size:16px;color:var(--accent-3)}
-.reg-resumen-u{font-size:14px;color:var(--ink-2)}
+.reg-resumen-t{margin:0;display:flex;flex-direction:column;gap:1px;font-size:1rem;color:var(--accent-3)}
+.reg-resumen-u{font-size:.875rem;color:var(--ink-2)}
 .reg-tira7{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,30px);gap:4px}
-.reg-tira7 li{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11.5px;font-weight:700;color:var(--ink-2)}
+.reg-tira7 li{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.71875rem;font-weight:700;color:var(--ink-2)}
 .reg-tira7 b{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;
-  background:var(--surface);border:1px solid var(--line-strong);font-size:13px;color:var(--ink-2)}
+  background:var(--surface);border:1px solid var(--line-strong);font-size:.8125rem;color:var(--ink-2)}
 .reg-tira7 li.si b{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .reg-tira7 li.hoy b{box-shadow:0 0 0 2px var(--accent-soft),0 0 0 4px var(--accent)}
 .reg-tira7 li.futuro b{background:transparent;border-style:dashed;color:var(--muted)}
@@ -1063,7 +1063,7 @@ h3{font-weight:700}
 .reg-tabla-t td.junta .v-txt{display:inline;min-width:0}
 @media (max-width:560px){
   .reg-tabla-t tr.futuro{display:none}
-  .reg-tabla-t td.junta{flex-basis:100%;font-size:14.5px}
+  .reg-tabla-t td.junta{flex-basis:100%;font-size:.90625rem}
   .reg-tabla-t td.junta::before{content:none}
   .reg-tabla-t td.junta.vacia{display:none}
 }
@@ -1072,8 +1072,8 @@ h3{font-weight:700}
 .herr.copia .valor.leido{white-space:pre-wrap;color:var(--ink)}
 .herr.copia .valor.sin-resp{color:var(--muted)}
 .herr.copia .valor-esc{display:flex;align-items:center;gap:6px}
-.herr.copia .valor-esc .de{font-size:13.5px;color:var(--ink-2)}
-.herr.copia .campo-h .rotulo{font-weight:600;color:var(--ink-2);font-size:14px}
+.herr.copia .valor-esc .de{font-size:.84375rem;color:var(--ink-2)}
+.herr.copia .campo-h .rotulo{font-weight:600;color:var(--ink-2);font-size:.875rem}
 .herr.copia .apartado-h + .valor,.herr.copia .apunte + .valor{background:var(--surface);border:1px solid var(--line);
   border-radius:var(--r-s);padding:10px 12px;margin:4px 0 10px}
 .herr.copia .tabla-h tbody tr:nth-child(even) td{background:var(--surface-2)}
@@ -1091,12 +1091,12 @@ h3{font-weight:700}
 .pasos-l{list-style:none;counter-reset:paso;padding:0;margin:8px 0 4px;display:flex;flex-direction:column;gap:8px}
 .pasos-l li{counter-increment:paso;position:relative;padding:2px 0 0 38px;min-height:28px;line-height:1.5}
 .pasos-l li::before{content:counter(paso);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;
-  border:2px solid var(--accent);color:var(--accent-3);font-weight:700;font-size:14px;line-height:22px;text-align:center;
+  border:2px solid var(--accent);color:var(--accent-3);font-weight:700;font-size:.875rem;line-height:22px;text-align:center;
   font-variant-numeric:tabular-nums}
 .con-pasos > p{margin:0 0 4px}
 .nota-h.con-pasos .pasos-l{margin-bottom:0}
 /* Desde arriba del registro, a las líneas de sus números. */
-.reg-resumen-ir{font-size:14px;font-weight:600}
+.reg-resumen-ir{font-size:.875rem;font-weight:600}
 #reg-graficas-t{scroll-margin-top:70px}
 #reg-graficas-t:focus{outline:none}
 
@@ -1113,9 +1113,9 @@ h3{font-weight:700}
 
 
 /* --- Para qué es cada prueba (04-11) ---------------------------------- */
-.para-que{font-size:17px;color:var(--ink);margin:-4px 0 14px}
+.para-que{font-size:1.0625rem;color:var(--ink);margin:-4px 0 14px}
 .sin-malas{font-weight:600;color:var(--accent-3);margin:10px 0 12px}
-.apunte.tecnico{font-size:13px;margin:18px 0 0}
+.apunte.tecnico{font-size:.8125rem;margin:18px 0 0}
 
 /* --- «Me interesaría trabajar…» (04-11) -------------------------------- */
 .i-temas{border:0;padding:0;margin:14px 0 10px;min-width:0}
@@ -1126,7 +1126,7 @@ h3{font-weight:700}
 .i-tema:hover{background:var(--surface-2)}
 .i-tema input{margin-top:4px;flex:none;width:20px;height:20px;accent-color:var(--accent)}
 .i-tema-t{display:flex;flex-direction:column;gap:1px}
-.i-tema-d{font-size:14.5px;color:var(--ink-2)}
+.i-tema-d{font-size:.90625rem;color:var(--ink-2)}
 #i-hecho:focus{outline:none}
 
 /* --- Respirar conmigo (04-11) ------------------------------------------
@@ -1137,7 +1137,7 @@ h3{font-weight:700}
 .respira-dialogo{width:min(560px,calc(100vw - 16px))}
 .respira{text-align:center;margin:6px 0 16px}
 .respira-modos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 10px}
-.respira-modos button,.respira-acciones button,.anclaje button{font:inherit;font-size:15.5px;min-height:44px;padding:8px 16px;border-radius:999px;cursor:pointer;
+.respira-modos button,.respira-acciones button,.anclaje button{font:inherit;font-size:.96875rem;min-height:44px;padding:8px 16px;border-radius:999px;cursor:pointer;
   border:1.5px solid var(--borde-campo);background:var(--surface);color:var(--ink)}
 .respira-modos button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
 .respira-acciones button.principal,.anclaje button.principal{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:700}
@@ -1155,7 +1155,7 @@ h3{font-weight:700}
 .anclaje .an-t:focus{outline:none}
 .anclaje .acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 /* La eficiencia del sueño, debajo de la semana. */
-.reg-efi{font-size:13.5px;margin:6px 10px 10px}
+.reg-efi{font-size:.84375rem;margin:6px 10px 10px}
 
 /* =================================================================
    Mi espacio en tres apartados (11-11)
@@ -1166,8 +1166,8 @@ h3{font-weight:700}
 .solo-lector{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .apartado > h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .apartado > h2:focus{outline:none}
-.apartado > h2 .cuenta{font-family:var(--texto);font-size:15px;font-weight:600;color:var(--ink-2)}
-.sub-apartado{margin:22px 0 8px;font-size:17px}
+.apartado > h2 .cuenta{font-family:var(--texto);font-size:.9375rem;font-weight:600;color:var(--ink-2)}
+.sub-apartado{margin:22px 0 8px;font-size:1.0625rem}
 
 /* Los plegables: «Hechas · 4», «Para cuando lo necesites», cada sesión. */
 .plegable{margin-top:14px}
@@ -1183,7 +1183,7 @@ h3{font-weight:700}
 
 /* La semana de una diaria, de lunes a domingo: un punto por día. */
 .semana-puntos{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
-.semana-puntos .p{font-style:normal;font-size:11.5px;font-weight:700;width:22px;height:22px;border-radius:50%;
+.semana-puntos .p{font-style:normal;font-size:.71875rem;font-weight:700;width:22px;height:22px;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--line-strong);color:var(--muted)}
 .semana-puntos .p.si{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-3)}
 .semana-puntos .p.hoy{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink-2)}
@@ -1196,7 +1196,7 @@ h3{font-weight:700}
 
 /* «Lo que toca hoy» y el aviso de una línea. */
 .caja.hoy{padding:16px 18px}
-.caja.hoy > h2{margin:0 0 6px;font-size:19px}
+.caja.hoy > h2{margin:0 0 6px;font-size:1.1875rem}
 .hoy-lista{list-style:none;margin:0;padding:0}
 .hoy-cosa{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;
   padding:10px 0;border-top:1px solid var(--line)}
@@ -1212,19 +1212,19 @@ h3{font-weight:700}
 .grupo-sesion > summary{color:var(--ink);padding:10px 2px}
 .grupo-sesion .gs-fecha{font-family:var(--estrecha);color:var(--accent);min-width:58px}
 .grupo-sesion .gs-t{font-family:var(--estrecha);font-size:1.2rem}
-.grupo-sesion .gs-n{font-weight:500;font-size:14.5px;color:var(--muted)}
+.grupo-sesion .gs-n{font-weight:500;font-size:.90625rem;color:var(--muted)}
 .gs-cuerpo{padding:0 0 8px 12px;border-left:3px solid var(--accent-soft);margin:0 0 10px 4px}
 .gs-cuerpo .fila:last-child{border-bottom:0}
 
 /* --- Listas largas: buscador y ventana con su propio scroll --------- */
 .buscador{margin:6px 0 10px}
-.buscador label{display:block;font-weight:600;font-size:15px;margin:0 0 4px}
+.buscador label{display:block;font-weight:600;font-size:.9375rem;margin:0 0 4px}
 .buscador-fila{display:flex;gap:6px;align-items:stretch}
 .buscador input[type=search]{flex:1;min-width:0;min-height:44px;font:inherit;padding:8px 12px;border:1.5px solid var(--borde-campo);
   border-radius:var(--r-s);background:var(--surface);color:var(--ink)}
-.buscador-x{min-width:44px;min-height:44px;font:inherit;font-size:22px;line-height:1;border:1.5px solid var(--line-strong);
+.buscador-x{min-width:44px;min-height:44px;font:inherit;font-size:1.375rem;line-height:1;border:1.5px solid var(--line-strong);
   border-radius:var(--r-s);background:var(--surface);color:var(--ink-2);cursor:pointer}
-.buscador-cuenta{display:block;font-size:14px;color:var(--ink-2);margin-top:4px;min-height:1.3em}
+.buscador-cuenta{display:block;font-size:.875rem;color:var(--ink-2);margin-top:4px;min-height:1.3em}
 /* 11-11, 2.ª vuelta: la ventana medía hasta 560 px y no parecía una
    ventana. Ahora, unas cinco filas y media (--alto-ventana, que mide
    altoVentana() en index.php con las filas de verdad) y, abajo, un
@@ -1255,26 +1255,26 @@ h3{font-weight:700}
 /* El h2 dentro del «Ajustes y seguridad» plegable se lee como antes el
    texto en negrita: mismo tamaño, en la misma línea que el triángulo. */
 #c-accesos summary{min-height:44px;display:list-item}
-#c-accesos .sum-h{display:inline;font-family:var(--texto);font-size:16.5px;font-weight:700;margin:0}
+#c-accesos .sum-h{display:inline;font-family:var(--texto);font-size:1.03125rem;font-weight:700;margin:0}
 
 /* --- 11-11, noche: por tipo, por trimestre y la evolución ordenada -----------
    Los chips de tipo y de periodo: mismo aspecto, 44 px, el elegido con
    aria-pressed. */
 .filtros{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;align-items:center}
-.filtro{font:inherit;font-size:14.5px;font-weight:600;min-height:44px;padding:6px 14px;border-radius:99px;cursor:pointer;
+.filtro{font:inherit;font-size:.90625rem;font-weight:600;min-height:44px;padding:6px 14px;border-radius:99px;cursor:pointer;
   border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink-2)}
 .filtro[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-3)}
 .filtro:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
-.periodo-t{font-size:14.5px;font-weight:600;color:var(--ink-2);margin-right:4px}
+.periodo-t{font-size:.90625rem;font-weight:600;color:var(--ink-2);margin-right:4px}
 /* Los grupos: un plegable por tipo o por trimestre, con su contador. */
 .grupo-tipo,.grupo-trim{margin:0;border-top:1px solid var(--line)}
 .grupo-tipo > summary,.grupo-trim > summary{color:var(--ink);padding:8px 2px}
-.grupo-tipo .gs-n,.grupo-trim .gs-n,.ev-detalle .gs-n{font-weight:500;font-size:14.5px;color:var(--muted)}
+.grupo-tipo .gs-n,.grupo-trim .gs-n,.ev-detalle .gs-n{font-weight:500;font-size:.90625rem;color:var(--muted)}
 .grupo-tipo > .gs-cuerpo{border-left:3px solid var(--accent-soft);margin:0 0 10px 4px;padding:0 0 4px 12px}
 .grupo-trim > .grupo-sesion{margin-left:6px}
-.sub-apartado.por-tipo{font-size:15.5px;color:var(--ink-2);margin:18px 0 4px}
+.sub-apartado.por-tipo{font-size:.96875rem;color:var(--ink-2);margin:18px 0 4px}
 /* La evolución: arriba, una tarjeta por cuestionario. */
-.ev-h{font-size:19px;margin:0 0 10px}
+.ev-h{font-size:1.1875rem;margin:0 0 10px}
 /* Dos por fila también en el móvil: una debajo de otra, cinco tarjetas
    eran casi una pantalla y media antes de llegar a nada. */
 .ev-tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(9.25rem,100%),1fr));gap:10px;margin:0 0 12px}
@@ -1282,19 +1282,19 @@ h3{font-weight:700}
   padding:12px 14px;border:1.5px solid var(--line-strong);border-radius:var(--r-s);background:var(--surface);color:var(--ink);min-height:44px}
 .ev-tarjeta:hover{border-color:var(--accent)}
 .ev-tarjeta:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
-.ev-n{font-weight:700;font-size:15.5px}
-.ev-v{font-family:var(--estrecha);font-weight:800;font-size:28px;color:var(--accent);line-height:1.1}
-.ev-v small{font-family:var(--texto);font-size:14.5px;font-weight:600;color:var(--ink-2)}
-.ev-f,.ev-c{font-size:14px;color:var(--ink-2)}
+.ev-n{font-weight:700;font-size:.96875rem}
+.ev-v{font-family:var(--estrecha);font-weight:800;font-size:1.75rem;color:var(--accent);line-height:1.1}
+.ev-v small{font-family:var(--texto);font-size:.90625rem;font-weight:600;color:var(--ink-2)}
+.ev-f,.ev-c{font-size:.875rem;color:var(--ink-2)}
 .ev-tarjeta .chispa{display:block;width:100%;max-width:160px;height:26px;margin-top:4px}
 .ev-detalle{border-top:1px solid var(--line);margin:0}
-.ev-detalle > summary .g-nombre{margin:0;font-size:17px}
+.ev-detalle > summary .g-nombre{margin:0;font-size:1.0625rem}
 .ev-detalle > .grafica{border-bottom:0;margin-bottom:6px}
 /* La tabla de medidas, en su ventana: unas seis filas a la vista. */
 .tabla-ventana{max-height:15.5rem;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);
   border-radius:var(--r-s);margin:10px 0 4px;background:var(--surface)}
 .tabla-ventana:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
-.tabla-medidas{border-collapse:collapse;width:100%;font-size:15px}
+.tabla-medidas{border-collapse:collapse;width:100%;font-size:.9375rem}
 .tabla-medidas th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-weight:600;padding:7px 12px}
 .tabla-medidas td{padding:7px 12px;border-top:1px solid var(--line)}
 .tabla-medidas td:last-child,.tabla-medidas th:last-child{text-align:right}
@@ -1312,15 +1312,15 @@ h3{font-weight:700}
    objetivo, como los demás subapartados; el primero, pegado al título. */
 .ob-grupo > .sub-apartado{margin:18px 0 6px}
 .ob-grupo:first-child > .sub-apartado{margin-top:6px}
-.ob-h{font-size:17.5px;color:var(--ink)}
-.semana-h{font-size:17.5px}
+.ob-h{font-size:1.09375rem;color:var(--ink)}
+.semana-h{font-size:1.09375rem}
 .fila .texto p.para-objetivo{color:var(--ink-2)}
 
 /* 10-12: el cuestionario personal. Cada frase, sus 7 opciones con su
    número y su ancla entera: en el móvil, una debajo de otra (las anclas
    no caben en una fila); desde 720 px, en fila. */
 .cp-item{border:1px solid var(--line);margin:0 0 14px;padding:12px 14px}
-.cp-item legend{font-weight:600;font-size:17px;padding:0 4px;line-height:1.35}
+.cp-item legend{font-weight:600;font-size:1.0625rem;padding:0 4px;line-height:1.35}
 .cp-item.falta{border-color:var(--aviso);box-shadow:0 0 0 2px var(--aviso)}
 .cp-ops{display:grid;gap:6px;margin-top:6px}
 .cp-op{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
@@ -1330,7 +1330,7 @@ h3{font-weight:700}
 @media (min-width:720px){
   .cp-ops{grid-template-columns:repeat(7,1fr)}
   .cp-op{flex-direction:column;justify-content:flex-start;text-align:center;gap:4px;padding:8px 4px}
-  .cp-op .cp-a{font-size:13px;line-height:1.25}
+  .cp-op .cp-a{font-size:.8125rem;line-height:1.25}
 }
 
 /* 10-12: el temporizador (arriba, también al bajar por la ficha), «Apuntar»
@@ -1342,11 +1342,11 @@ h3{font-weight:700}
 .temporizador.acabado{background:var(--surface);border-color:var(--accent-3)}
 .temporizador.acabado .temp-dice{color:var(--ink);font-weight:600}
 .reg-rapido{margin:0 0 12px}
-.reg-rapido-b{width:100%;font-size:18px;min-height:52px}
+.reg-rapido-b{width:100%;font-size:1.125rem;min-height:52px}
 .reg-rapido-f .campo-h input{width:100%}
 .reg-rato-b{margin-top:4px}
 .reg-rato{margin:0 0 18px}
-.reg-rato .rato-que{margin:8px 0 12px;padding:10px 14px;border-left:4px solid var(--accent);background:var(--surface-2);font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.reg-rato .rato-que{margin:8px 0 12px;padding:10px 14px;border-left:4px solid var(--accent);background:var(--surface-2);font-size:1.125rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .reg-extras{margin:12px 0;padding:8px 12px;border:1px dashed var(--line-strong);border-radius:var(--r-s)}
 .reg-extras summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .reg-extras dt{font-weight:600;margin-top:6px}
@@ -1363,7 +1363,7 @@ h3{font-weight:700}
 
 /* --- El consentimiento v3 (29-12): las casillas dentro del texto, lo
    marcado antes de firmar, el aviso con dos botones iguales y los permisos. */
-.texto-v3 h4{margin:18px 0 6px;font-size:16px}
+.texto-v3 h4{margin:18px 0 6px;font-size:1rem}
 .texto-v3 .v3-puntos{list-style:disc;padding-left:22px}
 .texto-v3 .v3-rotulo{margin:20px 0 6px}
 .v3-grupo{margin:4px 0 16px}
@@ -1382,7 +1382,7 @@ h3{font-weight:700}
 .pd-botones{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
 .pd-botones .boton{width:100%;min-height:48px}
 @media (max-width:460px){.pd-botones{grid-template-columns:1fr}}
-.permiso-de{margin:14px 0 2px;font-size:16px}
+.permiso-de{margin:14px 0 2px;font-size:1rem}
 #ci-acredita{max-width:100%}
 
 /* 29-12: la ayuda del 024/112 después de enviar un cuestionario. */
@@ -1401,20 +1401,37 @@ h3{font-weight:700}
 .bienvenida p{margin:0 0 8px}
 .bienvenida .enlace-boton{min-height:44px}
 .t-huecos{margin-top:16px}
-.ev-l{font-size:14.5px;font-weight:600;color:var(--ink);margin-top:2px}
+.ev-l{font-size:.90625rem;font-weight:600;color:var(--ink);margin-top:2px}
 /* En el móvil, ninguna lista con su propio desplazamiento: se pelea con el
    de la página. En pantallas anchas, la ventana de siempre. */
 @media (max-width:699px){.con-ventana{max-height:none;overflow:visible;border:0;padding:0;background:none}.con-ventana::after{display:none}}
 /* El plan de seguridad, para leer. */
 .pl-paso{padding:18px 0;border-top:1px solid var(--line)}
 .pl-paso .apartado-h{margin:0 0 10px}
-.pl-lista{margin:0;padding-left:22px;font-size:18px;line-height:1.5}
+.pl-lista{margin:0;padding-left:22px;font-size:1.125rem;line-height:1.5}
 .pl-lista li + li{margin-top:6px}
-.pl-texto{margin:0;font-size:18px;line-height:1.5}
+.pl-texto{margin:0;font-size:1.125rem;line-height:1.5}
 .pl-persona{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0}
 .pl-persona + .pl-persona{border-top:1px solid var(--line)}
 .pl-quien{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
-.pl-quien strong{font-size:18px}
+.pl-quien strong{font-size:1.125rem}
 .pl-quien span{color:var(--ink-2)}
 .pl-persona .boton{flex:0 0 auto;min-height:48px;display:inline-flex;align-items:center}
 .pl-cambiar{margin:14px 0 18px}
+
+/* ===== 29-12, segunda vuelta de la auditoría ===== */
+/* La letra, en rem: antes los títulos crecían con el tamaño que la persona
+   elige en su navegador y el texto no. */
+.con-ver{position:relative;display:block}
+.con-ver input{padding-right:78px}
+.ver-clave{position:absolute;right:4px;top:0;bottom:0;margin:auto 0;height:44px;min-width:64px;padding:0 10px;border:0;background:none;
+  font:inherit;font-size:.9375rem;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.cambiar{margin:4px 0 10px;max-width:26rem}
+/* En su sitio y pegada arriba al bajar: abajo tapaba «Enviar» y «Actualizar». */
+.tira{position:sticky;top:66px;z-index:4;margin:0 0 16px;padding:12px 16px;
+  background:var(--aviso-soft);color:#5C390E;border:1.5px solid #7B4D13;border-radius:var(--r-s);box-shadow:0 6px 24px rgba(37,35,31,.18)}
+.tira p{margin:0;max-width:none;color:#5C390E;font-size:.9688rem}
+.tira p + p{margin-top:10px}
+.tira strong{color:#5C390E}
+.tarjeta-ir{grid-template-columns:minmax(0,1fr) auto}
+.tarjeta-ir h2,.tarjeta-ir strong{overflow-wrap:anywhere;hyphens:auto}

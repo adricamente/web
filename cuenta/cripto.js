@@ -285,20 +285,28 @@ export function olvidarPrivada(privada) {
 }
 
 /** Engancha el borrado a los tres momentos. Devuelve cómo desengancharlo. */
-export function vigilarSesion(dameLaPrivada, minutosInactividad = 15) {
-  let reloj;
+/* 29-12: `avisa(true)` dos minutos antes de borrar y `avisa(false)` en cuanto
+   toca algo. Opcional: sin él, igual que antes. */
+export function vigilarSesion(dameLaPrivada, minutosInactividad = 15, avisa = null) {
+  let reloj, previo, avisado = false;
   const borrar = () => { const p = dameLaPrivada(); if (p) olvidarPrivada(p); };
   const rearmar = () => {
-    clearTimeout(reloj);
+    clearTimeout(reloj); clearTimeout(previo);
+    if (avisado) { avisado = false; avisa(false); }
     reloj = setTimeout(borrar, minutosInactividad * 60 * 1000);
+    if (avisa) previo = setTimeout(() => { avisado = true; avisa(true); }, (minutosInactividad - 2) * 60 * 1000);
   };
   const eventos = ['mousedown', 'keydown', 'touchstart', 'scroll'];
   eventos.forEach((e) => document.addEventListener(e, rearmar, { passive: true }));
+  /* 29-12: un audio guiado sonando también es estar: sin tocar la pantalla,
+     uno largo se cortaba a los 15 minutos. */
+  document.addEventListener('timeupdate', rearmar, true);
   window.addEventListener('pagehide', borrar);
   rearmar();
   return () => {
-    clearTimeout(reloj);
+    clearTimeout(reloj); clearTimeout(previo);
     eventos.forEach((e) => document.removeEventListener(e, rearmar));
+    document.removeEventListener('timeupdate', rearmar, true);
     window.removeEventListener('pagehide', borrar);
   };
 }

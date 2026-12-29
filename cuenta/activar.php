@@ -84,7 +84,9 @@ $cuerpo = <<<HTML
         documentos y cuestionarios de tu tratamiento.</li>
         <li><strong>Qué se guarda en el servidor:</strong> tu correo, una
         versión transformada de tu contraseña que no permite recuperarla,
-        la fecha de cada entrada y tus documentos <strong>cifrados de
+        la fecha de cada entrada y de lo que haces en la cuenta (por
+        ejemplo, un intento fallido, un cambio de contraseña o el envío de
+        un mensaje) y tus documentos <strong>cifrados de
         extremo a extremo</strong>: el servidor no puede leerlos.</li>
         <li><strong>Quién más interviene:</strong> Hostinger, que aloja el
         portal, y Google (Google Workspace), desde cuya cuenta
@@ -181,7 +183,7 @@ $('f').addEventListener('submit', async (ev) => {
       body: JSON.stringify({
         papel, sal: id.sal, auth: id.auth,
         publica: id.publica, envuelta: id.privadaEnvuelta,
-        aviso: 'portal-v3',
+        aviso: 'portal-v4',
       }),
     });
     const j = await r.json().catch(() => ({}));

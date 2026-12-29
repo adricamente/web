@@ -230,6 +230,9 @@ function adr_db(array $ADR): PDO {
                pendiente. Sirve para no mandarle cuatro correos seguidos
                cuando se le asignan cuatro cosas en un minuto. */
             'ultimo_aviso' => 'TEXT',
+            /* 29-12: desde cuándo valen sus sesiones (segundos). Se pone al
+               cambiar o restablecer la contraseña; ver adr_sesion(). */
+            'sesion_desde' => 'INTEGER',
             /* «portal-v1 2026-10-05T…»: la versión de la información de
                protección de datos que aceptó al activar, y cuándo. */
             'aviso_privacidad' => 'TEXT',

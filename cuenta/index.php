@@ -73,7 +73,16 @@ if ($t_acceso !== '' && preg_match('/^[A-Za-z0-9_-]{30,64}$/', $t_acceso)) {
 /* 29-12 (auditoría): quien acaba de crear la cuenta llega aquí con
    ?nueva=1 y no ha recargado nada: «tu sesión sigue abierta» le sonaba a
    error. Se le dice lo que pasa. */
-$aviso_sigue = !$sigue ? '' : ((string)($_GET['nueva'] ?? '') === '1' ? '
+$nueva = (string)($_GET['nueva'] ?? '');
+$aviso_sigue = !$sigue ? '' : ($nueva === '2' ? '
+    <div class="nota bien">
+      <p><strong>Contraseña cambiada.</strong> Entra con la nueva: así compruebas
+      hoy que la recuerdas.</p>
+    </div>' : (isset($_GET['cerrada']) ? '
+    <div class="nota info">
+      <p><strong>Tu cuenta se ha bloqueado sola,</strong> por seguridad, tras 15 minutos
+      sin usarla. Escribe tu contraseña para volver.</p>
+    </div>' : ($nueva === '1' ? '
     <div class="nota bien">
       <p><strong>Tu cuenta ya está creada.</strong> Entra con la contraseña que
       acabas de elegir: así compruebas hoy que la recuerdas.</p>
@@ -83,7 +92,7 @@ $aviso_sigue = !$sigue ? '' : ((string)($_GET['nueva'] ?? '') === '1' ? '
       contraseña: tu llave no se guarda en este dispositivo, así que al
       recargar hay que volver a construirla. Es a propósito — si se
       guardara, quien cogiera este móvil entraría sin saberla.</p>
-    </div>');
+    </div>')));
 
 $cuerpo = <<<HTML
 <!-- Las vistas. Solo una visible cada vez; el guion las cambia sin
@@ -148,6 +157,13 @@ $cuerpo .= <<<'HTML'
      que llevan a los tres apartados de «Mi espacio» y a la evolución; al
      final, pagos y ajustes. Móvil primero: en una pantalla de 390 px, lo
      de arriba es lo que se ve. -->
+<!-- 29-12 (segunda vuelta): sin conexión, un mensaje no se enviaba y la
+     pantalla no decía nada. Lo enciende y lo apaga api(). -->
+<div class="tira" id="sin-red" role="status" hidden></div>
+<!-- Dos minutos antes de cerrarse sola. Tocar cualquier cosa ya la apaga;
+     el botón es para que se sepa. -->
+<div class="tira" id="se-cierra" role="alert" hidden></div>
+
 <section id="v-panel" class="vista" hidden>
   <!-- Cuatro pestañas, una a la vez, como una aplicación: Hoy, Mi
        espacio (#tareas), Evolución y Mensajes. No son páginas distintas (una
@@ -475,9 +491,24 @@ $cuerpo .= <<<'HTML'
            colgaba directamente del h1. -->
       <summary><h2 class="sum-h">Ajustes y seguridad</h2></summary>
       <p class="apunte">Las últimas entradas en tu cuenta. Si ves una que no
-      reconoces, cambia la contraseña y escríbeme.</p>
+      reconoces, cambia la contraseña y escríbeme cuanto antes. Al cambiarla se cierran las
+      demás sesiones.</p>
       <ul id="accesos" class="accesos"></ul>
-      <p style="margin-top:14px"><a href="clave.php?olvide=1">Cambiar la contraseña</a></p>
+      <p style="margin-top:14px"><button class="enlace-boton" type="button" id="b-cambiar" aria-expanded="false" aria-controls="f-cambiar">Cambiar la contraseña</button></p>
+      <form id="f-cambiar" class="cambiar" hidden novalidate>
+        <p class="apunte">Todo lo que tienes aquí se queda como está.</p>
+        <input type="email" id="cc-correo" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+        <div class="campo"><label for="cc-actual">La contraseña de ahora</label>
+          <input type="password" id="cc-actual" autocomplete="current-password"></div>
+        <div class="campo"><label for="cc-1">La nueva</label>
+          <input type="password" id="cc-1" autocomplete="new-password" aria-describedby="cc-pista">
+          <p class="pista" id="cc-pista">Diez caracteres como mínimo. Tres palabras que no vayan juntas en ninguna frase valen más que una palabra con símbolos.</p></div>
+        <div class="campo"><label for="cc-2">La nueva, otra vez</label>
+          <input type="password" id="cc-2" autocomplete="new-password"></div>
+        <p><button class="boton" id="cc-ok" type="submit">Cambiarla</button></p>
+        <p class="apunte">¿No recuerdas la de ahora? <a href="clave.php?olvide=1">Pide un enlace para poner otra</a>.</p>
+      </form>
+      <p class="apunte" id="cc-estado" role="status"></p>
       <!-- La misma explicación que el aviso de arriba, siempre aquí, para
            quien lo cerró. No sale si Adrián lo ha apagado para esta
            persona. -->
@@ -904,7 +935,7 @@ HTML;
 
 $guion = adr_sodio() . <<<'HTML'
 <script type="module">
-import { listo, entrarConServidor, abrirDelMac, sellarHaciaElMac, vigilarSesion, olvidarPrivada }
+import { listo, entrarConServidor, abrirDelMac, sellarHaciaElMac, vigilarSesion, olvidarPrivada, cambiarContrasena }
   from './cripto.js';
 
 /* --- Lo que se queda aquí dentro y no sale ---------------------------
@@ -918,6 +949,7 @@ import { listo, entrarConServidor, abrirDelMac, sellarHaciaElMac, vigilarSesion,
    tenga el aparato desbloqueado tiene problemas mayores que éste.
    Reduce la ventana; no la cierra. */
 let privada = null;
+let POR_TIEMPO = false;   // 29-12: se está cerrando por no tocar nada
 let miPublica = null;
 let miV = null;
 let macPublica = null;
@@ -1022,10 +1054,25 @@ async function api(a, d) {
   const o = d ? { method: 'POST', headers: { 'content-type': 'application/json' },
                   body: JSON.stringify(d) }
               : { method: 'GET' };
-  const r = await fetch('api.php?a=' + a, o);
+  let r;
+  try { r = await fetch('api.php?a=' + a, o); }
+  catch (_) { avisaRed('Sin conexión.'); throw new Error('SIN_RED'); }
   const j = await r.json().catch(() => ({}));
-  return { ok: r.ok, j };
+  if (r.status < 500) avisaRed(null);
+  return { ok: r.ok, estado: r.status, j };
 }
+/* Una tira fija mientras no haya conexión. No dice «no se ha guardado»
+   porque no se sabe: la respuesta pudo perderse a la vuelta. */
+function avisaRed(que) {
+  const t = $('sin-red');
+  if (!que) { t.hidden = true; return; }
+  t.hidden = false;
+  t.innerHTML = '<p><strong></strong> Puede que lo último no se haya guardado ni enviado. No cierres esta página: vuelve a intentarlo en un momento.</p>';
+  t.querySelector('strong').textContent = que;
+}
+window.addEventListener('online', () => avisaRed(null));
+/* Lo que no recogía nadie: la tira ya lo ha dicho. */
+window.addEventListener('unhandledrejection', (ev) => { if (ev.reason && ev.reason.message === 'SIN_RED') ev.preventDefault(); });
 
 /* --- Entrar ---------------------------------------------------------- */
 $('f-entrar').addEventListener('submit', async (ev) => {
@@ -1044,7 +1091,7 @@ $('f-entrar').addEventListener('submit', async (ev) => {
        esto falla más abajo igual que una contraseña mala. Desde aquí no
        se distingue, que es justo el objetivo. */
     const s = await api('sal', { correo });
-    if (!s.j.sal) { falla('No hemos podido conectar. Inténtalo otra vez.'); return; }
+    if (!s.j.sal) throw new Error(s.estado === 429 ? 'ESPERA' : 'SIN_RED');
 
     /* Argon2id tarda: en un móvil de gama baja, medio segundo largo. Un
        botón que no dice nada durante medio segundo se pulsa otra vez. */
@@ -1061,7 +1108,7 @@ $('f-entrar').addEventListener('submit', async (ev) => {
     let irA = null;
     privada = await entrarConServidor(clave, s.j.sal, async (auth) => {
       const e = await api('entrar', acceso ? { correo, auth, acceso } : { correo, auth });
-      if (!e.ok) throw new Error(e.j.error || 'no');
+      if (!e.ok) throw new Error(e.estado === 429 ? 'ESPERA' : e.estado >= 500 ? 'SIN_RED' : 'no');
       irA = e.j.ir || null;
       return e.j.envuelta;
     });
@@ -1078,9 +1125,14 @@ $('f-entrar').addEventListener('submit', async (ev) => {
     vigilarSesion(() => {
       const p = privada;
       privada = null;
-      if (p) setTimeout(() => location.reload(), 0);
+      if (p) setTimeout(() => { if (POR_TIEMPO) location.replace('index.php?cerrada=1' + location.hash); else location.reload(); }, 0);
       return p;
-    }, 15);
+    }, 15, (cerca) => {
+      POR_TIEMPO = cerca;
+      const t = $('se-cierra'); t.hidden = !cerca;
+      if (!cerca) return;
+      t.innerHTML = '<p><strong>¿Sigues ahí?</strong> Por seguridad, tu cuenta se bloquea en 2 minutos. Lo que no hayas enviado o guardado se perderá.</p><p><button class="boton" type="button">Sigo aquí</button></p>';
+    });
 
     await panel();
     /* Recién activada (activar.php manda aquí con ?nueva=1): lo primero
@@ -1098,7 +1150,7 @@ $('f-entrar').addEventListener('submit', async (ev) => {
       }
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
       if (CIP.falta && CIP.id) await abrirFirma(CIP.id, CIP.titulo);
-    } else if (acceso) {
+    } else if (acceso || location.search) {
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
     }
 
@@ -1110,6 +1162,12 @@ $('f-entrar').addEventListener('submit', async (ev) => {
          mandarla a «revisa tu contraseña» sería mandarla a arreglar lo
          que no está roto. */
       falla('Has entrado, pero no hemos podido abrir tu llave. Escríbeme y lo miro: no es culpa tuya y no has perdido nada.');
+    } else if (m === 'SIN_RED') {
+      falla('No hay conexión, o la web no responde ahora mismo. Tu contraseña no tiene nada que ver: inténtalo otra vez en un momento.');
+    } else if (m === 'ESPERA') {
+      /* 29-12: con el freno puesto, la contraseña BUENA recibía «revisa la
+         contraseña», y acababa pidiendo otra que no necesitaba. */
+      falla('Demasiados intentos seguidos. Espera 15 minutos y prueba otra vez: por seguridad, hasta entonces no se puede entrar ni con la contraseña buena. Si estás en peligro, no esperes: llama al 024 o al 112 (fuera de España, al 112).');
     } else {
       falla('No hemos podido entrar. Revisa el correo y la contraseña.');
     }
@@ -1158,7 +1216,12 @@ async function panel() {
      dedo rápido puede pulsar un botón que ya no existe. */
   $('panel-estado').textContent = '';
   const r = await api('mios');
-  if (!r.ok) { location.reload(); return; }
+  /* Sin sesión, a entrar. Si lo que falla es el servidor, no se recarga: se
+     llevaría lo que tuviera escrito y le pediría la contraseña para nada. */
+  if (!r.ok) {
+    if (r.estado < 500) { location.reload(); return; }
+    avisaRed('La web no responde ahora mismo.'); throw new Error('SIN_RED');
+  }
   ver('v-panel');
   pestana(location.hash.slice(1));
   miPublica = r.j.publica || null;
@@ -2763,6 +2826,8 @@ $('m-archivo').addEventListener('change', () => {
   const f = $('m-archivo').files && $('m-archivo').files[0];
   $('m-archivo-nombre').textContent = f ? '📎 ' + f.name : 'Foto, PDF o documento, hasta 15 MB. Va cifrado.';
 });
+/* Encima sigue diciendo «Lo voy a leer», y si no ha salido no es verdad. */
+const NO_SALE_RIESGO = 'No se ha podido enviar: no lo he recibido. Lo que has escrito sigue aquí. Si ahora mismo estás en peligro, no esperes a que salga: llama al 024 o al 112 (fuera de España, al 112).';
 $('m-enviar').addEventListener('click', async () => {
   const texto = $('m-texto').value.trim();
   const f = $('m-archivo').files && $('m-archivo').files[0];
@@ -2770,6 +2835,7 @@ $('m-enviar').addEventListener('click', async () => {
   if (suenaARiesgo(texto)) $('m-auxilio').hidden = false;
   $('m-enviar').disabled = true;
   $('m-estado').textContent = f ? 'Preparando el archivo…' : '';
+  let enviado = false;
   try {
     let adjunto = null;
     if (f) {
@@ -2792,12 +2858,21 @@ $('m-enviar').addEventListener('click', async () => {
                                      adjunto: adjunto ? adjunto.nombre : null,
                                      adjunto_tamano: adjunto ? adjunto.tamano : null }, miPublica);
     const r = await api('escribir', { cifrado, copia, adjunto: !!adjunto });
-    if (!r.ok) { $('m-estado').textContent = (r.j && r.j.error) ? 'No se ha podido enviar: ' + r.j.error + '.' : 'No se ha podido enviar.'; return; }
+    if (!r.ok) {
+      $('m-estado').textContent = suenaARiesgo(texto) ? NO_SALE_RIESGO
+        : r.j.error === 'despacio' ? 'Has enviado muchos mensajes seguidos. Espera un poco: lo escrito sigue aquí.'
+        : r.j.error === 'demasiados archivos hoy' ? 'Has mandado muchos archivos hoy. Prueba mañana, o mándalo sin archivo.'
+        : 'No se ha podido enviar. Lo que has escrito sigue aquí: inténtalo otra vez.';
+      return;
+    }
+    enviado = true;
     $('m-texto').value = '';
     $('m-archivo').value = '';
     $('m-archivo-nombre').textContent = 'Foto, PDF o documento, hasta 15 MB. Va cifrado.';
     $('m-estado').textContent = 'Enviado. Lo leeré en mi horario de consulta.';
     await panel();
+  } catch (_) {
+    if (!enviado) $('m-estado').textContent = suenaARiesgo(texto) ? NO_SALE_RIESGO : 'No se ha podido enviar. Lo que has escrito sigue aquí: inténtalo otra vez.';
   } finally { $('m-enviar').disabled = false; }
 });
 
@@ -3382,8 +3457,9 @@ $('s-firmar').addEventListener('click', async () => {
           return c.j.envuelta;
         });
         olvidarPrivada(otra);
-      } catch (_) {
-        $('s-estado').textContent = 'La contraseña no es correcta.'; $('s-clave').focus(); return;
+      } catch (e) {
+        $('s-estado').textContent = e && e.message === 'SIN_RED' ? 'No hay conexión. No has firmado nada: inténtalo otra vez.' : 'La contraseña no es correcta.';
+        $('s-clave').focus(); return;
       } finally { $('s-clave').value = ''; }
     }
     const firmado_en = ahoraLocal();
@@ -3913,8 +3989,8 @@ async function frEnviar() {
    no por querer ver si ha llegado algo. */
 $('refrescar').addEventListener('click', async () => {
   $('panel-estado').textContent = 'Mirando…';
-  await panel();
-  $('panel-estado').textContent = 'Al día.';
+  try { await panel(); $('panel-estado').textContent = 'Al día.'; }
+  catch (_) { $('panel-estado').textContent = 'No se ha podido actualizar.'; }
 });
 
 async function abrir(id, titulo, clase, doc) {
@@ -3940,7 +4016,7 @@ async function abrir(id, titulo, clase, doc) {
     const texto = (typeof d === 'string') ? d : (d.texto || JSON.stringify(d, null, 1));
     /* El v3, con sus casillas como las dejó. */
     if (d && d.consentimiento && d.firma) pintaV3($('doc-cuerpo'), texto, d.consentimiento, { permisos: d.firma.casillas, quiere: d.firma.empezar });
-    else { $('doc-cuerpo').classList.remove('texto-v3'); pintaTexto($('doc-cuerpo'), texto); }
+    else { $('doc-cuerpo').classList.remove('texto-v3'); (clase === 'sesion' ? pintaSesion : pintaTexto)($('doc-cuerpo'), texto); }
     if (doc && doc.firmado) {
       const f = (usaCopia && d.firma) || {};
       const cuando = f.firmado_en || doc.firmado;
@@ -4009,6 +4085,23 @@ $('doc-imprimir').addEventListener('click', () => {
    pantallas. Esto lo parte en piezas SOLO para verlo: la cadena no se
    toca, y la huella de la firma se calcula sobre ella, no sobre lo
    pintado. Todo con textContent: nada de lo que llega se pega como HTML. */
+/* 29-12: un resumen de sesión son apartados cortos («Lo que vimos», «Para
+   esta semana»). Con pintaTexto solo el primero salía como título, su texto
+   en gris, y el resto se pegaba al párrafo. Título es una línea corta, tras
+   un hueco, sin punto final y con texto justo debajo. */
+function pintaSesion(caja, texto) {
+  const L = String(texto).replace(/\r\n?/g, '\n').split('\n').map(l => l.trim());
+  const esT = (i) => L[i] && L[i].length <= 60 && (i === 0 || !L[i - 1]) && !!L[i + 1] && !/[.!?…:;,]$/.test(L[i]) && !/^([-•]|\d+\.|[a-z]\)|#)/.test(L[i]);
+  if (!L.some((_, i) => esT(i))) { pintaTexto(caja, texto); return; }
+  caja.replaceChildren(); caja.classList.add('texto-largo');
+  let p = null, ul = null;
+  L.forEach((t, i) => {
+    if (!t) { p = ul = null; return; }
+    if (esT(i) || /^#{1,3}\s/.test(t)) { caja.append(el('h2', 'doc-t', t.replace(/^#+\s*/, ''))); p = ul = null; return; }
+    if (/^([-•]|\d+\.)\s/.test(t)) { if (!ul) { ul = el('ul', 'apartados'); caja.append(ul); } ul.append(el('li', null, t.replace(/^[-•]\s/, ''))); p = null; return; }
+    if (p) p.textContent += '\n' + t; else { p = el('p', null, t); caja.append(p); ul = null; }
+  });
+}
 function pintaTexto(caja, texto) {
   caja.replaceChildren();
   caja.classList.add('texto-largo');
@@ -4310,7 +4403,8 @@ function lectura(m) {
   if (dif > 0) {
     return 'De ' + a + ' a ' + z + ': ' + cuanto + ', y eso ya pasa de lo ' +
            'que el cuestionario puede confundir con ruido (' + cf + ' puntos). ' +
-           'Es un cambio real, y en la buena dirección.';
+           /* Con pregunta de riesgo, solo el hecho (ver lecturaCorta). */
+           (CON_PREGUNTA_RIESGO.test(m.instrumento || '') ? 'Es un cambio real. Lo vemos en sesión.' : 'Es un cambio real, y en la buena dirección.');
   }
   return 'De ' + a + ' a ' + z + ': ' + cuanto + ', y es más de lo ' +
          'que se explica por el propio cuestionario (' + cf + ' puntos). Lo hablamos.';
@@ -4331,7 +4425,7 @@ function desdeElPrincipio(m) {
 /* 29-12 (auditoría): lo mismo que la lectura de abajo, en una línea, para la
    tarjeta: arriba solo había «14 sobre 40», sin decir si eso es mejor. Las
    mismas reglas: sin cambio fiable, o con menos de dos medidas, no se dice nada. */
-const CON_PREGUNTA_RIESGO = /^(PHQ-9|CORE-10|CORE-OM|CAPE-42|FSCRS|MSI-BPD|Plutchik|C-SSRS)/i;
+const CON_PREGUNTA_RIESGO = /^(PHQ-9|CORE-10|CORE-OM|MADRS|CAPE-42|FSCRS|MSI-BPD|Plutchik|C-SSRS)/i;
 function lecturaCorta(m) {
   const pts = m.puntos || [], cf = Number(m.cambio_fiable);
   if (pts.length < 2 || m.cambio_fiable == null || !(cf > 0)) return null;
@@ -7542,6 +7636,52 @@ function buscaPlan(copias, v) {
 }
 $('b-plan').addEventListener('click', () => { if (PLAN_TAREA) abrirHerramienta(PLAN_TAREA); else if (PLAN) abrirCopia(PLAN); });
 
+/* --- Cambiar la contraseña sin perder nada (29-12) ----------------------- */
+$('b-cambiar').addEventListener('click', () => {
+  const f = $('f-cambiar'), abre = f.hidden;
+  f.hidden = !abre; $('b-cambiar').setAttribute('aria-expanded', String(abre)); $('cc-estado').textContent = '';
+  if (abre) { $('cc-correo').value = miCorreo || ''; $('cc-actual').focus(); }
+});
+$('f-cambiar').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const actual = $('cc-actual').value, n1 = $('cc-1').value, est = $('cc-estado');
+  const no = (t, c) => { est.textContent = t; $(c).focus(); };
+  if (!actual) return no('Falta la contraseña de ahora.', 'cc-actual');
+  if (n1.length < 10) return no('La nueva necesita al menos diez caracteres.', 'cc-1');
+  if (n1 !== $('cc-2').value) return no('Las dos nuevas no son la misma.', 'cc-2');
+  if (n1 === actual) return no('La nueva es igual que la de ahora.', 'cc-1');
+  $('cc-ok').disabled = true; est.textContent = 'Cambiándola…';
+  let mandada = false;
+  try {
+    const s = await api('sal', { correo: miCorreo });
+    if (!s.j.sal) throw new Error('SIN_RED');
+    let authViejo = null;
+    const llave = await entrarConServidor(actual, s.j.sal, async (auth) => {
+      const r = await api('cambiar_clave', { actual: auth });
+      if (!r.ok) throw new Error(r.estado === 429 ? 'ESPERA' : r.estado === 403 ? 'NO_ES' : 'SIN_RED');
+      authViejo = auth; return r.j.envuelta;
+    });
+    const n = await cambiarContrasena(llave, n1);
+    /* Antes de mandarla: ¿la nueva abre de verdad la misma llave? Si no,
+       no se toca nada. Guardar una que no abre sería dejarla fuera. */
+    const prueba = await entrarConServidor(n1, n.sal, async () => n.privadaEnvuelta);
+    const igual = prueba.length === llave.length && prueba.every((x, i) => x === llave[i]);
+    olvidarPrivada(prueba); olvidarPrivada(llave);
+    if (!igual) throw new Error('NO_ABRE');
+    mandada = true;
+    const r = await api('cambiar_clave', { actual: authViejo, sal: n.sal, auth: n.auth, envuelta: n.privadaEnvuelta });
+    if (!r.ok) { if (r.estado !== 409 && r.estado < 500) mandada = false; throw new Error('no'); }
+    $('f-cambiar').reset(); $('f-cambiar').hidden = true; $('b-cambiar').setAttribute('aria-expanded', 'false');
+    est.textContent = 'Contraseña cambiada. La próxima vez, entra con la nueva.';
+    $('b-cambiar').focus();
+  } catch (e) {
+    const m = e && e.message;
+    est.textContent = mandada ? 'No sé si se ha llegado a guardar. La próxima vez prueba con la nueva y, si no entra, con la de antes.'
+      : m === 'NO_ES' ? 'La contraseña de ahora no es esa. No se ha cambiado nada.'
+      : m === 'ESPERA' ? 'Demasiados intentos seguidos. Espera 15 minutos. No se ha cambiado nada.'
+      : 'No se ha podido cambiar: sigue valiendo la de ahora. Inténtalo otra vez.';
+  } finally { $('cc-ok').disabled = false; }
+});
 $('c-accesos').addEventListener('toggle', async () => {
   if (!$('c-accesos').open) return;
   const r = await api('accesos');

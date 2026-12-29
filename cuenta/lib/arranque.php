@@ -163,7 +163,8 @@ function adr_json(array $d, int $codigo = 200): never {
 /** El cuerpo de una petición JSON, o array vacío. */
 /* La versión de la información de protección de datos de la pantalla
    de activación. Si se cambia el texto de activar.php, se sube esto. */
-const ADR_AVISO_V = 'portal-v3';  // v2 (09-10): los correos salen por Google (hola@), no por Brevo.
+const ADR_AVISO_V = 'portal-v4';  // v4 (29-12): qué se apunta en el registro, dicho entero.
+                                  // v2 (09-10): los correos salen por Google (hola@), no por Brevo.
                                   // v3 (14-12): también la autoridad de datos del país de la UE donde vive (RGPD, art. 77).
 
 function adr_entrada(): array {

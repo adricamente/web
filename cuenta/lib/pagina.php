@@ -65,6 +65,7 @@ function adr_pagina(string $titulo, string $cuerpo, string $guion = '',
 ', $nav, '
 <main id="principal">', $cuerpo, '</main>
 ', $guion, '
+<script src="ver-clave.js?v=', @filemtime(__DIR__ . '/../ver-clave.js'), '"></script>
 </body>
 </html>';
     exit;

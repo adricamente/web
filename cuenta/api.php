@@ -415,8 +415,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-29g';
-const ADR_ACCIONES_NUEVAS = ['cuestionario:a_medias', 'plan:para_leer', 'cuestionario:ayuda_al_enviar', 'historial:atras', 'firma:documento_ue', 'datos_tercero', 'reserva_tercero', 'cerrar_cuenta_vacia', 'pagos:tercero_50', 'estado_pagos:servicio', 'invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-29h';
+const ADR_ACCIONES_NUEVAS = ['cambiar_clave', 'cuenta:sin_conexion', 'cuestionario:a_medias', 'plan:para_leer', 'cuestionario:ayuda_al_enviar', 'historial:atras', 'firma:documento_ue', 'datos_tercero', 'reserva_tercero', 'cerrar_cuenta_vacia', 'pagos:tercero_50', 'estado_pagos:servicio', 'invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -550,10 +550,10 @@ case 'reset': {
     }
 
     $db->prepare('UPDATE pacientes SET sal = ?, envuelta = ?, publica = ?,
-                    publica_v = publica_v + 1, verificador = ?, activado = ?
+                    publica_v = publica_v + 1, verificador = ?, activado = ?, sesion_desde = ?
                   WHERE cod = ?')
        ->execute([$sal, $envuelta, $publica,
-                  password_hash($auth, PASSWORD_ARGON2ID), adr_ahora(), $cod]);
+                  password_hash($auth, PASSWORD_ARGON2ID), adr_ahora(), time(), $cod]);
 
     /* Al restablecer, lo que el Mac ya había dejado no se puede abrir
        con la clave nueva. Se marca para que el panel lo diga en vez
@@ -644,6 +644,44 @@ case 'olvide': {
         $papel = adr_ficha($db, $f['cod'], 'reset', $horas);
         adr_correo_reset($ADR, $correo, $ADR['sitio'] . '/clave.php?p=' . $papel, $horas);
     }
+    adr_json(['ok' => true]);
+}
+
+/* --- Cambiar la contraseña desde dentro (29-12) ------------------------
+   Sabe la de ahora y ha entrado: NO es un restablecimiento. Su llave es la
+   misma, solo cambia lo que la envuelve, así que `publica` y `publica_v` no
+   se tocan y todo lo que tenía se sigue abriendo. Antes «Cambiar la
+   contraseña» llevaba a «la he olvidado» y le cerraba sus documentos.
+   Dos pasos con la misma puerta: con solo `actual`, comprueba y devuelve la
+   envuelta (el navegador la abre y prueba la nueva antes de mandar nada);
+   con lo demás, la guarda. */
+case 'cambiar_clave': {
+    $cod = adr_sesion($ADR['secreto']);
+    if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    if (!adr_freno($db, 'camb:' . $cod, 12, 900)) adr_json(['error' => 'demasiados intentos'], 429);
+    $q = $db->prepare('SELECT correo, envuelta, verificador FROM pacientes WHERE cod = ? AND activado IS NOT NULL');
+    $q->execute([$cod]);
+    $f = $q->fetch();
+    if (!$f || !password_verify((string)($in['actual'] ?? ''), $f['verificador'])) {
+        adr_apunta($db, $cod, 'cambio de contraseña fallido', false);
+        adr_json(['error' => 'la de ahora no es'], 403);
+    }
+    if (!isset($in['auth'])) adr_json(['ok' => true, 'envuelta' => adr_b64($f['envuelta'])]);
+    $sal      = adr_deb64($in['sal'] ?? null, 16);
+    $envuelta = adr_deb64($in['envuelta'] ?? null);
+    $auth     = (string)$in['auth'];
+    if (!$sal || !$envuelta || strlen($envuelta) !== strlen($f['envuelta']) || strlen($auth) < 20) {
+        adr_json(['error' => 'faltan datos'], 400);
+    }
+    /* Las tres juntas o ninguna. Y solo si nadie la ha cambiado entre medias. */
+    $u = $db->prepare('UPDATE pacientes SET sal = ?, envuelta = ?, verificador = ?, sesion_desde = ? WHERE cod = ? AND verificador = ?');
+    $u->execute([$sal, $envuelta, password_hash($auth, PASSWORD_ARGON2ID), time(), $cod, $f['verificador']]);
+    if ($u->rowCount() !== 1) adr_json(['error' => 'ha cambiado entre medias'], 409);
+    adr_apunta($db, $cod, 'contraseña cambiada');
+    /* Esta pestaña sigue; las demás, fuera. */
+    adr_sesion_pon($cod, $ADR['secreto']);
+    /* Ya está cambiada: si el correo falla, no se dice que ha ido mal. */
+    try { require_once __DIR__ . '/lib/correo.php'; adr_correo_cambiada($ADR, $f['correo']); } catch (Throwable $e) {}
     adr_json(['ok' => true]);
 }
 

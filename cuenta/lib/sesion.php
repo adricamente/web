@@ -19,8 +19,9 @@ if (!defined('ADR_DENTRO')) { http_response_code(404); exit; }
 /* La sesión es una galleta firmada, no una fila en una tabla. Para
    cinco pacientes, una tabla de sesiones es una tabla más que
    respaldar y que purgar, y no compra nada. Ocho horas y caduca. */
+const ADR_SESION_DURA = 8 * 3600;
 function adr_sesion_pon(string $cod, string $secreto): void {
-    $hasta = time() + 8 * 3600;
+    $hasta = time() + ADR_SESION_DURA;
     $cuerpo = $cod . '|' . $hasta;
     $firma = hash_hmac('sha256', 'ses:' . $cuerpo, $secreto);
     setcookie('adr_s', $cuerpo . '|' . $firma, [
@@ -50,7 +51,16 @@ function adr_sesion(string $secreto): ?string {
     [$cod, $hasta, $firma] = $p;
     if (!ctype_digit($hasta) || (int)$hasta < time()) return null;
     $bien = hash_hmac('sha256', 'ses:' . $cod . '|' . $hasta, $secreto);
-    return adr_iguales($bien, $firma) ? $cod : null;
+    if (!adr_iguales($bien, $firma)) return null;
+    /* 29-12 (clínico-legal, RGPD art. 32): al cambiar la contraseña, las
+       sesiones de antes dejan de valer. La galleta dura 8 horas y no sabía
+       nada de la contraseña: quien ya estuviera dentro en otro móvil seguía. */
+    try {
+        $q = adr_db($GLOBALS['ADR'])->prepare('SELECT sesion_desde FROM pacientes WHERE cod = ?');
+        $q->execute([$cod]);
+        if ((int)$hasta - ADR_SESION_DURA < (int)$q->fetchColumn()) return null;
+    } catch (Throwable $e) { return null; }
+    return $cod;
 }
 
 /* El Mac se identifica con una clave larga del fichero de

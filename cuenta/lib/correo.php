@@ -62,6 +62,15 @@ function adr_correo_reset(array $ADR, string $a, string $enlace, int $horas = 2)
     return adr_manda($ADR, $a, 'Tu contraseña de adricamente', $texto, $html, 'reset');
 }
 
+/** 29-12: se ha cambiado la contraseña desde dentro. Si no ha sido la persona,
+ *  es la única forma de que se entere (clínico-legal, 29-12). */
+function adr_correo_cambiada(array $ADR, string $a): array {
+    $t1 = 'Se ha cambiado la contraseña de tu cuenta de adricamente. Si has sido tú, no hagas nada.';
+    $t2 = 'Si no has sido tú, pide otra en «No me acuerdo de mi contraseña» y escríbeme a hola@adricamente.com.';
+    return adr_manda($ADR, $a, 'Contraseña cambiada', $t1 . "\n\n" . $t2 . "\n",
+        adr_correo_marco('Contraseña cambiada', adr_correo_t('Contraseña cambiada') . adr_correo_p($t1) . adr_correo_p($t2), 'Si has sido tú, no hagas nada.', true), 'cambiada');
+}
+
 /** Por dónde sale un correo del portal.
  *  'google': lo manda el propio servidor, al momento, por la API de Gmail
  *            de hola@ (solo permiso de ENVIAR). Si falla, va a la cola.
