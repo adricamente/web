@@ -402,8 +402,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-29c';
-const ADR_ACCIONES_NUEVAS = ['invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-29d';
+const ADR_ACCIONES_NUEVAS = ['datos_tercero', 'reserva_tercero', 'cerrar_cuenta_vacia', 'pagos:tercero_50', 'estado_pagos:servicio', 'invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -959,6 +959,7 @@ case 'mios': {
                   adr_pagos_tabla($db);
                   return adr_pareja_invita($db, $cod);
               })(),
+              'datos_tercero' => adr_tercero_datos($db, $cod),
               'pagos' => (function () use ($db, $ADR, $cod) {
                   /* Sus citas de pago (de los últimos 90 días y los próximos 60),
                      con el enlace para pagarlas. Sin datos clínicos: fecha,
@@ -1346,6 +1347,72 @@ case 'invitar_pareja': {
     } catch (Throwable $e) { $db->rollBack(); throw $e; }
     if (!$toca) adr_json(['error' => 'ya_enviada'], 409);
     adr_json(['ok' => true, 'dia' => adr_hoy()]);
+}
+
+/* «¿Quién viene a la sesión?» (29-12): quien reserva para otra persona dice
+   quién es y quién más firma. Sellado al Mac y siempre del mismo tamaño: el
+   servidor no sabe quién viene, su edad ni si firma uno o firman dos. No
+   se crea nada ni se escribe a nadie sin Adrián. */
+case 'datos_tercero': {
+    $cod = adr_sesion($ADR['secreto']);
+    if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    $cif = adr_deb64($in['cifrado'] ?? null);
+    if (!$cif || strlen($cif) > 8192) adr_json(['error' => 'no válido'], 400);
+    require_once __DIR__ . '/lib/pagos.php';
+    adr_pagos_tabla($db);
+    if (!adr_tercero_datos($db, $cod)) adr_json(['error' => 'no disponible'], 403);
+    $db->beginTransaction();
+    try {
+        $q = $db->prepare('UPDATE pacientes SET tercero_datos = ? WHERE cod = ? AND tercero_datos IS NULL');
+        $q->execute([adr_hoy(), $cod]);
+        $toca = $q->rowCount() === 1;
+        if ($toca) $db->prepare("INSERT INTO sobres (cod, direccion, cifrado, creado, clase) VALUES (?,1,?,?,'invitacion')")
+                      ->execute([$cod, $cif, adr_ahora()]);
+        $db->commit();
+    } catch (Throwable $e) { $db->rollBack(); throw $e; }
+    if (!$toca) adr_json(['error' => 'ya_enviada'], 409);
+    adr_json(['ok' => true, 'dia' => adr_hoy()]);
+}
+
+/* El Mac: quien reservó por el enlace normal no es quien viene (`si`), o se
+   quita la marca. `otra_vez`: que pueda volver a mandar los datos. No toca
+   sus citas ni sus cobros y no le llega ningún correo. */
+case 'reserva_tercero': {
+    if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
+    $q = $db->prepare('UPDATE pacientes SET reserva_tercero = ?' . (!empty($in['otra_vez']) ? ', tercero_datos = NULL' : '') . ' WHERE cod = ?');
+    $q->execute([!empty($in['si']) ? 1 : null, (string)($in['cod'] ?? '')]);
+    if (!$q->rowCount()) adr_json(['error' => 'no existe esa cuenta'], 404);
+    adr_json(['ok' => true, 'si' => !empty($in['si'])]);
+}
+
+/* El Mac: cerrar una cuenta que se creó y sigue VACÍA (29-12): alguien a
+   quien se escribió por una cita de otra persona y se opone. Solo si nunca
+   tuvo nada: ni publicado, ni mandado por ella, ni tareas, ni firmas, ni
+   cobros. Con cualquier cosa, 409 y no se toca: eso se decide a mano. Pide
+   el código dos veces, para que no se cierre otra por un descuido. */
+case 'cerrar_cuenta_vacia': {
+    if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
+    $cod = (string)($in['cod'] ?? '');
+    if ($cod === '' || $cod === 'hoja' || $cod !== (string)($in['confirmo'] ?? '')) adr_json(['error' => 'falta confirmar qué cuenta'], 400);
+    require_once __DIR__ . '/lib/pagos.php';
+    adr_pagos_tabla($db);
+    $q = $db->prepare('SELECT 1 FROM pacientes WHERE cod = ?');
+    $q->execute([$cod]);
+    if (!$q->fetch()) adr_json(['ok' => true, 'ya' => true]);
+    $db->beginTransaction();
+    try {
+        foreach (['sobres', 'tareas', 'entradas', 'citas'] as $t) {
+            $q = $db->prepare("SELECT 1 FROM $t WHERE cod = ? LIMIT 1");
+            $q->execute([$cod]);
+            if ($q->fetch()) { $db->rollBack(); adr_json(['error' => 'esa cuenta no está vacía: no se ha tocado', 'tiene' => $t], 409); }
+        }
+        foreach (['fichas', 'recurrencias', 'recordatorios', 'correos_cola'] as $t) $db->prepare("DELETE FROM $t WHERE cod = ?")->execute([$cod]);
+        $db->prepare("DELETE FROM intentos WHERE length(clave) > length(?) AND substr(clave, -length(?) - 1) = ':' || ?")->execute([$cod, $cod, $cod]);
+        $db->prepare('DELETE FROM accesos WHERE quien = ?')->execute([$cod]);
+        $db->prepare('DELETE FROM pacientes WHERE cod = ?')->execute([$cod]);
+        $db->commit();
+    } catch (Throwable $e) { if ($db->inTransaction()) $db->rollBack(); throw $e; }
+    adr_json(['ok' => true]);
 }
 
 /* Marcar un deber como hecho. Sin nota: la nota, si la hay, se manda
@@ -3285,7 +3352,7 @@ case 'cal_webhook': {
     [$importe, $aviso_imp] = adr_importe_para($db, $cfg, $inicio, $cod, $correo, $slug);
     $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, $importe, 'cal',
                           (string)($p['attendees'][0]['name'] ?? '') ?: null, $fin,
-                          adr_es_pareja($cfg, $slug) ? 'pareja' : null);
+                          adr_servicio_de($cfg, $slug));
     if ($aviso_imp) $db->prepare('UPDATE citas SET aviso_importe = ? WHERE uid = ?')->execute([$aviso_imp, $uid]);
     if (empty($cita['lugar']) && ($lugar = adr_cita_lugar($p))) {
         $db->prepare('UPDATE citas SET lugar = ? WHERE uid = ?')->execute([$lugar, $uid]);
@@ -3364,7 +3431,7 @@ case 'estado_pagos': {
                   'stripe_id' => $c['pago_ref'] ?: null,
                   'comision' => $c['comision'] !== null ? (float)$c['comision'] : null,
                   'avisado' => $c['avisado'], 'vispera' => $c['vispera'] ?? null, 'correo' => $c['correo'], 'nombre' => $c['nombre'] ?? null,
-                  'origen' => $c['origen'],
+                  'origen' => $c['origen'], 'servicio' => $c['servicio'] ?? null,
                   /* 10-12 */
                   'cal_uid' => $c['cal_uid'] ?? null, 'avisar_desde' => $c['avisar_desde'] ?? null,
                   'anulada_por' => $c['anulada_por'] ?? null, 'aviso_importe' => $c['aviso_importe'] ?? null];
@@ -3410,10 +3477,11 @@ case 'crear_pago': {
     if ($misma) $uid = $misma['uid'];
     /* 10-12: sin `importe`, el que toca por la fecha de la cita (30 € hasta
        el 3-01-2027; desde el 4-01, 40 € o 50 €). */
-    /* 19-12: `servicio: "pareja"` (opcional): 60 € si no viene `importe`. */
-    $serv = ($in['servicio'] ?? null) === 'pareja' ? 'pareja' : null;
+    /* 19-12: `servicio: "pareja"` (opcional): 60 € si no viene `importe`.
+       29-12: `servicio: "tercero"`, 50 €. */
+    $serv = in_array($in['servicio'] ?? null, ['pareja', 'tercero'], true) ? $in['servicio'] : null;
     $importe = isset($in['importe']) ? max(1, (int)$in['importe'])
-             : ($serv ? (adr_eventos($cfg)[ADR_EVENTO_PAREJA] ?? ADR_IMPORTE_PAREJA) : adr_importe_para($db, $cfg, $inicio, $cod, $correo)[0]);
+             : ($serv ? adr_importe_para($db, $cfg, $inicio, $cod, $correo, $serv === 'pareja' ? ADR_EVENTO_PAREJA : ADR_EVENTO_TERCERO)[0] : adr_importe_para($db, $cfg, $inicio, $cod, $correo)[0]);
     $cita = adr_cita_crea($db, $uid, $cod, $correo, $inicio, $importe, 'mac', $nombre, $finIn, $serv);
     if ($finIn !== null && ($f = adr_cita_fin(['inicio' => $inicio, 'fin' => $finIn])) !== ($cita['fin'] ?? null)) {
         /* La misma cita, pedida otra vez con otro fin: manda el nuevo. */

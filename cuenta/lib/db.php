@@ -274,6 +274,12 @@ function adr_db(array $ADR): PDO {
                para que haya una petición y no dos. A quién invitó va
                sellado al Mac: aquí no se sabe. */
             'pareja_invitada' => 'TEXT',
+            /* 29-12: «¿Quién viene a la sesión?». `reserva_tercero` = 1 si
+               Adrián marca a mano que quien reservó no es quien viene;
+               `tercero_datos`, solo el DÍA en que mandó los datos. Quién es
+               va sellado al Mac. */
+            'reserva_tercero' => 'INTEGER',
+            'tercero_datos' => 'TEXT',
         ],
     ];
     foreach ($columnas as $tabla => $cols) {

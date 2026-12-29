@@ -343,6 +343,46 @@ $cuerpo .= <<<'HTML'
       <div class="nota bien" id="pa-hecho" tabindex="-1" hidden><p id="pa-hecho-t"></p></div>
     </section>
 
+    <!-- «¿Quién viene a la sesión?» (29-12). Solo a quien reservó para otra
+         persona (el evento, o la marca de Adrián). Como la de pareja: sellado
+         al Mac, y sin su visto bueno no se crea nada ni se escribe a nadie. -->
+    <section class="caja" id="c-tercero" aria-labelledby="t-tercero" hidden>
+      <h2 id="t-tercero">¿Quién viene a la sesión?</h2>
+      <div id="te-antes">
+        <p>Has reservado para tu hijo, tu hija o alguien a quien tutelas. Dime quién es y quién más tiene que
+        firmar. Con esto no le escribo a nadie: lo reviso y lo hablo antes contigo.</p>
+        <p><button class="boton" type="button" id="te-abrir" aria-expanded="false" aria-controls="f-tercero">Dar los datos</button></p>
+        <form id="f-tercero" hidden novalidate>
+          <p class="apunte">Van cifrados hasta mi ordenador. Solo los uso para preparar su ficha y los papeles que
+          hay que firmar. Cuéntale a quien viene que me das sus datos y enséñale
+          <a href="https://adricamente.com/privacidad.html#cuenta" target="_blank" rel="noopener">qué hago con ellos</a>.</p>
+          <h3>El o la adolescente</h3>
+          <div class="campo"><label for="te-nombre">Nombre y apellidos</label>
+            <input type="text" id="te-nombre" maxlength="140" autocomplete="off" required></div>
+          <div class="campo"><label for="te-nace">Fecha de nacimiento</label>
+            <input type="date" id="te-nace" autocomplete="off" required></div>
+          <fieldset class="campo" id="te-quien"><legend>Quién firma contigo</legend>
+            <label class="opcion"><input type="radio" name="te-firma" value="dos" id="te-dos"> El otro progenitor o tutor</label>
+            <label class="opcion"><input type="radio" name="te-firma" value="solo" id="te-solo"> Firmo solo yo, por ley o tutela</label>
+          </fieldset>
+          <div id="te-otro" hidden>
+            <div class="campo"><label for="te-o-nombre">Su nombre y apellidos</label>
+              <input type="text" id="te-o-nombre" maxlength="140" autocomplete="off"></div>
+            <div class="campo"><label for="te-o-correo">Su correo</label>
+              <input type="email" id="te-o-correo" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="te-o-p">
+              <p class="pista" id="te-o-p">Uno que solo lea esa persona. Cuando le escriba, le diré que me ha dado sus datos quien reservó la sesión.</p></div>
+          </div>
+          <p class="pista" id="te-solo-p" hidden>Antes de empezar tendré que ver el documento que lo acredita.</p>
+          <p class="apunte">Si hay algo que deba saber antes de escribir a esa persona, no pongas aquí sus datos:
+          escríbeme en Mensajes y lo hablamos. Si hay peligro ahora, llama al 112. Violencia de género: 016.</p>
+          <p><button class="boton" type="submit" id="te-enviar">Enviar</button>
+          <button class="enlace-boton" type="button" id="te-no">Ahora no</button></p>
+        </form>
+      </div>
+      <p class="apunte" id="te-estado" role="status"></p>
+      <div class="nota bien" id="te-hecho" tabindex="-1" hidden><p id="te-hecho-t"></p></div>
+    </section>
+
     <button class="tarjeta-ir aviso-pago" type="button" id="ir-pago" hidden>
       <span class="t">Sesión sin pagar</span>
       <span class="resumen" id="ir-pago-txt"></span>
@@ -1064,6 +1104,7 @@ async function panel() {
   pintaAgenda(r.j.agenda, r.j.v);
   pintaPagos(r.j.pagos || []);
   pintaPareja(r.j.invitar_pareja);
+  pintaTercero(r.j.datos_tercero);
   pintaProgreso(r.j.progreso, r.j.v);
   pintaPermisos(r.j.documentos || [], r.j.permisos || null);
   /* Primero el consentimiento, luego «¿Cómo me conociste?», luego el
@@ -2328,6 +2369,72 @@ $('f-pareja').addEventListener('submit', async (ev) => {
   } catch (_) {
     $('pa-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez.';
   } finally { $('pa-enviar').disabled = false; }
+});
+
+/* --- «¿Quién viene a la sesión?» (29-12) --------------------------------
+   Lo mismo que la de pareja, para quien reserva por un adolescente. */
+function pintaTercero(d) {
+  $('c-tercero').hidden = !d;
+  if (!d) return;
+  $('te-antes').hidden = !!d.dia;
+  $('te-hecho').hidden = !d.dia;
+  if (d.dia) $('te-hecho-t').textContent = 'Ya tengo los datos (' + fecha(d.dia) + '). Los reviso y te digo cómo '
+    + 'seguimos. Si hay que corregir algo, escríbeme en Mensajes.';
+}
+function abreTercero(si) {
+  $('f-tercero').hidden = !si;
+  $('te-abrir').parentElement.hidden = si;
+  $('te-abrir').setAttribute('aria-expanded', String(si));
+  (si ? $('te-nombre') : $('te-abrir')).focus();
+}
+function limpiaTercero() {
+  document.querySelectorAll('#f-tercero [aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
+  document.querySelectorAll('#f-tercero .ci-mal').forEach(e => e.remove());
+  $('te-estado').textContent = '';
+}
+function firmaTercero() {
+  $('te-otro').hidden = !$('te-dos').checked;
+  $('te-solo-p').hidden = !$('te-solo').checked;
+}
+$('te-abrir').addEventListener('click', () => abreTercero(true));
+$('te-no').addEventListener('click', () => { $('f-tercero').reset(); limpiaTercero(); firmaTercero(); abreTercero(false); });
+['te-dos', 'te-solo'].forEach(i => $(i).addEventListener('change', firmaTercero));
+$('f-tercero').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  limpiaTercero();
+  const limpio = i => $(i).value.trim().replace(/\s+/g, ' ');
+  const nombre = limpio('te-nombre'), nacimiento = $('te-nace').value, anos = edad(nacimiento);
+  const dos = $('te-dos').checked, otro = limpio('te-o-nombre'), correo = $('te-o-correo').value.trim().toLowerCase();
+  const malos = [];
+  if (nombre.length < 5 || !nombre.includes(' ')) malos.push(marcaMal('te-nombre', 'Escribe su nombre y sus apellidos.'));
+  if (!(anos >= 0)) malos.push(marcaMal('te-nace', 'Pon su fecha de nacimiento.'));
+  else if (anos < 12) malos.push(marcaMal('te-nace', 'Atiendo a partir de los 12 años. Si es un error, corrige la fecha.'));
+  else if (anos > 17) malos.push(marcaMal('te-nace', 'Con 18 años o más reserva y firma por su cuenta. Si es un error, corrige la fecha.'));
+  if (!dos && !$('te-solo').checked) {
+    malos.push(marcaMal('te-dos', 'Elige una de las dos.'));
+    const m = document.querySelector('#te-quien .ci-mal'); if (m) $('te-quien').appendChild(m);
+  }
+  if (dos) {
+    if (otro.length < 5 || !otro.includes(' ')) malos.push(marcaMal('te-o-nombre', 'Escribe su nombre y sus apellidos.'));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) malos.push(marcaMal('te-o-correo', 'Revisa su correo.'));
+    else if (correo === String(miCorreo || '').toLowerCase()) malos.push(marcaMal('te-o-correo', 'Ese es tu correo. Hace falta el suyo.'));
+  }
+  if (malos.length) { $('te-estado').textContent = 'Revisa lo que está marcado en rojo.'; $(malos[0]).focus(); return; }
+  $('te-enviar').disabled = true;
+  try {
+    /* Siempre del mismo tamaño: por el sobre no se sabe si firma uno o dos. */
+    const cifrado = sellarHaciaElMac(conRelleno({ v: 1, tipo: 'reserva_adolescente', nombre, nacimiento, firma_solo: !dos,
+      otro: dos ? { nombre: otro, correo } : null, escrito_en: ahoraLocal(), origen: 'cuenta' }, 2048), macPublica);
+    const r = await api('datos_tercero', { cifrado });
+    if (!r.ok && r.j.error !== 'ya_enviada') { $('te-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez.'; return; }
+    $('f-tercero').reset(); firmaTercero();
+    if (!r.ok) { await panel(); return; }
+    pintaTercero({ dia: r.j.dia });
+    $('te-hecho-t').textContent = 'Hecho. Lo reviso y te digo cómo seguimos.';
+    $('te-hecho').focus();
+  } catch (_) {
+    $('te-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez.';
+  } finally { $('te-enviar').disabled = false; }
 });
 
 /* --- Pagos ------------------------------------------------------------

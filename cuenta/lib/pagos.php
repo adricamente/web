@@ -62,7 +62,9 @@ function adr_pagos_tabla(PDO $db): void {
          aviso_importe  → el importe necesita que lo mire Adrián (alguien
                           nuevo en el evento de pacientes).
        19-12 (nota de Web del 19-12, terapia de pareja):
-         servicio       → 'pareja' (evento de pareja, 60 min, 60 €) o NULL
+         servicio       → 'pareja' (evento de pareja, 60 min, 60 €),
+                          'tercero' (29-12: reserva alguien que no es quien
+                          viene; 50 min, 50 €) o NULL
                           (sesión individual, como siempre). Solo cambia lo
                           que dicen el correo y Stripe, y que el crédito de
                           una sesión individual no cubra una de pareja. */
@@ -106,8 +108,14 @@ const ADR_EMPEZO_ANTES = '2026-12-12';
 const ADR_IMPORTE_PAREJA = 60;
 const ADR_EVENTO_PAREJA = 'terapia-pareja-60';
 const ADR_SESION_PAREJA_MIN = 60;
+/* 29-12 (encargo de Legal): un evento oculto para quien reserva para otra
+   persona (padre, madre o tutor). 50 minutos y 50 €, siempre. Fuera de su
+   propia cuenta se llama «Sesión de 50 minutos» y nada más: ni Stripe, ni
+   los correos, ni el recibo dicen para quién es. */
+const ADR_IMPORTE_TERCERO = 50;
+const ADR_EVENTO_TERCERO = 'sesion-50-min';
 const ADR_EVENTOS_DEFECTO = ['sesion-pacientes' => ADR_IMPORTE_PACIENTE, 'sesion-individual-50' => ADR_IMPORTE_NUEVO,
-                             ADR_EVENTO_PAREJA => ADR_IMPORTE_PAREJA];
+                             ADR_EVENTO_PAREJA => ADR_IMPORTE_PAREJA, ADR_EVENTO_TERCERO => ADR_IMPORTE_TERCERO];
 
 /** «Invitar a mi pareja» (28-12, nota de Offline): null = no se enseña;
  *  ['dia' => null] = puede invitar; ['dia' => 'AAAA-MM-DD'] = ya lo mandó.
@@ -127,6 +135,30 @@ function adr_pareja_invita(PDO $db, string $cod): ?array {
     return $d >= $limite ? ['dia' => $d] : null;
 }
 
+/** «¿Quién viene a la sesión?» (29-12): igual que la de pareja. Sale a quien
+ *  tiene por delante una sesión del evento de terceros, o a quien Adrián ha
+ *  marcado a mano (reservó por el enlace normal). */
+function adr_tercero_datos(PDO $db, string $cod): ?array {
+    $q = $db->prepare('SELECT reserva_tercero m, tercero_datos d FROM pacientes WHERE cod = ?');
+    $q->execute([$cod]);
+    $p = $q->fetch();
+    if (!$p) return null;
+    if (!$p['m']) {
+        $q = $db->prepare("SELECT 1 FROM citas WHERE cod = ? AND servicio = 'tercero' AND estado = 'activa'
+                           AND substr(inicio, 1, 10) >= ? LIMIT 1");
+        $q->execute([$cod, adr_hoy()]);
+        if (!$q->fetch()) return null;
+    }
+    if ($p['d'] === null) return ['dia' => null];
+    $limite = (new DateTimeImmutable(adr_hoy(), new DateTimeZone('Europe/Madrid')))->modify('-30 days')->format('Y-m-d');
+    return $p['d'] >= $limite ? ['dia' => $p['d']] : null;
+}
+
+/** El servicio que marca un evento: 'pareja', 'tercero' o null. */
+function adr_servicio_de(array $cfg, ?string $slug): ?string {
+    return adr_es_pareja($cfg, $slug) ? 'pareja' : ($slug === ADR_EVENTO_TERCERO ? 'tercero' : null);
+}
+
 /** Los slugs de pareja: el de por defecto y los que diga la consola. */
 function adr_eventos_pareja(array $cfg): array {
     $p = is_array($cfg['pareja'] ?? null) ? array_values(array_filter($cfg['pareja'], 'is_string')) : [];
@@ -135,9 +167,14 @@ function adr_eventos_pareja(array $cfg): array {
 function adr_es_pareja(array $cfg, ?string $slug): bool {
     return $slug !== null && in_array($slug, adr_eventos_pareja($cfg), true);
 }
-/** «Sesión de pareja» o «Sesión individual», y sus minutos. */
+/** «Sesión de pareja», «Sesión de 50 minutos» o «Sesión individual», y sus minutos. */
 function adr_cita_nombre(array $cita): string {
-    return ($cita['servicio'] ?? null) === 'pareja' ? 'Sesión de pareja' : 'Sesión individual';
+    return match ($cita['servicio'] ?? null) {
+        'pareja' => 'Sesión de pareja', 'tercero' => 'Sesión de 50 minutos', default => 'Sesión individual' };
+}
+/** Lo mismo, con los minutos si el nombre no los dice ya. */
+function adr_cita_nombre_min(array $cita): string {
+    return adr_cita_nombre($cita) . (($cita['servicio'] ?? null) === 'tercero' ? '' : ' · ' . adr_cita_minutos($cita) . ' minutos');
 }
 function adr_cita_minutos(array $cita): int {
     return ($cita['servicio'] ?? null) === 'pareja' ? ADR_SESION_PAREJA_MIN : ADR_SESION_MIN;
@@ -178,6 +215,7 @@ function adr_importe_para(PDO $db, array $cfg, string $inicio, ?string $cod, str
     $ev = adr_eventos($cfg);
     /* 19-12: pareja, el importe de su evento, sea la fecha que sea. */
     if (adr_es_pareja($cfg, $slug)) return [(int)($ev[$slug] ?? ADR_IMPORTE_PAREJA), null];
+    if ($slug === ADR_EVENTO_TERCERO) return [(int)($ev[$slug] ?? ADR_IMPORTE_TERCERO), null];
     if (substr(adr_inicio_madrid($inicio), 0, 10) < ADR_PRECIO_CAMBIO) return [(int)($cfg['importe'] ?? ADR_IMPORTE_ANTES), null];
     $antes = adr_empezo_antes($db, $cod, $correo);
     if ($slug !== null && isset($ev[$slug])) {
@@ -413,7 +451,7 @@ function adr_cita_crea(PDO $db, string $uid, ?string $cod, string $correo, strin
     $q = $db->prepare('SELECT * FROM citas WHERE uid = ?');
     $q->execute([$uid]);
     if ($f = $q->fetch()) return $f;
-    $servicio = $servicio === 'pareja' ? 'pareja' : null;
+    $servicio = in_array($servicio, ['pareja', 'tercero'], true) ? $servicio : null;
     $db->prepare('INSERT INTO citas (uid, cod, correo, inicio, importe, token, origen, creado, nombre, fin, servicio)
                   VALUES (?,?,?,?,?,?,?,?,?,?,?)')
        ->execute([$uid, $cod, $correo, $inicio, $importe, adr_pagos_token(), $origen, date('c'),
@@ -549,7 +587,7 @@ function adr_cita_checkout(array $ADR, PDO $db, array $cita): array {
         [$precio, $e] = adr_stripe_precio($ADR, (int)($cfg['importe'] ?? 30));
         if ($precio) { $cfg['precio'] = $precio; adr_pagos_guarda($ADR, $cfg); }
     }
-    if ($precio && (int)$cita['importe'] === (int)($cfg['importe'] ?? 30) && ($cita['servicio'] ?? null) !== 'pareja') {
+    if ($precio && (int)$cita['importe'] === (int)($cfg['importe'] ?? 30) && ($cita['servicio'] ?? null) === null) {
         $campos['line_items'] = [['price' => $precio, 'quantity' => 1]];
     } else {
         $campos['line_items'] = [['quantity' => 1, 'price_data' => ['currency' => 'eur',
@@ -609,7 +647,7 @@ function adr_cita_avisa(array $ADR, PDO $db, array $cita): array {
         . '<p style="margin:0 0 18px">' . ($pila !== '' ? 'Hola, ' . $h($pila) . ':<br>' : '')
         . 'Tu sesión está reservada. Para dejarla confirmada solo falta el pago: puedes hacerlo ahora o en cualquier momento antes de la sesión.</p>'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15.5px;line-height:1.4">'
-        . $fila('Sesión', adr_cita_nombre($cita) . ' · ' . adr_cita_minutos($cita) . ' minutos')
+        . $fila('Sesión', adr_cita_nombre_min($cita))
         . $fila('Fecha', $h(mb_strtoupper(mb_substr($dia, 0, 1)) . mb_substr($dia, 1)) . ' de ' . $anio)
         . $fila('Hora', $hora . ' <span style="font-weight:400;color:#6C6963">(hora peninsular)</span>')
         . ($lugar ? $fila('Dónde', $h($lugar)) : '')
@@ -630,7 +668,7 @@ function adr_cita_avisa(array $ADR, PDO $db, array $cita): array {
 
     $texto = ($pila !== '' ? "Hola, $pila:\n\n" : '')
         . "Falta el pago de tu sesión. Tu sesión está reservada; para dejarla confirmada solo falta el pago: puedes hacerlo ahora o en cualquier momento antes de la sesión.\n\n"
-        . "Sesión: " . adr_cita_nombre($cita) . " · " . adr_cita_minutos($cita) . " minutos\n"
+        . "Sesión: " . adr_cita_nombre_min($cita) . "\n"
         . "Fecha: $dia de $anio\nHora: $hora (hora peninsular)\n"
         . ($lugar ? "Dónde: $lugar\n" : '')
         . "Importe: $imp,00 € (exento de IVA)\n\n"
