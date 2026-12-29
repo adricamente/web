@@ -221,6 +221,9 @@ function adr_db(array $ADR): PDO {
                coincide con la del borrador de ahora, la cuenta le manda una
                copia la próxima vez que se abra. No dice nada de lo escrito. */
             'borrador_mac'    => 'TEXT',
+            /* 29-12: cuándo empezó un cuestionario que está a medias. A los
+               ADR_DIAS_A_MEDIAS días, el borrador se borra. */
+            'borrador_desde'  => 'TEXT',
         ],
         'pacientes' => [
             /* Cuándo se le avisó por última vez de que tiene algo

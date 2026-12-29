@@ -137,6 +137,12 @@ $cuerpo .= <<<'HTML'
   <span class="urgente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>¿En peligro? <a href="tel:024">024</a> (España) o <a href="tel:112">112</a></span>
 </p>
 
+<!-- 29-12 (auditoría): «Volver», también arriba. Con la pantalla de una
+     herramienta abierta no hay pestañas, y su «Volver» quedaba detrás del
+     último campo: en el plan de seguridad, ocho pantallas de móvil más
+     abajo. Uno para todas: pulsa el de la pantalla que esté abierta. -->
+<p class="volver-arriba" id="volver-arriba" hidden><button class="enlace-boton" type="button" id="b-volver-arriba">← Volver</button></p>
+
 <!-- «Hoy», de arriba abajo en el orden en que se usa: lo que toca hoy,
      la próxima sesión, una línea si hay un resumen nuevo, y las tarjetas
      que llevan a los tres apartados de «Mi espacio» y a la evolución; al
@@ -181,6 +187,14 @@ $cuerpo .= <<<'HTML'
   <div class="pestana" id="p-inicio" data-p="inicio">
     <h1 id="hola">Hoy</h1>
 
+    <!-- 29-12: la bienvenida, solo la primera vez que entra (?nueva=1). -->
+    <section class="caja bienvenida" id="c-bienvenida" aria-labelledby="t-bienvenida" hidden>
+      <h2 id="t-bienvenida">Esta es tu cuenta</h2>
+      <p id="bv-que">Aquí tienes cuándo es tu próxima sesión, lo que acordemos para hacer entre una y otra y lo que nos llevemos de cada una.</p>
+      <p id="bv-luego">Empieza por «Lo que toca hoy», si hay algo. Lo demás no corre prisa.</p>
+      <p><button class="enlace-boton" type="button" id="bv-cerrar">Entendido</button></p>
+    </section>
+
     <!-- Lo primero: el consentimiento (04-11). Sale mientras falte (solo
          en cuentas activadas desde el 04-11; ver adr_ci_falta) y, hasta
          que esté firmado, lo que se rellena espera: cuestionarios,
@@ -200,6 +214,8 @@ $cuerpo .= <<<'HTML'
       <p class="hora" id="ag-hora"></p>
       <p class="botones">
         <a class="boton" id="ag-entrar" target="_blank" rel="noopener">Entrar a la videollamada</a>
+        <button class="enlace-boton" type="button" id="ag-tema" hidden>¿Algo que quieras tratar?</button>
+        <button class="enlace-boton" type="button" id="ag-cal">Añadir al calendario</button>
         <a class="enlace-boton" id="ag-cambiar" target="_blank" rel="noopener" hidden>Cambiar o cancelar</a>
       </p>
       <p class="apunte" id="ag-nota"></p>
@@ -287,8 +303,6 @@ $cuerpo .= <<<'HTML'
     <section class="caja hoy" id="c-hoy" aria-labelledby="t-hoy" hidden>
       <h2 id="t-hoy">Lo que toca hoy</h2>
       <ul class="hoy-lista" id="hoy-lista"></ul>
-      <p class="hoy-plan" id="hoy-plan" hidden><span>Siempre a mano: tu plan de seguridad.</span>
-        <button class="boton suave" type="button" id="hoy-plan-b">Abrir</button></p>
     </section>
     <p class="aviso-linea" id="aviso-nuevo" hidden><a href="#lo-que-vimos" id="aviso-nuevo-a"></a></p>
 
@@ -745,9 +759,14 @@ $cuerpo .= <<<'HTML'
       <button class="boton" id="t-enviar" type="submit">Enviar</button>
       <button class="enlace-boton" id="t-luego" type="button">Seguir en otro momento</button>
     </p>
-    <p class="apunte" id="t-estado" role="status">Lo que vas marcando se
-    queda en esta página hasta que envíes; si la cierras o sales, se pierde.
-    No sale de aquí sin cifrar.</p>
+    <!-- 29-12: si deja alguna en blanco, se pregunta UNA vez. Dejarla en
+         blanco vale: solo se comprueba que fue a propósito. -->
+    <div class="nota info t-huecos" id="t-huecos" tabindex="-1" hidden>
+      <p id="t-huecos-t"></p>
+      <p class="ra-botones"><button class="boton suave" type="button" id="t-huecos-ir">Ir a la pregunta</button>
+      <button class="boton suave" type="button" id="t-huecos-si">Enviar así</button></p>
+    </div>
+    <p class="apunte" id="t-estado" role="status"></p>
     <!-- El aviso de derechos que exige la licencia de algunos
          instrumentos (el CORE-10: CC BY-NC-ND). Lo trae la plantilla;
          sin él, ese cuestionario no se puede usar. -->
@@ -763,6 +782,7 @@ $cuerpo .= <<<'HTML'
   <p class="etiqueta">Para la próxima sesión</p>
   <h1 id="i-titulo">Me interesaría trabajar…</h1>
   <p id="i-explicacion"></p>
+  <p class="apunte">Lo leo antes de la sesión, no al momento.</p>
   <div class="auxilio"><p id="i-aviso"></p></div>
   <form id="i-form" novalidate>
     <fieldset class="i-temas">
@@ -941,6 +961,7 @@ function ver(cual) {
   /* La ayuda urgente está en todas las pantallas de la cuenta; el
      botón del plan, solo si hay plan. */
   $('plan-fijo').hidden = (cual === 'v-entrar');
+  $('volver-arriba').hidden = !VOLVER[cual];
   $('b-plan').hidden = !(PLAN || PLAN_TAREA);
   window.scrollTo(0, 0);
 }
@@ -974,6 +995,8 @@ function pestana(p) {
     if (p === 'mensajes') hiloAlFinal();
   });
 }
+const pulsaVolver = () => { const v = VISTAS.find(x => VOLVER[x] && !$(x).hidden); if (v) $(VOLVER[v]).click(); else panel(); };
+$('b-volver-arriba').addEventListener('click', pulsaVolver);
 window.addEventListener('popstate', () => {
   if (SOLTANDO) {
     SOLTANDO = false;
@@ -986,8 +1009,7 @@ window.addEventListener('popstate', () => {
   const dlg = document.querySelector('dialog[open]');
   if (dlg) { history.pushState({ dentro: true }, '', location.href); dlg.close(); return; }
   DENTRO = false;
-  const v = VISTAS.find(x => VOLVER[x] && !$(x).hidden);
-  if (v) $(VOLVER[v]).click(); else panel();
+  pulsaVolver();
 });
 window.addEventListener('hashchange', () => {
   if ($('v-panel').hidden) return;
@@ -1065,6 +1087,15 @@ $('f-entrar').addEventListener('submit', async (ev) => {
        que ve es el consentimiento, no un panel con cosas cerradas. Se
        quita la marca de la dirección para que recargar no lo repita. */
     if (new URLSearchParams(location.search).get('nueva') === '1' || irA === 'consentimiento') {
+      if (new URLSearchParams(location.search).get('nueva') === '1') {
+        /* Sin el consentimiento firmado, resúmenes y herramientas están cerrados:
+           no se le promete lo que no va a ver (clínico-legal, 29-12). */
+        if (CIP.falta || CIP.cierra) {
+          $('bv-que').textContent = 'Aquí tienes cuándo es tu próxima sesión y los cuestionarios que te mande. Lo demás se abrirá más adelante.';
+          $('bv-luego').textContent = 'Empieza por «Lo que toca hoy», si hay algo.';
+        }
+        $('c-bienvenida').hidden = false;
+      }
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
       if (CIP.falta && CIP.id) await abrirFirma(CIP.id, CIP.titulo);
     } else if (acceso) {
@@ -1280,7 +1311,7 @@ async function panel() {
   pintaObjetivos(r.j.objetivos, r.j.v, objAbiertos);
   const viejos = pintaVimos(docs, deLeer, r.j.v);
   $('reenviando').hidden = (viejos === 0);
-  pintaHoy(otras, deTareas.concat(deSemana));
+  pintaHoy(otras, deTareas.concat(deSemana), porFirmar);
   ponBuscador('tareas', $('tareas'), 'Mis tareas');
   ponBuscador('herr', $('herr-zona'), 'Mis herramientas');
   ponBuscador('vimos', $('vimos-zona'), 'Lo que vimos en sesión');
@@ -1528,9 +1559,14 @@ function ponChips(clave, zona, nombre) {
   aplica();
 }
 
-/* «Lo que toca hoy», en el inicio: como mucho el cuestionario de antes
-   de la sesión, el apunte del día y el plan de seguridad. Nada más. */
-function pintaHoy(otras, deTareas) {
+$('bv-cerrar').addEventListener('click', () => { $('c-bienvenida').hidden = true; $('hola').tabIndex = -1; $('hola').focus({ preventScroll: true }); });
+
+/* «Lo que toca hoy», en el inicio. 29-12 (auditoría): lo MISMO que cuentan
+   el globo y «Mis tareas · 3 para hoy» (antes salía solo el primer
+   cuestionario y el primer apunte: 2 aquí y 3 al lado). El plan de seguridad
+   ya no se repite: está siempre arriba, en todas las pantallas. */
+const HOY_TOPE = 3;   // como mucho tres cosas (11-11); el resto, a un toque
+function pintaHoy(otras, deTareas, porFirmar) {
   const ul = $('hoy-lista'); ul.innerHTML = '';
   const li = (texto, accion, rotulo) => {
     const x = el('li', 'hoy-cosa');
@@ -1538,16 +1574,24 @@ function pintaHoy(otras, deTareas) {
     const b = boton(rotulo, 'suave', accion);
     x.appendChild(b); ul.appendChild(x);
   };
-  const q = otras.find(t => t.tipo === 'cuestionario' && !cerradaCI(t));
-  if (q) li('Antes de tu sesión: ' + (q.titulo_paciente || q.titulo) + (q.preguntas ? ' (' + minutos(q.preguntas) + ')' : ''),
-            () => abrirTarea(q.id), 'Rellenar');
-  const d = deTareas.find(g => g.fr === 'diaria' && !g.hoy && !g.inactiva && !cerradaCI(g.t));
-  if (d) li('Tu apunte de hoy: ' + d.titulo, () => abrirHerramienta(d.t.id, d.otras), 'Apuntar');
-  /* 12-11: el plan de seguridad es una herramienta, no algo que «toca hoy»:
-     sale debajo de la lista, aparte, siempre a un toque. */
-  const plan = $('hoy-plan');
-  plan.hidden = !(PLAN_TAREA || PLAN);
-  if (!ul.children.length && !plan.hidden) ul.appendChild(el('li', 'hoy-cosa hoy-nada', 'Nada para hoy.'));
+  const cosas = [];
+  (porFirmar || []).forEach(d => cosas.push(['Para leer y firmar: ' + (d.titulo || 'Documento'), () => abrirFirma(d.id, d.titulo), 'Abrir']));
+  otras.filter(t => !cerradaCI(t)).forEach(t => {
+    const n = t.titulo_paciente || t.titulo;
+    if (t.tipo === 'deber') cosas.push(['Tarea: ' + n, () => abrirDeber(t), 'Ver']);
+    else if (t.tipo === 'objetivos') cosas.push([n, () => abrirValorar(t), 'Valorar']);
+    else if (t.tipo === 'cuestionario_personal') cosas.push(['Antes de tu sesión: ' + n, () => abrirPersonal(t), 'Rellenar']);
+    else cosas.push(['Antes de tu sesión: ' + n + (t.preguntas ? ' (' + minutos(t.preguntas) + ')' : ''), () => abrirTarea(t.id), 'Rellenar']);
+  });
+  deTareas.filter(g => !cerradaCI(g.t) && !g.inactiva).forEach(g => {
+    if (g.fr === 'diaria' && !g.hoy) cosas.push(['Tu apunte de hoy: ' + g.titulo, () => abrirHerramienta(g.t.id, g.otras), 'Apuntar']);
+    else if (g.fr === 'una_vez') cosas.push(['Antes de tu sesión: ' + g.titulo, () => abrirHerramienta(g.t.id, g.otras), 'Abrir']);
+  });
+  cosas.slice(0, HOY_TOPE).forEach(x => li(x[0], x[1], x[2]));
+  if (cosas.length > HOY_TOPE) {
+    const x = el('li', 'hoy-cosa hoy-nada'), a = el('a', null, 'Y ' + (cosas.length - HOY_TOPE) + ' más en «Mis tareas»');
+    a.href = '#mis-tareas'; x.appendChild(a); ul.appendChild(x);
+  }
   $('c-hoy').hidden = !ul.children.length;
 }
 
@@ -1980,7 +2024,8 @@ const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''
 function ponBuscador(clave, zona, nombre) {
   const items = [...zona.querySelectorAll('[data-buscar]')];
   let b = BUSCA[clave];
-  if (items.length <= 6) {
+  /* 29-12 (auditoría): hasta 10, la lista entera, sin buscador ni ventana. */
+  if (items.length <= 10) {
     if (b) { b.caja.remove(); delete BUSCA[clave]; }
     zona.classList.remove('con-ventana'); zona.removeAttribute('tabindex'); zona.removeAttribute('role'); zona.removeAttribute('aria-label');
     zona.style.removeProperty('--alto-ventana'); VENTANAS.delete(zona);
@@ -2538,6 +2583,18 @@ const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
                  'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 let AGENDA = null, RELOJ_AG = null;
 function esHttps(u) { try { return new URL(u).protocol === 'https:'; } catch (_) { return false; } }
+/* 29-12: la sesión, al calendario del móvil. El título no dice de qué es: un
+   calendario se comparte y sale en la pantalla bloqueada. */
+function alCalendario(ini, fin, meet) {
+  const z = (d) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//cuenta//ES', 'BEGIN:VEVENT',
+             'UID:' + z(ini) + '@cuenta', 'DTSTAMP:' + z(new Date()), 'DTSTART:' + z(ini), 'DTEND:' + z(fin),
+             'SUMMARY:Videollamada'].concat(esHttps(meet) ? ['LOCATION:' + meet] : [], ['END:VEVENT', 'END:VCALENDAR', '']);
+  const u = URL.createObjectURL(new Blob([l.join('\r\n')], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = u; a.download = 'videollamada.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
 async function pintaAgenda(meta, v) {
   const caja = $('c-agenda');
   if (RELOJ_AG) { clearInterval(RELOJ_AG); RELOJ_AG = null; }
@@ -2563,6 +2620,7 @@ async function pintaAgenda(meta, v) {
   $('ag-cuando').textContent = diaS.charAt(0).toUpperCase() + diaS.slice(1) + ' ' + t.getDate() + ' de ' + MESES_L[t.getMonth()];
   $('ag-hora').textContent = 'A las ' + String(t.getHours()).padStart(2, '0') + ':' +
     String(t.getMinutes()).padStart(2, '0') + ', por videollamada.';
+  $('ag-cal').onclick = () => alCalendario(t, new Date(acaba), d.meet);
   const cambiar = $('ag-cambiar');
   cambiar.hidden = !esHttps(d.cambiar);
   if (!cambiar.hidden) cambiar.href = d.cambiar;
@@ -4270,6 +4328,22 @@ function desdeElPrincipio(m) {
   return cifra(Math.abs(z - a)) + ' puntos ' + (z < a ? 'menos' : 'más') + ' que en ' + mes + '.';
 }
 
+/* 29-12 (auditoría): lo mismo que la lectura de abajo, en una línea, para la
+   tarjeta: arriba solo había «14 sobre 40», sin decir si eso es mejor. Las
+   mismas reglas: sin cambio fiable, o con menos de dos medidas, no se dice nada. */
+const CON_PREGUNTA_RIESGO = /^(PHQ-9|CORE-10|CORE-OM|CAPE-42|FSCRS|MSI-BPD|Plutchik|C-SSRS)/i;
+function lecturaCorta(m) {
+  const pts = m.puntos || [], cf = Number(m.cambio_fiable);
+  if (pts.length < 2 || m.cambio_fiable == null || !(cf > 0)) return null;
+  const A = Number(pts[0].valor), Z = Number(pts[pts.length - 1].valor);
+  const dif = m.direccion === 'mas_es_mejor' ? Z - A : A - Z;
+  if (Math.abs(dif) < cf) return 'Parecido a cuando empezamos';
+  if (dif < 0) return (Z > A ? 'Más alto' : 'Más bajo') + ' que cuando empezamos: lo vemos en sesión';
+  /* Con pregunta de riesgo, «mejor» podría salir la semana en que la ha
+     marcado, y aquí eso no se sabe (la serie no lo trae): solo el hecho.
+     clínico-legal, 29-12. */
+  return CON_PREGUNTA_RIESGO.test(m.instrumento || '') ? desdeElPrincipio(m) : 'Mejor que cuando empezamos';
+}
 /* Qué mide cada uno, en dos palabras, para la cabecera de su tarjeta.
    Los que no estén aquí salen solo con su nombre. */
 const QUE_MIDE = {
@@ -4435,9 +4509,13 @@ function dibujaSeries() {
     /* La tarjeta. */
     const t = el('button', 'ev-tarjeta'); t.type = 'button';
     t.appendChild(el('span', 'ev-n', nombrePrueba(m)));
+    t.appendChild(el('span', 'ev-f', [nombrePrueba(m) === m.instrumento ? QUE_MIDE[m.instrumento] : null,
+      m.direccion === 'mas_es_mejor' ? 'más alto es mejor' : m.direccion === 'menos_es_mejor' ? 'más bajo es mejor' : null].filter(Boolean).join(' · ')));
     if (u) {
       const v = el('span', 'ev-v', cifra(u.valor)); v.appendChild(el('small', null, ' sobre ' + cifra(m.maximo || 27)));
-      t.append(v, el('span', 'ev-f', 'Última, ' + dia(u.fecha)), el('span', 'ev-c', frenteAnterior(pts)), chispa(m));
+      t.append(v, el('span', 'ev-f', 'Última, ' + dia(u.fecha)), el('span', 'ev-c', frenteAnterior(pts)));
+      const lc = lecturaCorta(Object.assign({}, m, { puntos: pts })); if (lc) t.appendChild(el('span', 'ev-l', lc));
+      t.appendChild(chispa(m));
     } else t.appendChild(el('span', 'ev-f', 'Sin medidas todavía'));
     /* Sin aria-label: el nombre del botón es lo que pone (la línea va
        aria-hidden), y así dice lo mismo para quien lo ve y quien lo oye. */
@@ -4592,8 +4670,8 @@ async function abrirTarea(id) {
   $('t-pista').textContent = 'Si alguna no sabes contestarla, déjala en blanco y ya está.';
   $('t-pista').hidden = !$('t-enunciado').hidden;
   $('t-form').hidden = false;
-  $('t-estado').textContent = 'Lo que vas marcando se queda en esta página ' +
-    'hasta que envíes; si la cierras o sales, se pierde. No sale de aquí sin cifrar.';
+  $('t-huecos').hidden = true;
+  $('t-estado').textContent = 'Se guarda solo en tu cuenta, cifrado: puedes salir y seguir durante los 2 días siguientes a empezarlo. No me llega hasta que pulses «Enviar».';
 
   const cont = $('t-items'); cont.innerHTML = '';
   const inicioBloque = {};
@@ -4710,6 +4788,7 @@ async function abrirTarea(id) {
   }
 
   $('t-barra').setAttribute('aria-valuemax', String(P.items.length));
+  traeAMedias();
   recuperar();
   repintar();
   ver('v-tarea');
@@ -4777,13 +4856,33 @@ function repintar() {
      a Adrián dentro del sobre, cifrada, como todo lo demás. */
 }
 
-/* Lo contestado a medias se queda en la memoria de esta página, y solo
-   ahí (11-11, noche, Adrián: nada en el navegador; al salir hay que volver
-   a poner la contraseña, así que lo guardado no servía y se quedaba en un
-   dispositivo que puede ser compartido). Mandarlo al servidor sería
-   contenido clínico en claro. Se borra al entregar. */
+/* Lo contestado a medias. En la memoria de esta página y, desde el 29-12
+   (auditoría), también en su cuenta, sellado a SU clave (guardar_borrador,
+   el mismo de las herramientas): el servidor guarda un bloque que no puede
+   leer, y así «Seguir en otro momento» es verdad. En el navegador sigue sin
+   quedarse nada (11-11, Adrián). Al Mac tampoco va: hasta que no pulsa
+   «Enviar» no lo ha mandado, y la pantalla lo dice.
+   Dura 2 días desde la primera respuesta (ADR_DIAS_A_MEDIAS, en api.php): estos
+   cuestionarios preguntan por los últimos días, y media respuesta de hace una
+   semana no se junta con otra media de hoy. Al vencer o al enviar, lo borra el
+   servidor (privacidad.html, «Cuánto tiempo»). */
 function laClave() { return 'adr.parcial.' + TAREA.id; }
-function guardar() { ponLocal(laClave(), respuestas()); }
+function extraAMedias() {
+  const pf = document.querySelector('input[name=pf]:checked'), er = $('t-er');
+  return { pf: pf ? pf.value : null, er: er ? er.value : null };
+}
+function guardar() {
+  ponLocal(laClave(), respuestas()); ponLocal(laClave() + '.x', extraAMedias());
+  programaSubida(TAREA.id, { cuestionario: true, respuestas: respuestas(), extra: extraAMedias(), guardado: new Date().toISOString() });
+}
+function traeAMedias() {
+  if (leeLocal(laClave()) || !TAREA.borrador || Number(TAREA.borrador_v) !== Number(miV)) return;
+  try {
+    const x = abrirDelMac(TAREA.borrador, miPublica, privada);
+    if (!x || !Array.isArray(x.respuestas)) return;
+    ponLocal(laClave(), x.respuestas); ponLocal(laClave() + '.x', x.extra || {});
+  } catch (_) {}
+}
 function recuperar() {
   try {
     const s = leeLocal(laClave());
@@ -4795,6 +4894,9 @@ function recuperar() {
       const num = document.querySelector('input.numero[name=i' + r.item + ']');
       if (num) num.value = String(r.valor);
     });
+    const x = leeLocal(laClave() + '.x') || {};
+    const pf = x.pf != null && document.querySelector('input[name=pf][value="' + Number(x.pf) + '"]'); if (pf) pf.checked = true;
+    if (x.er && $('t-er')) $('t-er').value = x.er;
   } catch (_) {}
 }
 
@@ -4810,7 +4912,28 @@ function ponTextoItem(lg, texto) {
 }
 $('t-items').addEventListener('change', () => { guardar(); repintar(); });
 $('t-items').addEventListener('input', (ev) => { if (ev.target.classList.contains('numero')) { guardar(); repintar(); } });
-$('t-luego').addEventListener('click', () => { guardar(); panel(); });
+$('t-extra').addEventListener('input', () => guardar());
+$('t-luego').addEventListener('click', async () => {
+  /* Solo si ha tocado algo: abrir y salir no guarda un borrador vacío. */
+  if (SUBIDA.pendiente) await subeBorrador();
+  await panel();
+});
+/* Los huecos (29-12). */
+let HUECOS_VISTO = null;
+function preguntaHuecos(faltan) {
+  const total = respuestas().length + faltan.length;
+  $('t-huecos-t').textContent = faltan.length === 1 ? 'Has dejado en blanco la pregunta ' + faltan[0] + '. Si es a propósito, no pasa nada.'
+    : faltan.length === total ? 'No has contestado ninguna pregunta todavía.'
+    : 'Has dejado en blanco ' + faltan.length + ' preguntas: ' + (faltan.length > 12 ? faltan.slice(0, 12).join(', ') + '…' : faltan.slice(0, -1).join(', ') + ' y ' + faltan[faltan.length - 1]) + '. Si es a propósito, no pasa nada.';
+  $('t-huecos-ir').textContent = faltan.length === 1 ? 'Ir a la pregunta ' + faltan[0] : 'Ir a la primera';
+  $('t-huecos-si').hidden = faltan.length === total;
+  $('t-huecos-ir').onclick = () => {
+    const x = document.querySelector('[name=i' + faltan[0] + ']'); $('t-huecos').hidden = true;
+    if (x) { x.closest('.item').scrollIntoView({ block: 'center' }); x.focus({ preventScroll: true }); }
+  };
+  $('t-huecos-si').onclick = () => { HUECOS_VISTO = TAREA.id; $('t-huecos').hidden = true; $('t-form').requestSubmit(); };
+  $('t-huecos').hidden = false; $('t-huecos').focus(); $('t-huecos').scrollIntoView({ block: 'nearest' });
+}
 
 $('t-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -4826,6 +4949,9 @@ $('t-form').addEventListener('submit', async (ev) => {
     if (primera) primera.closest('.item').scrollIntoView({ block: 'center' });
     return;
   }
+  if (faltan.length && HUECOS_VISTO !== TAREA.id) { preguntaHuecos(faltan); return; }
+  HUECOS_VISTO = null;
+  cancelaSubida();
   $('t-enviar').disabled = true;
   const momento = ahoraLocal();
 
@@ -4863,7 +4989,7 @@ $('t-form').addEventListener('submit', async (ev) => {
     const cifrado = sellarHaciaElMac(sobre, macPublica);
     const r = await api('entregar', { id: TAREA.id, cifrado });
     if (!r.ok) { noEnviado(sobre); return; }
-    borraLocal(laClave());
+    borraLocal(laClave()); borraLocal(laClave() + '.x');
     $('t-form').hidden = true;
     $('t-estado').textContent = '';
     await panel();
@@ -4954,6 +5080,8 @@ let TEMAS = null;
 function pintaTemas(t) {
   TEMAS = t && Array.isArray(t.temas) && t.temas.length ? t : null;
   $('c-temas').hidden = !TEMAS;
+  /* 29-12: y a un toque desde la próxima sesión, que es donde se piensa. */
+  $('ag-tema').hidden = !TEMAS;
   if (!TEMAS) return;
   $('t-temas').textContent = TEMAS.titulo || 'Me interesaría trabajar…';
   $('temas-intro').textContent = TEMAS.explicacion || '';
@@ -4964,6 +5092,7 @@ function pintaTextoInteres() {
   $('i-texto-l').textContent = obl ? 'Cuéntamelo en pocas palabras' : 'Si quieres, cuéntamelo en pocas palabras (opcional)';
   if (obl) $('i-texto').setAttribute('aria-required', 'true'); else $('i-texto').removeAttribute('aria-required');
 }
+$('ag-tema').addEventListener('click', () => $('b-temas').click());
 $('b-temas').addEventListener('click', () => {
   if (!TEMAS) return;
   $('i-titulo').textContent = TEMAS.titulo || 'Me interesaría trabajar…';
@@ -5833,7 +5962,7 @@ $('h-guardar').addEventListener('click', async () => {
 
 $('h-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  if (!HERR || HERR.soloLeer || (HERR.modo === 'registro' && !HERR.sinTabla)) return;
+  if (!HERR || HERR.soloLeer || HERR.leyendo || (HERR.modo === 'registro' && !HERR.sinTabla)) return;
   $('h-enviar').disabled = true;
   /* Un registro sin tabla (Examinar un pensamiento, la flecha
      descendente) se pinta y se guarda como un documento vivo. Antes del
@@ -5842,7 +5971,8 @@ $('h-form').addEventListener('submit', async (ev) => {
     try {
       const x = await guardarVivo();
       if (!x) { $('h-estado').textContent = 'No se ha podido guardar. Inténtalo otra vez.'; return; }
-      montaVivo(x.campos, x.guardado);
+      if (HERR.def.id === 'plan-seguridad' && planEscrito(x.campos)) montaPlan(x.campos, x.guardado);
+      else montaVivo(x.campos, x.guardado);
       $('h-estado').textContent = '✓ Guardado. Puedes volver a cambiarlo cuando quieras.';
     } finally { $('h-enviar').disabled = false; }
     return;
@@ -5886,7 +6016,7 @@ $('h-pdf').addEventListener('click', () => {
      por el camino de las semanas no hay semana que imprimir, y fallaba
      (HERR.entradas no existe) sin que saliera nada. */
   if (HERR.modo === 'registro' && !HERR.sinTabla) { imprimeHojas([hojaSemana(lunesDe(hoyISO()))]); return; }
-  const valores = HERR.soloLeer ? (HERR.valores || {}) : camposDelForm();
+  const valores = HERR.soloLeer || HERR.leyendo ? (HERR.valores || {}) : camposDelForm();
   const cont = $('h-imprimir'); cont.innerHTML = '';
   /* Hijo directo de <body>, para que al imprimir se pueda esconder todo
      lo demás sin esconderla a ella. */
@@ -6223,14 +6353,99 @@ async function abrirViva(r, def) {
   }
   if (HERR.modo === 'vivo') {
     const local = leeLocal(claveHerr());
-    if (local && (!guardado || (local.guardado || '') > (guardado.guardado || ''))) valores = local.campos || {};
-    montaVivo(valores, r.j.actualizado);
+    const deLocal = !!(local && (!guardado || (local.guardado || '') > (guardado.guardado || '')));
+    if (deLocal) valores = local.campos || {};
+    if (def.id === 'plan-seguridad' && !deLocal && planEscrito(valores)) montaPlan(valores, r.j.actualizado);
+    else montaVivo(valores, r.j.actualizado);
   } else {
     HERR.resto = valores;
     HERR.restoGuardado = (guardado && guardado.guardado) || '';
     HERR.actualizado = r.j.actualizado || null;
     await montaRegistro();
   }
+}
+
+/* --- El plan de seguridad, para leer (29-12, auditoría) ------------------
+   Ya escrito, se abre para USARLO: los pasos en orden, solo lo que puso, y
+   cada teléfono con su botón de llamar. Antes se abría como un formulario de
+   33 casillas en ocho pantallas de móvil, que es lo último que hace falta en
+   una crisis. Para cambiarlo, «Cambiar mi plan»: el formulario de siempre.
+   No se guarda nada al abrirlo. Los pasos salen del catálogo (los bloques de
+   antes del compromiso); si un día cambian, aquí también. */
+const PLAN_NO_CUENTA = /^(nombre|fecha|revisado|firma\..*)$/;
+function planEscrito(v) { return Object.keys(v || {}).some(k => !PLAN_NO_CUENTA.test(k) && String(v[k] || '').trim()); }
+/* El primer teléfono de un texto («600 000 000, de 9 a 14» → 600000000). Sin
+   prefijo, uno de España: nueve cifras justas, para que «600 000 000 9-14 h»
+   no acabe marcando de más. Con «+» o «00», hasta 15 (con +34, nueve). Si no
+   se reconoce, no hay botón: se lee el número y ya está. */
+function telefonoDe(t) {
+  const x = String(t || ''), corto = /^\s*(024|112)\b/.exec(x); if (corto) return corto[1];
+  const sep = '[ .()/-]{0,2}', nueve = '[6-9](?:' + sep + '\\d){8}';
+  const m = new RegExp('(?:\\+|00)34' + sep + nueve).exec(x) || new RegExp('(?:\\+|00)(?!34)\\d(?:' + sep + '\\d){7,13}').exec(x)
+    || new RegExp('(?<![\\d+])' + nueve).exec(x);
+  return m ? m[0].replace(/[^\d+]/g, '') : null;
+}
+function montaPlan(valores, cuando) {
+  HERR.def = ampliaDef(HERR.def, valores); HERR.leyendo = true; HERR.actualizado = cuando || HERR.actualizado || null;
+  const def = HERR.def, c = $('h-cuerpo'); c.innerHTML = '';
+  $('h-etiqueta').textContent = 'Siempre a mano'; $('h-titulo').textContent = def.titulo;
+  $('h-subtitulo').textContent = 'Empieza por el primer paso. Si no basta o no puedes hacerlo, pasa al siguiente.';
+  $('h-ayuda').hidden = true;
+  document.querySelectorAll('.h-riesgo').forEach(x => { x.hidden = false; });
+  const raiz = el('div', 'herr plan-leer');
+  const fin = def.bloques.findIndex(b => b.t === 'titulo');
+  const pasos = fin < 0 ? def.bloques : def.bloques.slice(0, fin);
+  let sec = null, n = 0;
+  const cierra = () => { if (sec && sec.dataset.algo) { n++; raiz.appendChild(sec); } sec = null; };
+  const persona = (quien, tel) => {
+    const f = el('div', 'pl-persona'), t = el('div', 'pl-quien');
+    t.appendChild(el('strong', null, quien || tel));
+    if (quien && tel) t.appendChild(el('span', null, tel));
+    f.appendChild(t);
+    const num = telefonoDe(tel) || telefonoDe(quien);
+    if (num) { const a = el('a', 'boton', 'Llamar'); a.href = 'tel:' + num; a.setAttribute('aria-label', 'Llamar: ' + (quien || num)); f.appendChild(a); }
+    return f;
+  };
+  pasos.forEach(b => {
+    if (b.t === 'apartado') {
+      cierra();
+      sec = el('section', 'pl-paso'); sec.appendChild(rotuloNumerado('h2', 'apartado-h', b.titulo));
+      const v = b.id ? String(valores[b.id] || '').trim() : '';
+      /* El paso 6 pregunta también CON QUÉ podría hacerse daño: esa lista no se
+         enseña en plena crisis (clínico-legal, 29-12). Lo escrito, en el
+         documento entero, plegado. */
+      if (v && b.id === 'entorno') { sec.dataset.algo = '1'; sec.appendChild(el('p', 'pl-texto', 'Aléjate de lo que acordamos apartar, o pide a alguien que lo guarde. Si no puedes, llama al 024 o al 112.')); }
+      else if (v) { sec.dataset.algo = '1'; const ul = el('ul', 'pl-lista'); v.split('\n').filter(x => x.trim()).forEach(x => ul.appendChild(el('li', null, x))); sec.appendChild(ul); }
+    } else if (b.t === 'tabla' && sec) {
+      idsTabla(b).forEach(({ n: k, fija }) => {
+        const x = b.columnas.map((col, j) => (fija && fija[j] != null) ? String(fija[j]) : String(valores[b.id + '.' + k + '.' + col.id] || '').trim());
+        const suyo = b.columnas.some((col, j) => !(fija && fija[j] != null) && x[j]);
+        /* Una fila fija sin rellenar (el teléfono de Adrián, el hospital) no se
+           enseña a medias; el 024 y el 112 van completos y salen siempre. */
+        if (!suyo && !(fija && fija.every(z => z != null))) return;
+        sec.dataset.algo = '1'; sec.appendChild(persona(x[0].replace(/:\s*$/, ''), x[1]));
+      });
+    }
+  });
+  cierra();
+  const cn = ['nombre', 'relacion', 'telefono'].map(k => String(valores['contacto.' + k] || '').trim());
+  if (cn[0] || cn[2]) {
+    const s2 = el('section', 'pl-paso'); s2.appendChild(el('h2', 'apartado-h', 'Persona a la que acordamos que yo podría avisar'));
+    s2.appendChild(persona([cn[0], cn[1] && '(' + cn[1] + ')'].filter(Boolean).join(' '), cn[2])); raiz.appendChild(s2);
+  }
+  const p = el('p', 'pl-cambiar');
+  p.appendChild(boton('Cambiar mi plan', 'suave', () => { HERR.leyendo = false; montaVivo(valores, HERR.actualizado); }));
+  raiz.appendChild(p);
+  const d = el('details', 'plegable'); d.appendChild(el('summary', null, 'El documento entero, con el compromiso'));
+  d.appendChild(pintaBloques(def, valores, 'copia', false)); raiz.appendChild(d);
+  c.appendChild(raiz);
+  $('h-enviar').hidden = true; $('h-guardar').hidden = true; $('h-leido').hidden = true; $('h-todo').hidden = true;
+  $('h-pdf').hidden = false; $('h-pdf').textContent = 'Descargar en PDF';
+  HERR.valores = valores;
+  $('h-estado').textContent = HERR.actualizado ? 'Guardado el ' + fecha(HERR.actualizado) + '.' : ''; $('h-guardado').textContent = '';
+  ver('v-herr');
+  HERR.visto = HERR.actualizado; HERR.base = JSON.stringify(camposDelForm());
+  vigila();
 }
 
 /* --- Vivo ------------------------------------------------------------- */
@@ -6269,7 +6484,7 @@ async function compruebaCambios() {
     let nuevo = null;
     try { nuevo = abrirDelMac(r.j.borrador, miPublica, privada); } catch (_) { return; }
     const cuando = r.j.actualizado;
-    const carga = () => { montaVivo((nuevo && nuevo.campos) || {}, cuando); $('h-estado').textContent = 'Adrián ha actualizado este documento: ya tienes su versión.'; };
+    const carga = () => { (HERR.leyendo ? montaPlan : montaVivo)((nuevo && nuevo.campos) || {}, cuando); $('h-estado').textContent = 'Adrián ha actualizado este documento: ya tienes su versión.'; };
     if (JSON.stringify(camposDelForm()) === HERR.base) { carga(); return; }
     HERR.visto = cuando;
     const av = el('div', 'nota info'); av.setAttribute('role', 'alert');
@@ -6696,7 +6911,8 @@ function pintaRegistro(msg) {
     caja.appendChild(el('p', 'reg-hecho', '✓ Hoy ya lo has apuntado'));
     caja.appendChild(boton('Ver o corregir lo de hoy', 'suave', () => editaEntrada(deHoy[0])));
   } else {
-    caja.appendChild(boton(diario ? '+ Apuntar hoy' : '+ Añadir un apunte', '', () => editaEntrada({ fecha: hoy })));
+    /* 29-12: con «Apuntar» en un toque arriba, este no es otro botón azul igual. */
+    caja.appendChild(boton(rapido ? 'Apuntar con todo el detalle' : diario ? '+ Apuntar hoy' : '+ Añadir un apunte', rapido ? 'enlace-boton' : '', () => editaEntrada({ fecha: hoy })));
   }
   caja.appendChild(boton(diario ? 'Apuntar otro día' : 'Es de otro día', 'enlace-boton',
     () => editaEntrada({ fecha: sumaDias(hoy, -1), otroDia: true })));
@@ -6844,9 +7060,18 @@ const PISTAS_PROV = {
   'escalera-salidas': { ordenar: 'cuesta' },
 };
 function completaDef(def) {
-  const pv = def && PISTAS_PROV[def.id];
-  if (!pv) return def;
+  if (!def) return def;
   const d = JSON.parse(JSON.stringify(def));
+  /* 29-12 (auditoría): la cabecera de papel («Nombre», «Fecha», «Semana
+     del»), fuera de la pantalla también donde el catálogo no lo dice: la
+     cuenta sabe quién es y qué día se guardó. Es el `solo_papel` de los
+     registros: en el PDF sigue, y lo que ya tuviera escrito no se pierde.
+     Solo la primera fila de casillas, si es una cabecera. */
+  const cb = (d.bloques || []).find(b => b.t === 'campos');
+  if (cb && (cb.campos || []).some(k => k.id === 'nombre') && (cb.campos || []).every(k => CABECERA.concat('revisado').includes(k.id) || k.solo_papel === true))
+    cb.campos.forEach(k => { if (CABECERA.includes(k.id)) k.solo_papel = true; });
+  const pv = PISTAS_PROV[def.id];
+  if (!pv) return d;
   ['rapido', 'rato', 'hoy_arriba', 'ordenar'].forEach(k => { if (d[k] === undefined && pv[k] !== undefined) d[k] = pv[k]; });
   (d.bloques || []).forEach(b => (b.columnas || []).forEach(c => {
     const x = c && c.id && (pv.columnas || {})[c.id];
@@ -7316,7 +7541,6 @@ function buscaPlan(copias, v) {
   $('b-plan').hidden = true;
 }
 $('b-plan').addEventListener('click', () => { if (PLAN_TAREA) abrirHerramienta(PLAN_TAREA); else if (PLAN) abrirCopia(PLAN); });
-$('hoy-plan-b').addEventListener('click', () => $('b-plan').click());
 
 $('c-accesos').addEventListener('toggle', async () => {
   if (!$('c-accesos').open) return;
@@ -7324,7 +7548,7 @@ $('c-accesos').addEventListener('toggle', async () => {
   const ul = $('accesos'); ul.innerHTML = '';
   ((r.j && r.j.accesos) || []).forEach(a => {
     const li = document.createElement('li');
-    li.textContent = a.cuando.slice(0, 16).replace('T', ' ') + ' · ' + a.que;
+    li.textContent = fecha(a.cuando) + ', ' + hora(a.cuando) + ' · ' + a.que;
     if (!Number(a.ok)) li.className = 'fallo';
     ul.appendChild(li);
   });

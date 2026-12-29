@@ -122,6 +122,19 @@ function adr_recuerda(PDO $db, array $ADR): int {
     return $n;
 }
 
+/** 29-12: un cuestionario a medias dura 2 días desde la primera respuesta (lo
+ *  dice la pantalla y privacidad.html, «Cuánto tiempo»): pregunta por los
+ *  últimos días, y dos mitades de semanas distintas no valen. El borrador va
+ *  sellado a la clave de su persona: aquí no se lee, solo se borra. Lo de las
+ *  herramientas no caduca: eso es suyo. */
+const ADR_DIAS_A_MEDIAS = 2;
+function adr_limpia_a_medias(PDO $db): int {
+    $q = $db->prepare("UPDATE tareas SET borrador = NULL, borrador_v = NULL, borrador_desde = NULL
+                       WHERE borrador_desde IS NOT NULL AND borrador_desde < ?");
+    $q->execute([gmdate('Y-m-d\TH:i:s\Z', time() - ADR_DIAS_A_MEDIAS * 86400)]);
+    return $q->rowCount();
+}
+
 /** Las altas que nadie activó, fuera.
  *
  *  La informativa genera una cuenta por si la persona sigue. Si no
@@ -402,8 +415,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-29f';
-const ADR_ACCIONES_NUEVAS = ['cuestionario:ayuda_al_enviar', 'historial:atras', 'firma:documento_ue', 'datos_tercero', 'reserva_tercero', 'cerrar_cuenta_vacia', 'pagos:tercero_50', 'estado_pagos:servicio', 'invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-29g';
+const ADR_ACCIONES_NUEVAS = ['cuestionario:a_medias', 'plan:para_leer', 'cuestionario:ayuda_al_enviar', 'historial:atras', 'firma:documento_ue', 'datos_tercero', 'reserva_tercero', 'cerrar_cuenta_vacia', 'pagos:tercero_50', 'estado_pagos:servicio', 'invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -1625,6 +1638,7 @@ case 'recoger': {
     adr_vencen($db, $ADR);
     adr_recuerda($db, $ADR);
     adr_limpia_altas($db);
+    adr_limpia_a_medias($db);
     /* 17-10: los recordatorios que se ponen los pacientes y el correo de
        la mañana a Adrián. Si fallan, la recogida sigue. */
     try { adr_recordatorios($db, $ADR); adr_resumen_dia($db, $ADR); } catch (Throwable $e) {}
@@ -2720,6 +2734,7 @@ case 'asignar': {
 case 'tarea': {
     $cod = adr_sesion($ADR['secreto']);
     if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    adr_limpia_a_medias($db);
     $q = $db->prepare('SELECT id, titulo, plantilla, hecho, tipo, cifrado, para_v, borrador, borrador_v, borrador_mac, modo, actualizado, archivada
                        FROM tareas WHERE id = ? AND cod = ?');
     $q->execute([(int)($_GET['id'] ?? 0), $cod]);
@@ -2792,6 +2807,9 @@ case 'guardar_borrador': {
     $q = $db->prepare('UPDATE tareas SET borrador = ?, borrador_v = ?, borrador_mac = ? WHERE id = ? AND cod = ? AND hecho IS NULL');
     $q->execute([$cif, $pv, $mac ? hash('crc32b', $cif) : null, (int)($in['id'] ?? 0), $cod]);
     if (!$q->rowCount()) { $db->rollBack(); adr_json(['error' => 'no existe'], 404); }
+    if (!in_array($tt['tipo'], ['herramienta', 'deber'], true))
+        $db->prepare('UPDATE tareas SET borrador_desde = COALESCE(borrador_desde, ?) WHERE id = ? AND cod = ?')
+           ->execute([gmdate('Y-m-d\TH:i:s\Z'), (int)($in['id'] ?? 0), $cod]);
     if ($mac) {
         $db->prepare("INSERT INTO sobres (cod, direccion, titulo, cifrado, creado, clase) VALUES (?,1,?,?,?,'ejercicio')")
            ->execute([$cod, $tt['titulo'], $mac, $ahora]);
@@ -2947,7 +2965,7 @@ case 'latido': {
        recordatorio de las 48 horas y la limpieza de altas sin activar.
        Antes solo pasaban cuando el Mac recogía; con el cron, aunque el Mac
        esté apagado. Nada de esto lee contenido: no necesita la clave. */
-    try { adr_vencen($db, $ADR); adr_recuerda($db, $ADR); adr_limpia_altas($db); } catch (Throwable $e) {}
+    try { adr_vencen($db, $ADR); adr_recuerda($db, $ADR); adr_limpia_altas($db); adr_limpia_a_medias($db); } catch (Throwable $e) {}
     try { adr_frenos_caducados($db); } catch (Throwable $e) {}   /* 09-11 */
     try { adr_recordatorios($db, $ADR); adr_resumen_dia($db, $ADR); } catch (Throwable $e) {}
     try { require_once __DIR__ . '/lib/pagos.php'; adr_visperas($db, $ADR); } catch (Throwable $e) {}
@@ -3007,6 +3025,9 @@ case 'entregar': {
            ->execute([$cod, $t['titulo'], $cifrado, adr_ahora()]);
         $db->prepare('UPDATE tareas SET hecho = ? WHERE id = ? AND cod = ?')
            ->execute([adr_ahora(), $id, $cod]);
+        /* 29-12: lo que llevara a medias de un cuestionario, fuera: ya lo ha enviado. */
+        if (!in_array($t['tipo'], ['herramienta', 'deber'], true))
+            $db->prepare('UPDATE tareas SET borrador = NULL, borrador_v = NULL, borrador_desde = NULL WHERE id = ? AND cod = ?')->execute([$id, $cod]);
         /* La copia propia de una herramienta: lo que ha escrito, sellado
            en su navegador a SU clave. Así su plan de seguridad sigue en
            «Mis herramientas» después de enviarlo, que es justo cuando
