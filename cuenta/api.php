@@ -170,8 +170,11 @@ function adr_limpia_altas(PDO $db): int {
    sobre ({texto}), y la firma sale por el camino de siempre, con la
    huella del texto exacto. El texto no lo escribe el portal: si el Mac
    no lo ha subido, o la huella no cuadra, no se deja nada y se sigue
-   como antes (lo publica el Mac al ver la cuenta activada). */
+   como antes (lo publica el Mac al ver la cuenta activada).
+   29-12: con el v3 no hay UN texto para todos (son seis, según quién
+   firma) y el portal no sabe cuál toca: lo publica siempre el Mac. */
 function adr_ci_vigente(PDO $db): ?array {
+    if (ADR_CI_FORMULARIO_V !== 'v2') return null;
     $f = $db->query("SELECT valor FROM ajustes WHERE clave = 'consentimiento_vigente'")->fetch();
     $x = $f ? json_decode((string)$f['valor'], true) : null;
     if (!is_array($x) || !is_string($x['texto'] ?? null) || !is_string($x['titulo'] ?? null)
@@ -399,8 +402,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-28c';
-const ADR_ACCIONES_NUEVAS = ['consentimiento_pausa:bloqueo_v2', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-29a';
+const ADR_ACCIONES_NUEVAS = ['firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -651,7 +654,7 @@ case 'mios': {
                                  AND c.direccion = 2 ORDER BY c.id DESC LIMIT 1) AS copia_v
                        FROM sobres s
                        WHERE s.cod = ? AND s.direccion = 2
-                         AND s.clase NOT IN ('progreso','mensaje','agenda','copia','historial','objetivos','pago','orden','cuestionario_personal')
+                         AND s.clase NOT IN ('progreso','mensaje','agenda','copia','historial','objetivos','pago','orden','cuestionario_personal','permisos')
                        ORDER BY s.creado DESC, s.id DESC LIMIT 200");
     $q->execute([$cod]);
 
@@ -847,6 +850,12 @@ case 'mios': {
                  consentimiento, el primero. El servidor lo corta igual
                  (adr_ci_corta): esto es para que lo vea. */
               'consentimiento' => adr_ci_falta($db, $cod),
+              /* 29-12: cómo quedan sus permisos del v3 si ha retirado alguno. */
+              'permisos' => (function () use ($db, $cod) {
+                  $q = $db->prepare("SELECT id, para_v FROM sobres WHERE cod = ? AND direccion = 2 AND clase = 'permisos' ORDER BY id DESC LIMIT 1");
+                  $q->execute([$cod]);
+                  return $q->fetch() ?: null;
+              })(),
               /* 04-11: la biblioteca «Para cuando lo necesites» (lo que el
                  catálogo marca `abierta`), con la tarea que ya tenga de cada
                  una: `asignada` = se la mandó Adrián (entonces sale donde
@@ -1138,7 +1147,7 @@ case 'ci_formulario': {
        sesión iniciada. Ver lib/consentimiento.php. */
     if (!adr_sesion($ADR['secreto'])) adr_json(['error' => 'entra primero'], 401);
     require_once __DIR__ . '/lib/consentimiento.php';
-    adr_json(adr_ci_formulario());
+    adr_json(adr_ci_formulario($ADR));
 }
 
 case 'firmar': {
@@ -1153,8 +1162,9 @@ case 'firmar': {
     $copia = !empty($in['copia']) ? adr_deb64($in['copia']) : null;
     if ($copia !== null && (!$copia || strlen($copia) > 512 * 1024)) adr_json(['error' => 'copia no válida'], 400);
     /* 1 = solo el nombre; 2 = con datos y la casilla antigua («no se
-       graban», que contradecía el apartado 4); 3 = la buena (14-10). */
-    $version = in_array((int)($in['version'] ?? 1), [1, 2, 3], true) ? (int)$in['version'] : 1;
+       graban», que contradecía el apartado 4); 3 = la buena (14-10);
+       4 = el v3, con sus dos casillas (29-12). */
+    $version = in_array((int)($in['version'] ?? 1), [1, 4], true) ? (int)$in['version'] : 1;
     $huella = preg_match('/^[0-9a-f]{64}$/', (string)($in['huella'] ?? '')) ? (string)$in['huella'] : null;
 
     $q = $db->prepare("SELECT titulo, requiere_firma, firmado, firma_v FROM sobres
@@ -1169,24 +1179,32 @@ case 'firmar': {
         /* 28-12: en pausa no se firma, tampoco desde una página que se
            quedó abierta con el de antes. */
         if (adr_ci_pausa($db)['activa']) adr_json(['error' => 'Este documento se está actualizando: de momento no hay que firmarlo. Te avisaré cuando esté.'], 409);
-        if ($version !== 3) adr_json(['error' => 'Actualiza la página (hemos corregido el formulario) y vuelve a firmar.'], 409);
+        if ($version !== 4) adr_json(['error' => 'Actualiza la página (hemos cambiado el formulario) y vuelve a firmar.'], 409);
+    }
+    /* El v3: solo un texto de los definitivos, y con la contraseña. Todos
+       llevan el mismo título, también el aviso a los padres. */
+    if ($version === 4) {
+        if (adr_ci_pausa($db)['activa']) adr_json(['error' => 'Este documento se está actualizando: de momento no hay que firmarlo. Te avisaré cuando esté.'], 409);
+        if ($huella === null || !isset(ADR_CI_HUELLAS[$huella])) adr_json(['error' => 'Este documento no es el vigente: no lo firmes. Te mando el nuevo.'], 409);
         [$hasta, $mac] = array_pad(explode('.', (string)($in['permiso'] ?? ''), 2), 2, '');
         if ((int)$hasta < time() || !hash_equals(hash_hmac('sha256', "firma:$cod|" . (int)$hasta, $ADR['secreto']), $mac)) {
             adr_json(['error' => 'Vuelve a escribir tu contraseña y firma otra vez.'], 403);
         }
     }
-    /* Volver a firmar solo vale para completar los datos de un
-       consentimiento firmado con el formulario antiguo. */
-    if ($f['firmado'] && !($es_ci && (int)($f['firma_v'] ?? 1) < 2)) adr_json(['error' => 'ya estaba firmado'], 409);
-    $refirma = (bool)$f['firmado'];
+    /* 29-12: lo firmado, firmado está. Antes se podía volver a firmar para
+       completar los datos (firma_v < 2); con el v3 firman el nuevo. */
+    if ($f['firmado']) adr_json(['error' => 'ya estaba firmado'], 409);
 
     $db->beginTransaction();
     try {
         $db->prepare('UPDATE sobres SET firmado = ?, firma_v = ?, firma_huella = ? WHERE id = ?')
-           ->execute([adr_ahora(), $version, $huella, $id]);
+           /* La huella del v3 NO se guarda en claro: hay una por documento, y
+              diría quién va en pareja, quién es menor y quién es su padre o
+              su madre. La tienen el sobre sellado, la copia y el correo. */
+           ->execute([adr_ahora(), $version, $version === 4 ? null : $huella, $id]);
         $db->prepare("INSERT INTO sobres (cod, direccion, titulo, cifrado, creado, clase)
                       VALUES (?,1,?,?,?,'firma')")
-           ->execute([$cod, ($refirma ? 'Firma con datos del documento ' : 'Firma del documento ') . $id, $cifrado, adr_ahora()]);
+           ->execute([$cod, 'Firma del documento ' . $id, $cifrado, adr_ahora()]);
         if ($copia) {
             $v = $db->prepare('SELECT publica_v FROM pacientes WHERE cod = ?');
             $v->execute([$cod]);
@@ -1201,7 +1219,7 @@ case 'firmar': {
     }
     /* El acuse por correo: un registro independiente y con fecha (queda
        en Gmail). Sin título ni nada clínico, como todos los del portal. */
-    if ($es_ci) {
+    if ($es_ci || $version === 4) {
         require_once __DIR__ . '/lib/correo.php';
         $c = $db->prepare('SELECT correo FROM pacientes WHERE cod = ?');
         $c->execute([$cod]);
@@ -1223,6 +1241,39 @@ case 'firmar': {
         }
     }
     adr_json(['ok' => true, 'firmado' => adr_ahora(), 'version' => $version]);
+}
+
+/* Retirar un permiso del v3 (29-12; RGPD, art. 7.3: tan fácil como darlo).
+   Al Mac, sellado: cuál, de qué firma y cuándo. A su cuenta, sellado a SU
+   clave, cómo quedan (uno y el último, clase «permisos»). El servidor sabe
+   que ha cambiado algo, no qué. La firma no se toca, no se avisa a nadie más
+   y vale también en pausa: retirar no espera. No pide la contraseña:
+   marcar la casilla tampoco la pedía por separado. */
+case 'retirar_permiso': {
+    $cod = adr_sesion($ADR['secreto']);
+    if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    $cifrado = adr_deb64($in['cifrado'] ?? null);
+    $copia = adr_deb64($in['copia'] ?? null);
+    if (!$cifrado || !$copia || strlen($cifrado) > 8192 || strlen($copia) > 8192) adr_json(['error' => 'no válido'], 400);
+    if (!adr_freno($db, 'permiso:' . $cod, 20, 86400)) adr_json(['error' => 'despacio'], 429);
+    $q = $db->prepare('SELECT 1 FROM sobres WHERE id = ? AND cod = ? AND direccion = 2 AND firmado IS NOT NULL AND firma_v = 4');
+    $q->execute([(int)($in['firma'] ?? 0), $cod]);
+    if (!$q->fetch()) adr_json(['error' => 'ese documento no está firmado'], 404);
+    $db->beginTransaction();
+    try {
+        $db->prepare("INSERT INTO sobres (cod, direccion, cifrado, creado, clase) VALUES (?,1,?,?,'permiso')")
+           ->execute([$cod, $cifrado, adr_ahora()]);
+        $v = $db->prepare('SELECT publica_v FROM pacientes WHERE cod = ?');
+        $v->execute([$cod]);
+        $db->prepare("DELETE FROM sobres WHERE cod = ? AND direccion = 2 AND clase = 'permisos'")->execute([$cod]);
+        $db->prepare("INSERT INTO sobres (cod, direccion, titulo, cifrado, para_v, creado, clase) VALUES (?,2,'Permisos',?,?,?,'permisos')")
+           ->execute([$cod, $copia, (int)$v->fetch()['publica_v'], adr_ahora()]);
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollBack();
+        adr_json(['error' => 'no se ha podido guardar'], 500);
+    }
+    adr_json(['ok' => true, 'hora' => adr_ahora()]);
 }
 
 /* Abrir una herramienta de la biblioteca (04-11). Si ya la tiene (se la
@@ -1615,7 +1666,10 @@ case 'publicar': {
        pintar. Uno y el último, como el progreso, y sin aviso. */
     /* 10-12: «cuestionario_personal», las frases de su cuestionario personal
        (nota de Offline del 24-11): uno y el último, sellado, sin aviso. */
-    if (!in_array($clase, ['sesion', 'documento', 'progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden', 'cuestionario_personal'], true)) $clase = 'documento';
+    /* 29-12: «permisos», cómo quedan los del v3 cuando el cambio no lo hace en
+       su cuenta (se lo dice a Adrián, o hay que volver a sellarlo tras
+       cambiar la contraseña). Igual: uno y el último, sin aviso. */
+    if (!in_array($clase, ['sesion', 'documento', 'progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden', 'cuestionario_personal', 'permisos'], true)) $clase = 'documento';
 
     /* Lo de antes del portal (pacientes que llevan meses): el Mac lo
        publica con `atrasado` y la fecha en que pasó de verdad. Así sale
@@ -1660,8 +1714,12 @@ case 'publicar': {
         $v->execute([$cod, mb_substr($sustituye, 0, 80, 'UTF-8')]);
         $viejos = $v->fetchAll();
         if (!$viejos) { $db->exec('ROLLBACK'); adr_json(['error' => 'no encuentro ningún documento publicado con ese título para sustituir'], 404); }
-        $creado = $viejos[0]['creado'];
-        $atrasado = true;
+        /* 29-12: un consentimiento nuevo que retira el que quedó sin firmar SÍ
+           es nuevo: con su fecha de hoy y, si se pide (`avisar`), con aviso. */
+        if (empty($in['requiere_firma']) || ($in['avisar'] ?? null) !== true) {
+            $creado = $viejos[0]['creado'];
+            $atrasado = true;
+        }
         foreach ($viejos as $x) {
             $db->prepare('DELETE FROM sobres WHERE copia_de = ? AND cod = ?')->execute([$x['id'], $cod]);
             $db->prepare('DELETE FROM sobres WHERE id = ?')->execute([$x['id']]);
@@ -1675,7 +1733,7 @@ case 'publicar': {
        nuevo — y se borra de verdad, porque el contenido que sustituye
        es el mismo dato desactualizado. */
     /* La agenda igual: la próxima sesión es una sola. */
-    if (in_array($clase, ['progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden', 'cuestionario_personal'], true)) {
+    if (in_array($clase, ['progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden', 'cuestionario_personal', 'permisos'], true)) {
         $db->prepare("DELETE FROM sobres WHERE cod = ? AND direccion = 2 AND clase = ?")
            ->execute([$cod, $clase]);
     }
@@ -1697,7 +1755,7 @@ case 'publicar': {
     /* La gráfica no se avisa: se republica cada vez que él recoge algo
        y avisaría cada dos por tres de algo que el paciente no ha
        pedido. Lo demás sí. */
-    if (!in_array($clase, ['progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden', 'cuestionario_personal'], true) && !$atrasado
+    if (!in_array($clase, ['progreso', 'agenda', 'historial', 'objetivos', 'pago', 'orden', 'cuestionario_personal', 'permisos'], true) && !$atrasado
         && !$oculto && (($in['avisar'] ?? true) !== false)) adr_avisa($db, $ADR, $cod);
     adr_json(['ok' => true, 'sustituidos' => $sustituidos, 'id' => $nuevo_id] + ($oculto ? ['oculto' => 'sin_consentimiento'] : []));
 }
@@ -1897,10 +1955,10 @@ case 'publicados': {
     adr_json(['publicados' => $q->fetchAll()]);
 }
 
-/* Los consentimientos firmados y con qué formulario: quién lo firmó solo
-   con el nombre (firma_v < 2) y le falta completar los datos. Con
-   {avisar: true}, a esos les manda el aviso de siempre («tienes algo en
-   tu cuenta»), como mucho uno al día por persona. */
+/* Los consentimientos firmados y con qué formulario (firma_v: 4 = v3).
+   29-12: ya no hay «completar los datos» de los que firmaron solo con el
+   nombre: firman el v3. `faltan_datos` y `avisar` se quedan en la
+   respuesta, siempre a cero, para no romper la consola instalada. */
 case 'consentimientos': {
     if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
     require_once __DIR__ . '/lib/correo.php';
@@ -1912,7 +1970,7 @@ case 'consentimientos': {
                      ORDER BY s.cod, s.creado DESC");
     $filas = []; $avisados = 0;
     foreach ($q->fetchAll() as $f) {
-        $falta = $f['firmado'] && (int)$f['firma_v'] < 2;
+        $falta = false;
         $f['motivo'] = $falta ? 'datos' : null;
         if ($falta && !empty($in['avisar']) && !adr_ci_pausa($db)['activa'] && adr_freno($db, 'aviso_ci:' . $f['cod'], 1, 86400)) {
             $r = adr_correo_aviso($ADR, (string)$f['correo'], (string)$f['cod']);
@@ -2196,7 +2254,7 @@ case 'por_reenviar': {
     $q = $db->prepare("SELECT s.id, s.titulo, s.clase, s.creado, s.para_v
                        FROM sobres s JOIN pacientes p ON p.cod = s.cod
                        WHERE s.cod = ? AND s.direccion = 2 AND s.para_v <> p.publica_v
-                         AND s.clase NOT IN ('herramienta', 'copia') AND s.firmado IS NULL
+                         AND s.clase NOT IN ('herramienta', 'copia', 'permisos') AND s.firmado IS NULL
                        ORDER BY s.id");
     $cod_r = (string)($_GET['cod'] ?? '');
     /* Un documento para firmar sin firmar, con clave vieja, que ya tiene
@@ -2216,7 +2274,7 @@ case 'por_reenviar': {
     }
     /* Lo firmado no se vuelve a mandar para firmar: lo que hay que volver
        a sellar es su COPIA firmada (clase 'copia', copia_de = id). */
-    $copias = $db->prepare("SELECT s.id, s.titulo, s.firmado, s.firma_huella FROM sobres s JOIN pacientes p ON p.cod = s.cod
+    $copias = $db->prepare("SELECT s.id, s.titulo, s.firmado, s.firma_huella, s.firma_v FROM sobres s JOIN pacientes p ON p.cod = s.cod
                             WHERE s.cod = ? AND s.direccion = 2 AND s.firmado IS NOT NULL AND s.requiere_firma = 1
                               AND NOT EXISTS (SELECT 1 FROM sobres c WHERE c.copia_de = s.id AND c.cod = s.cod
                                               AND c.clase = 'copia' AND c.para_v = p.publica_v)
@@ -2248,7 +2306,13 @@ case 'por_reenviar': {
                        'modo' => $modo, 'sellada' => (bool)$t['sellada'], 'con_contenido' => (bool)$t['con_contenido'],
                        'entradas' => $e->fetchAll()];
     }
-    adr_json(['sobres' => $sobres, 'copias' => $copias->fetchAll(), 'tareas' => $tareas_r]);
+    /* 29-12: `permisos`: retiró alguno y lo tiene con la clave anterior. Hay
+       que volver a publicar la clase «permisos». Aparte, para que un Mac que
+       aún no la conozca no la trate como un documento. */
+    $pm = $db->prepare("SELECT COUNT(*) FROM sobres s JOIN pacientes p ON p.cod = s.cod
+                        WHERE s.cod = ? AND s.direccion = 2 AND s.clase = 'permisos' AND s.para_v <> p.publica_v");
+    $pm->execute([$cod_r]);
+    adr_json(['sobres' => $sobres, 'copias' => $copias->fetchAll(), 'tareas' => $tareas_r, 'permisos' => (int)$pm->fetchColumn() > 0]);
 }
 
 /* El Mac deja aquí su clave PÚBLICA. La sube él, no se copia a mano a
@@ -2280,10 +2344,10 @@ case 'consentimiento_pausa': {
     $toca = array_intersect_key($in, ['activa' => 1, 'herramientas' => 1]);
     foreach ($toca as $k => $v) {
         if (!is_bool($v)) adr_json(['error' => $k . ': true o false'], 400);
-        /* Ver ADR_CI_FORMULARIO_V: hasta el v3, no se quita. */
-        if ($k === 'activa' && !$v && ADR_CI_FORMULARIO_V === 'v2')
-            adr_json(['error' => 'no se puede quitar la pausa: el formulario lleva todavía las declaraciones del v2',
-                      'pausa' => true, 'formulario' => ADR_CI_FORMULARIO_V], 409);
+        /* Ver ADR_CI_HUELLAS: hasta el texto definitivo, no se quita. */
+        if ($k === 'activa' && !$v && !ADR_CI_HUELLAS)
+            adr_json(['error' => 'no se puede quitar la pausa: faltan las huellas del texto definitivo del v3',
+                      'pausa' => true, 'formulario' => ADR_CI_FORMULARIO_V, 'huellas' => 0], 409);
         $p[$k] = $v;
     }
     if ($toca) {
@@ -2297,7 +2361,7 @@ case 'consentimiento_pausa': {
         if (adr_ci_sin_firma($db, $r['cod'])) $sin++;
     $por = (int)$db->query("SELECT COUNT(*) n FROM sobres WHERE direccion = 2 AND requiere_firma = 1 AND firmado IS NULL
                             AND titulo LIKE '%onsentimiento%'")->fetch()['n'];
-    adr_json(['ok' => true] + $p + ['formulario' => ADR_CI_FORMULARIO_V, 'cuentas_sin_firma' => $sin, 'por_firmar_ocultos' => $p['activa'] ? $por : 0, 'por_firmar' => $por]);
+    adr_json(['ok' => true] + $p + ['formulario' => ADR_CI_FORMULARIO_V, 'huellas' => count(ADR_CI_HUELLAS), 'cuentas_sin_firma' => $sin, 'por_firmar_ocultos' => $p['activa'] ? $por : 0, 'por_firmar' => $por]);
 }
 
 /* El texto vigente del consentimiento (04-11), para dejarlo al activar.
@@ -2318,6 +2382,7 @@ case 'consentimiento_vigente': {
         $ci = adr_ci_vigente($db);
         adr_json(['vigente' => $ci ? ['titulo' => $ci['titulo'], 'sha256' => $ci['sha256'], 'puesto' => $ci['puesto'] ?? null] : null]);
     }
+    if (ADR_CI_FORMULARIO_V !== 'v2') adr_json(['error' => 'con el v3 no hay un texto para todos: publica a cada persona el suyo'], 409);
     $texto = (string)$in['texto'];
     $titulo = trim(preg_replace('/\s+/u', ' ', (string)($in['titulo'] ?? '')));
     $sha = strtolower((string)($in['sha256'] ?? ''));

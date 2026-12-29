@@ -452,6 +452,12 @@ $cuerpo .= <<<'HTML'
         <div id="sesiones" class="sesiones"></div>
         <h3 class="sub-apartado" id="t-docs">Documentos</h3>
         <div id="documentos"></div>
+        <!-- 29-12: lo que autorizó en el v3, para retirarlo cuando quiera. -->
+        <div id="mis-permisos" hidden>
+          <h3 class="sub-apartado" id="t-permisos" tabindex="-1">Mis permisos</h3>
+          <div id="mis-permisos-l"></div>
+          <p class="apunte" id="mis-permisos-e" role="status"></p>
+        </div>
       </div>
     </section>
 
@@ -582,9 +588,6 @@ $cuerpo .= <<<'HTML'
 <section id="v-firmar" class="vista" hidden>
   <p class="etiqueta">Documento para firmar</p>
   <h1 id="s-titulo">…</h1>
-  <div class="nota bien" id="s-refirma" hidden><p id="s-refirma-t">Ya lo firmaste, pero faltaban tus datos
-  de identificación. Revisa el texto, completa el formulario y vuelve a firmarlo. Tu firma
-  anterior se conserva.</p></div>
   <div class="caja"><div id="s-cuerpo"></div></div>
 
   <!-- Los campos no van en la página: se piden al servidor con la sesión
@@ -593,6 +596,14 @@ $cuerpo .= <<<'HTML'
 
   <div class="caja">
     <h2 class="ci-t" id="s-firma-t">Firma</h2>
+    <!-- 29-12: lo que ha marcado arriba, a la vista justo antes de firmar. -->
+    <div class="s-marcado" id="s-marcado" hidden>
+      <p id="s-marcado-t"><strong>Lo que has marcado</strong></p>
+      <ul id="s-marcado-l" aria-labelledby="s-marcado-t"></ul>
+      <p><button class="enlace-boton" type="button" id="s-marcado-ir">Cambiarlo</button></p>
+    </div>
+    <p id="s-dudas" hidden>No hace falta que firmes nada. Me llega un mensaje tuyo que dice «Quiero hablar contigo antes de empezar», y se queda en tus Mensajes.</p>
+    <div id="s-pide">
     <p class="apunte" id="s-firma-a">Para firmarlo, escribe tu nombre y apellidos tal
     como aparecen en tu DNI. Queda registrada la fecha y la hora.</p>
     <div class="campo">
@@ -603,6 +614,7 @@ $cuerpo .= <<<'HTML'
       <label for="s-clave">Tu contraseña de esta cuenta</label>
       <input type="password" id="s-clave" autocomplete="current-password">
       <p class="pista">Para confirmar que eres tú quien firma.</p>
+    </div>
     </div>
     <p><button class="boton" id="s-firmar" type="button">Firmar</button>
     <button class="enlace-boton" id="s-volver" type="button">← Volver</button></p>
@@ -739,6 +751,17 @@ $cuerpo .= <<<'HTML'
     gratuito, solo en España. <strong>112</strong> · emergencias, también en el resto de la Unión Europea.</p>
   </div>
 </section>
+
+<!-- 29-12: el aviso de los permisos (encargo de Legal). Los dos botones,
+     iguales, y ninguno marcado de entrada: el foco va al texto. -->
+<dialog id="permisos-dialogo" class="rueda-dialogo permisos-dialogo" role="alertdialog" aria-labelledby="pd-t" aria-describedby="pd-x">
+  <h2 id="pd-t" tabindex="-1"></h2>
+  <p id="pd-x"></p>
+  <div class="pd-botones">
+    <button class="boton suave" type="button" id="pd-si"></button>
+    <button class="boton suave" type="button" id="pd-no"></button>
+  </div>
+</dialog>
 
 <!-- La rueda de las emociones, a mano desde cualquier casilla donde se
      escribe una emoción (25-10). «Usar» pone la palabra en esa casilla. -->
@@ -1013,6 +1036,7 @@ async function panel() {
   pintaAgenda(r.j.agenda, r.j.v);
   pintaPagos(r.j.pagos || []);
   pintaProgreso(r.j.progreso, r.j.v);
+  pintaPermisos(r.j.documentos || [], r.j.permisos || null);
   /* Primero el consentimiento, luego «¿Cómo me conociste?», luego el
      aviso de instalar: uno cada vez, en ese orden. Mientras falte el
      consentimiento, ninguna otra pregunta. */
@@ -1063,8 +1087,7 @@ async function panel() {
   const deLeer = grupos.filter(g => g.ap === 'leer');
 
   /* Lo que hay que firmar, el consentimiento el primero (04-11). */
-  const porFirmar = docs.filter(d => Number(d.requiere_firma) && Number(d.para_v) === Number(r.j.v)
-                                     && (!d.firmado || faltanDatos(d)));
+  const porFirmar = docs.filter(d => Number(d.requiere_firma) && Number(d.para_v) === Number(r.j.v) && !d.firmado);
   porFirmar.sort((a, b) => Number(esConsentimiento(b.titulo)) - Number(esConsentimiento(a.titulo)));
   const otras = todas.filter(t => t.tipo !== 'herramienta');
   /* El contador: SOLO lo que pide algo hoy. Un cuestionario sin hacer, lo
@@ -1101,17 +1124,13 @@ async function panel() {
   if (pintaSemana(ct, deSemana) && (porFirmar.length || otras.length || deTareas.length))
     ct.appendChild(el('h3', 'sub-apartado semana-h', 'Además'));
   porFirmar.forEach(d => {
-    const re = !!d.firmado;
-    const primero = CIP.falta && !re && esConsentimiento(d.titulo);
-    const f = fila(d.titulo || 'Documento', primero ? 'Lo primero: léelo y fírmalo. Después podrás rellenar lo demás.'
-      : !re ? 'Para leer y firmar'
-      : soloFrase(d) ? 'Hemos corregido una frase del formulario: revísalo y vuelve a firmar (tus datos ya están puestos)'
-      : 'Faltan tus datos: complétalos y vuelve a firmar');
+    const primero = CIP.falta && esConsentimiento(d.titulo);
+    const f = fila(d.titulo || 'Documento', primero ? 'Lo primero: léelo y fírmalo. Después podrás rellenar lo demás.' : 'Para leer y firmar');
     f.classList.add('firmar');
     if (primero) f.classList.add('primero');
     const b = document.createElement('button');
-    b.className = 'boton'; b.type = 'button'; b.textContent = !re ? 'Leer y firmar' : soloFrase(d) ? 'Revisar y firmar' : 'Completar y firmar';
-    b.addEventListener('click', () => abrirFirma(d.id, d.titulo, re, soloFrase(d)));
+    b.className = 'boton'; b.type = 'button'; b.textContent = 'Leer y firmar';
+    b.addEventListener('click', () => abrirFirma(d.id, d.titulo));
     f.appendChild(b);
     ct.appendChild(f);
   });
@@ -1784,12 +1803,6 @@ function pintaVimos(docs, leer, v) {
            empujaba «Abrir» a otra línea y cada fila salía distinta. */
         const pie = f.querySelector('.texto p');
         if (pie) pie.append(' ', e); else f.appendChild(e);
-      }
-      if (faltanDatos(d)) {
-        const b2 = document.createElement('button');
-        b2.className = 'boton'; b2.type = 'button'; b2.textContent = soloFrase(d) ? 'Revisar y firmar' : 'Completar datos';
-        b2.addEventListener('click', () => abrirFirma(d.id, d.titulo, true, soloFrase(d)));
-        f.appendChild(b2);
       }
       const b = document.createElement('button');
       b.className = 'boton suave'; b.type = 'button'; b.textContent = 'Abrir';
@@ -2528,22 +2541,31 @@ $('d-hecho').addEventListener('click', async () => {
 
 /* --- Firmar ----------------------------------------------------------
    Dos maneras. Un documento cualquiera se firma con el nombre, como
-   siempre. El CONSENTIMIENTO INFORMADO (lo dice su título) pide además
-   los datos de identificación (14-10: el centro los necesita en la
-   historia clínica), las casillas de lo que se confirma y la contraseña
-   otra vez. Todo va sellado al Mac: el servidor no ve ni el DNI ni la
-   dirección. Quien firmó el consentimiento antes de esto, solo con el
-   nombre, lo ve otra vez en pendientes para completarlo (firma_v < 2). */
+   siempre. El CONSENTIMIENTO (v3, 29-12, encargo de Legal) pide además los
+   datos de identificación, los dos permisos y la contraseña otra vez. Todo
+   va sellado al Mac: el servidor no ve ni el DNI, ni la dirección, ni qué
+   documento es, ni qué se ha marcado.
+
+   Qué documento es (individual, pareja, adolescente…) viene DENTRO del
+   sobre que manda el Mac, junto al texto: {texto, consentimiento:{version,
+   documento, clave, firmante, emitido, permisos_texto}}. Con la clave, el
+   formulario enseña los campos que tocan (lib/consentimiento.php). Las
+   casillas salen del propio texto. Si la huella del texto no es una de las
+   definitivas, no se puede firmar. */
 let FIRMA = null;
 const esConsentimiento = (titulo) => /consentimiento/i.test(String(titulo || ''));
-/* firma_v: 1 = solo el nombre; 2 = con datos, pero con la casilla de la
-   videollamada que decía «no se graban» (contradecía el apartado 4 del
-   texto, que autoriza el audio: corregida el 14-10); 3 = la buena. */
-const FIRMA_V = 3;
-/* Volver a firmar solo si faltan los datos (v1). Las v2 valen: Adrián no
-   quiere molestar a nadie por la frase corregida (14-10). */
-const faltanDatos = (d) => !CIP.pausa && !!d.firmado && esConsentimiento(d.titulo) && Number(d.firma_v || 1) < 2;
-const soloFrase = (d) => false;
+/* firma_v: 1 = solo el nombre; 2 y 3 = el v2, con datos; 4 = el v3. */
+const FIRMA_V = 4;
+const PERMISOS = ['grabacion_audio', 'permitir_claude'];
+/* Sellar no esconde cuánto ocupa lo de dentro, y cada documento ocupa
+   distinto: con `relleno`, todas las firmas y todas las copias miden igual y
+   el servidor no puede saber por el tamaño cuál es cuál (29-12). */
+function conRelleno(o, tam) {
+  const largo = (x) => new TextEncoder().encode(JSON.stringify(x)).length;
+  const y = Object.assign({}, o, { relleno: '' });
+  y.relleno = 'x'.repeat((tam - largo(y) % tam) % tam);
+  return y;
+}
 
 /* Las dos primeras cifras del código postal → provincia. */
 const PROVINCIAS = ['Álava','Albacete','Alicante','Almería','Ávila','Badajoz','Illes Balears','Barcelona','Burgos',
@@ -2553,15 +2575,7 @@ const PROVINCIAS = ['Álava','Albacete','Alicante','Almería','Ávila','Badajoz'
   'Segovia','Sevilla','Soria','Tarragona','Teruel','Toledo','Valencia','Valladolid','Bizkaia','Zamora',
   'Zaragoza','Ceuta','Melilla'];
 
-const CI = ['ci-nombre','ci-apellidos','ci-doc-tipo','ci-doc','ci-nac','ci-tel','ci-dir','ci-cp','ci-loc','ci-prov',
-            'ci-em-nombre','ci-em-rel','ci-em-tel'];
-/* Sin casillas que marcar (14-10, Adrián): las declaraciones van en una
-   lista encima de la firma y las hace la propia firma. Al Mac le llegan
-   igual, todas a true, con su texto en primera persona y
-   casillas_modo: 'declaracion_firmada'. Sin opcionales: un
-   consentimiento RGPD no puede venir marcado de antemano (RGPD,
-   considerando 32; TJUE C-673/17), así que esos usos se quitan. */
-let CIF = null;   // {html, declara, etiquetas, menor}
+let CIF = null;   // {html, documentos, huellas, avisos, permisos, retirar, etiquetas}
 let CIF_PIDE = null;
 
 /* 28-12: el formulario, las declaraciones y las etiquetas de lo firmado los
@@ -2571,7 +2585,7 @@ let CIF_PIDE = null;
 function traeCI() {
   if (CIF) return Promise.resolve(CIF);
   if (!CIF_PIDE) CIF_PIDE = api('ci_formulario').then(r => {
-    if (!r.ok || !r.j.html || !r.j.declara || !r.j.etiquetas) return null;
+    if (!r.ok || !r.j.html || !r.j.documentos || !r.j.etiquetas) return null;
     /* HTML nuestro y fijo (lib/consentimiento.php), sin nada de nadie. */
     $('s-datos').innerHTML = r.j.html;
     CIF = r.j;
@@ -2601,48 +2615,183 @@ function marcaMal(id, msg) {
   let p = e.parentElement.querySelector('.ci-mal');
   if (!p) { p = document.createElement('p'); p.className = 'ci-mal'; e.parentElement.appendChild(p); }
   p.textContent = msg;
+  /* Que el lector de pantalla lea el fallo al llegar al campo. */
+  p.id = id + '-mal';
+  if (e.dataset.desc === undefined) e.dataset.desc = e.getAttribute('aria-describedby') || '';
+  e.setAttribute('aria-describedby', (e.dataset.desc + ' ' + p.id).trim());
   return id;
 }
 function limpiaMal() {
-  document.querySelectorAll('#s-datos [aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
+  document.querySelectorAll('#s-datos [aria-invalid]').forEach(e => {
+    e.removeAttribute('aria-invalid');
+    if (e.dataset.desc) e.setAttribute('aria-describedby', e.dataset.desc); else e.removeAttribute('aria-describedby');
+  });
   document.querySelectorAll('#s-datos .ci-mal').forEach(e => e.remove());
 }
 
-/* Lee y comprueba el formulario. Devuelve {datos, casillas, opcionales}
+
+/* --- El texto del v3, pintado -----------------------------------------
+   Igual que pintaTexto (la cadena que se firma no se toca y todo va con
+   textContent), con lo que trae este: **negrita**, «## » y «### », y las
+   casillas EN SU SITIO, con las palabras del documento.
+   `marcas` null = para firmar (casillas de verdad, sin marcar);
+   {permisos, quiere} = ya firmado (☑ y ☐, con «sí» o «no» escrito). */
+const sinNegrita = (t) => String(t).replace(/\*\*/g, '').trim();
+function conNegrita(e, t) {
+  String(t).split('**').forEach((x, i) => {
+    if (!x) return;
+    if (i % 2) { const b = document.createElement('strong'); b.textContent = x; e.append(b); }
+    else e.append(x);
+  });
+  return e;
+}
+function pintaV3(caja, texto, ci, marcas) {
+  caja.replaceChildren();
+  caja.classList.add('texto-largo', 'texto-v3');
+  let n = 0, lista = null, grupo = null, rotulo = null, previa = false;
+  const pon = (tag, t, clase) => { const e = document.createElement(tag); if (clase) e.className = clase; conNegrita(e, t); caja.append(e); return e; };
+  const enGrupo = (rol) => {
+    if (!grupo) {
+      grupo = document.createElement('div');
+      grupo.className = 'v3-grupo'; grupo.setAttribute('role', rol);
+      if (rotulo) grupo.setAttribute('aria-labelledby', rotulo);
+      caja.append(grupo);
+    }
+    return grupo;
+  };
+  const opcion = (tipo, id, nombre, valor, t) => {
+    const l = document.createElement('label'); l.className = 'opcion v3-op'; l.htmlFor = id;
+    const i = document.createElement('input'); i.type = tipo; i.id = id; i.value = valor; if (nombre) i.name = nombre;
+    const x = document.createElement('span'); conNegrita(x, t);
+    l.append(i, x); return l;
+  };
+  const dicho = (si, t) => {
+    const p = document.createElement('p'); p.className = 'v3-dicho';
+    p.append(si ? '☑ ' : '☐ '); conNegrita(p, t);
+    const b = document.createElement('strong'); b.textContent = si ? ' Sí.' : ' No.'; p.append(b);
+    return p;
+  };
+  String(texto).replace(/\r\n?/g, '\n').split('\n').forEach(l => {
+    const t = l.trim();
+    if (!t) { lista = null; grupo = null; previa = false; return; }
+    if (n === 0) { pon('h2', t, 'doc-t'); n = 1; previa = true; return; }
+    if (n === 1) { n = 2; if (previa) { pon('p', t, 'doc-sub'); return; } }
+    if (/^#{2,3}\s/.test(t)) { lista = grupo = null; pon(t.startsWith('###') ? 'h4' : 'h3', t.replace(/^#+\s*/, '')); return; }
+    if (t.startsWith('- ')) {
+      grupo = null;
+      if (!lista) { lista = document.createElement('ul'); lista.className = 'apartados v3-puntos'; caja.append(lista); }
+      const li = document.createElement('li'); conNegrita(li, t.slice(2)); lista.append(li); return;
+    }
+    lista = null;
+    if (t.startsWith('[ ] ')) {
+      const k = PERMISOS.find(p => (ci.permisos_texto || {})[p] === sinNegrita(t.slice(4)));
+      enGrupo('group').append(marcas ? dicho(!!(marcas.permisos || {})[k], t.slice(4)) : opcion('checkbox', 'pe-' + k, null, k, t.slice(4)));
+      return;
+    }
+    if (t.startsWith('( ) ')) {
+      const si = /^sí$/i.test(sinNegrita(t.slice(4)));
+      enGrupo(marcas ? 'group' : 'radiogroup').append(marcas ? dicho(marcas.quiere === si, t.slice(4)) : opcion('radio', 'qu-' + (si ? 'si' : 'no'), 'qu', si ? 'si' : 'no', t.slice(4)));
+      return;
+    }
+    grupo = null;
+    const p = pon('p', t);
+    if (/^\*\*[^*]+\*\*$/.test(t)) { p.id = rotulo = 'v3-r' + caja.children.length + (marcas ? 'f' : ''); p.classList.add('v3-rotulo'); }
+  });
+}
+
+/* ¿Es uno de los definitivos, y dice lo que tiene que decir? Devuelve su
+   formulario o null. Las casillas se buscan por su texto exacto. */
+function defV3(d, h) {
+  const ci = d && d.consentimiento;
+  if (!ci || ci.version !== 'v3' || !CIF) return null;
+  const def = CIF.documentos[ci.clave];
+  if (!def || def.firmante !== ci.firmante || CIF.huellas[h] !== ci.clave) return null;
+  const lineas = String(d.texto).split('\n').filter(l => l.startsWith('[ ] ')).map(l => sinNegrita(l.slice(4)));
+  const pt = ci.permisos_texto || {};
+  if (def.permisos === false) return lineas.length ? null : def;
+  return lineas.length === 2 && PERMISOS.every((k, i) => pt[k] && pt[k] === lineas[i]) ? def : null;
+}
+
+/* --- El formulario ----------------------------------------------------- */
+const pide = (b) => !!FIRMA && !!FIRMA.def && FIRMA.def.bloques.includes(b);
+const cifras = (t) => (String(t).match(/\d/g) || []).length;
+/* De España, 9 cifras; de fuera, con prefijo. */
+const telefonoMal = (t) => !/^[+\d\s().-]+$/.test(t) || cifras(t) < (/^(\+|00)/.test(t) ? 8 : 9);
+const fechaMal = (f) => !/^\d{4}-\d{2}-\d{2}$/.test(f) || edad(f) > 110 || edad(f) < 0;
+const fueraDe = (f, [min, max]) => edad(f) < min || (max !== null && edad(f) > max);
+
+/* Lee y comprueba el formulario. Devuelve {datos, patria, casillas}
    o null (y deja marcado lo que falla, con el foco en el primero). */
 function leeDatos() {
   limpiaMal();
+  const def = FIRMA.def;
   const v = (id) => $(id).value.trim();
   const malos = [];
-  if (v('ci-nombre').length < 2) malos.push(marcaMal('ci-nombre', 'Escribe tu nombre.'));
-  if (v('ci-apellidos').length < 2) malos.push(marcaMal('ci-apellidos', 'Escribe tus apellidos.'));
-  const tipo = $('ci-doc-tipo').value, num = v('ci-doc').toUpperCase().replace(/[\s.-]/g, '');
-  if (!documentoValido(tipo, num)) malos.push(marcaMal('ci-doc', tipo === 'Pasaporte'
-    ? 'Revisa el número del pasaporte.' : 'Revisa el número: la letra no cuadra con los números.'));
-  const nac = $('ci-nac').value;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(nac) || edad(nac) > 110 || edad(nac) < 0) malos.push(marcaMal('ci-nac', 'Pon tu fecha de nacimiento.'));
-  else if (edad(nac) < 18) malos.push(marcaMal('ci-nac', CIF.menor));
-  const tel = v('ci-tel');
-  if ((tel.match(/\d/g) || []).length < 9 || !/^[+\d\s().-]+$/.test(tel)) malos.push(marcaMal('ci-tel', 'Revisa el teléfono.'));
-  if (v('ci-dir').length < 5) malos.push(marcaMal('ci-dir', 'Escribe la calle y el número.'));
-  const cp = v('ci-cp');
-  if (!/^(0[1-9]|[1-4]\d|5[0-2])\d{3}$/.test(cp)) malos.push(marcaMal('ci-cp', 'Un código postal de España, de 5 cifras.'));
-  if (v('ci-loc').length < 2) malos.push(marcaMal('ci-loc', 'Escribe la localidad.'));
-  if (v('ci-prov').length < 2) malos.push(marcaMal('ci-prov', 'Escribe la provincia.'));
-  const em = { nombre: v('ci-em-nombre'), relacion: v('ci-em-rel'), telefono: v('ci-em-tel') };
-  const hayEm = em.nombre || em.relacion || em.telefono;
-  if (hayEm && (!em.nombre || (em.telefono.match(/\d/g) || []).length < 9))
-    malos.push(marcaMal(em.nombre ? 'ci-em-tel' : 'ci-em-nombre', 'Si pones a alguien, con su nombre y su teléfono.'));
+  const mal = (id, msg) => malos.push(marcaMal(id, msg));
+  if (v('ci-nombre').length < 2) mal('ci-nombre', 'Escribe tu nombre.');
+  if (v('ci-apellidos').length < 2) mal('ci-apellidos', 'Escribe tus apellidos.');
+  const datos = { nombre: v('ci-nombre'), apellidos: v('ci-apellidos') };
+  if (pide('documento')) {
+    const tipo = $('ci-doc-tipo').value, num = v('ci-doc').toUpperCase().replace(/[\s.-]/g, '');
+    if (!documentoValido(tipo, num)) mal('ci-doc', tipo === 'Pasaporte'
+      ? 'Revisa el número del pasaporte.' : 'Revisa el número: la letra no cuadra con los números.');
+    Object.assign(datos, { documento_tipo: tipo, documento_numero: num });
+  }
+  if (pide('nacimiento')) {
+    const nac = $('ci-nac').value;
+    if (fechaMal(nac)) mal('ci-nac', 'Pon tu fecha de nacimiento.');
+    else if (fueraDe(nac, def.edad)) mal('ci-nac', def.edad_mal);
+    datos.fecha_nacimiento = nac;
+  }
+  if (pide('telefono')) {
+    if (telefonoMal(v('ci-tel'))) mal('ci-tel', 'Revisa el teléfono. Si no es de España, con el prefijo.');
+    datos.telefono = v('ci-tel');
+  }
+  if (pide('domicilio')) {
+    const pais = $('ci-pais').value, es = pais === 'España', cp = v('ci-cp').toUpperCase();
+    if (v('ci-dir').length < 5) mal('ci-dir', 'Escribe la calle y el número.');
+    if (es ? !/^(0[1-9]|[1-4]\d|5[0-2])\d{3}$/.test(cp) : !/^[A-Z0-9][A-Z0-9 -]{1,9}$/.test(cp))
+      mal('ci-cp', es ? 'Un código postal de España, de 5 cifras.' : 'Revisa el código postal.');
+    if (v('ci-loc').length < 2) mal('ci-loc', 'Escribe la localidad.');
+    if (es && v('ci-prov').length < 2) mal('ci-prov', 'Escribe la provincia.');
+    datos.domicilio = { direccion: v('ci-dir'), codigo_postal: cp, localidad: v('ci-loc'), provincia: v('ci-prov') || null, pais };
+  }
+  datos.correo = miCorreo || null;
+  if (pide('emergencia')) {
+    const em = { nombre: v('ci-em-nombre'), relacion: v('ci-em-rel'), telefono: v('ci-em-tel') };
+    const hay = em.nombre || em.relacion || em.telefono;
+    if (hay && (!em.nombre || telefonoMal(em.telefono)))
+      mal(em.nombre ? 'ci-em-tel' : 'ci-em-nombre', 'Si pones a alguien, con su nombre y su teléfono.');
+    datos.contacto_emergencia = hay ? em : null;
+  }
+  if (pide('confianza')) {
+    if (v('ci-ad-nombre').length < 2) mal('ci-ad-nombre', 'Escribe su nombre.');
+    if (telefonoMal(v('ci-ad-tel'))) mal('ci-ad-tel', 'Revisa su teléfono.');
+    datos.adulto_confianza = { nombre: v('ci-ad-nombre'), telefono: v('ci-ad-tel') };
+  }
+  if (pide('menor')) {
+    if (v('ci-me-nombre').length < 5 || !v('ci-me-nombre').includes(' ')) mal('ci-me-nombre', 'Escribe su nombre y sus apellidos.');
+    datos.adolescente = { nombre: v('ci-me-nombre') };
+    if (pide('menor_nacimiento')) {
+      const nac = $('ci-me-nac').value;
+      if (fechaMal(nac)) mal('ci-me-nac', 'Pon su fecha de nacimiento.');
+      else if (fueraDe(nac, def.edad_menor)) mal('ci-me-nac', def.edad_mal);
+      datos.adolescente.fecha_nacimiento = nac;
+    }
+  }
+  let patria = null;
+  if (pide('patria')) {
+    patria = (document.querySelector('[name="ci-patria"]:checked') || {}).value || null;
+    if (!patria) { mal('ci-patria', 'Elige una de las dos.'); }
+  }
+  if (malos.length) {
+    const e = $(malos[0]);
+    (e.matches('fieldset') ? e.querySelector('input') : e).focus();
+    return null;
+  }
   const casillas = {};
-  Object.keys(CIF.declara).forEach(k => { casillas[k] = true; });
-  const opcionales = null;
-  if (malos.length) { $(malos[0]).focus(); return null; }
-  return {
-    datos: { nombre: v('ci-nombre'), apellidos: v('ci-apellidos'), documento_tipo: tipo, documento_numero: num,
-             fecha_nacimiento: nac, telefono: tel,
-             domicilio: { direccion: v('ci-dir'), codigo_postal: cp, localidad: v('ci-loc'), provincia: v('ci-prov'), pais: 'España' },
-             correo: miCorreo || null, contacto_emergencia: hayEm ? em : null },
-    casillas, opcionales };
+  Object.keys(def.declara).forEach(k => { casillas[k] = true; });
+  return { datos, patria, casillas };
 }
 
 /* ¿Vale lo que hay, sin dejar nada marcado ni mover el foco? */
@@ -2665,123 +2814,266 @@ async function rellenaDeAntes() {
       const x = c && c.firma && c.firma.datos;
       if (!x) continue;
       const pon = (id, val) => { if (val && !$(id).value) $(id).value = val; };
-      pon('ci-nombre', x.nombre); pon('ci-apellidos', x.apellidos); pon('ci-doc', x.documento_numero);
+      const dm = x.domicilio || {}, e = x.contacto_emergencia || {}, a = x.adulto_confianza || {}, m = x.adolescente || {};
+      if (dm.pais && Array.from($('ci-pais').options).some(o => o.value === dm.pais)) { $('ci-pais').value = dm.pais; alCambiarPais(); }
       if (x.documento_tipo) $('ci-doc-tipo').value = x.documento_tipo;
-      pon('ci-nac', x.fecha_nacimiento); pon('ci-tel', x.telefono);
-      const dm = x.domicilio || {};
-      pon('ci-dir', dm.direccion); pon('ci-cp', dm.codigo_postal); pon('ci-loc', dm.localidad); pon('ci-prov', dm.provincia);
-      const e = x.contacto_emergencia || {};
-      pon('ci-em-nombre', e.nombre); pon('ci-em-rel', e.relacion); pon('ci-em-tel', e.telefono);
+      [['ci-nombre', x.nombre], ['ci-apellidos', x.apellidos], ['ci-doc', x.documento_numero], ['ci-nac', x.fecha_nacimiento],
+       ['ci-tel', x.telefono], ['ci-dir', dm.direccion], ['ci-cp', dm.codigo_postal], ['ci-loc', dm.localidad], ['ci-prov', dm.provincia],
+       ['ci-em-nombre', e.nombre], ['ci-em-rel', e.relacion], ['ci-em-tel', e.telefono],
+       ['ci-ad-nombre', a.nombre], ['ci-ad-tel', a.telefono], ['ci-me-nombre', m.nombre], ['ci-me-nac', m.fecha_nacimiento]
+      ].forEach(([id, val]) => pon(id, val));
       return true;
     } catch (_) { /* una copia con una llave anterior: se sigue buscando */ }
   }
   return false;
 }
 
-/* El resumen de los datos de antes (14-12): solo texto, nunca HTML. */
-function resumenDatos() {
-  const v = (id) => $(id).value.trim();
-  const dir = [v('ci-dir'), [v('ci-cp'), v('ci-loc')].filter(Boolean).join(' '), v('ci-prov')].filter(Boolean).join(', ');
-  const em = [v('ci-em-nombre'), v('ci-em-rel') && '(' + v('ci-em-rel') + ')', v('ci-em-tel')].filter(Boolean).join(' ');
-  const nac = v('ci-nac').split('-').reverse().join('/');
-  const filas = [['Nombre', v('ci-nombre') + ' ' + v('ci-apellidos')], [$('ci-doc-tipo').value, v('ci-doc')],
-                 ['Fecha de nacimiento', nac], ['Teléfono', v('ci-tel')], ['Domicilio', dir],
-                 ['Contacto en una emergencia', em || 'ninguno']];
-  const l = $('ci-resumen-l'); l.textContent = '';
-  filas.forEach(([k, x]) => { l.appendChild(el('dt', null, k)); l.appendChild(el('dd', null, x)); });
+/* Los datos de quien firma, como filas: el resumen y la copia firmada. */
+function filasDatos(x) {
+  const dm = x.domicilio, em = x.contacto_emergencia, ad = x.adulto_confianza, me = x.adolescente;
+  const dia = (f) => String(f || '').split('-').reverse().join('/');
+  return [['Nombre y apellidos', (x.nombre || '') + ' ' + (x.apellidos || '')],
+    x.documento_numero && [x.documento_tipo || 'Documento', x.documento_numero],
+    x.fecha_nacimiento && ['Fecha de nacimiento', dia(x.fecha_nacimiento)],
+    dm && ['Domicilio', [dm.direccion, [dm.codigo_postal, dm.localidad].filter(Boolean).join(' '), dm.provincia,
+                         dm.pais && dm.pais !== 'España' ? dm.pais : null].filter(Boolean).join(', ')],
+    x.telefono && ['Teléfono', x.telefono], x.correo && ['Correo electrónico', x.correo],
+    em !== undefined && ['Contacto en una emergencia', em ? em.nombre + (em.relacion ? ' (' + em.relacion + ')' : '') + ' · ' + em.telefono : 'No indicado'],
+    ad && ['Adulto de confianza', ad.nombre + ' · ' + ad.telefono],
+    me && ['El o la adolescente', me.nombre + (me.fecha_nacimiento ? ' · ' + dia(me.fecha_nacimiento) : '')]
+  ].filter(Boolean);
 }
 function datosAbiertos(abiertos) {
   $('ci-campos').hidden = !abiertos;
   $('ci-resumen').hidden = abiertos;
 }
+function alCambiarPais() {
+  const es = $('ci-pais').value === 'España';
+  $('ci-prov-e').textContent = es ? 'Provincia *' : 'Región o provincia';
+  if (es) $('ci-prov').setAttribute('required', ''); else $('ci-prov').removeAttribute('required');
+}
 /* Lo que se engancha a los campos, cuando ya están (traeCI). */
 function montaCI() {
   $('ci-cambiar').addEventListener('click', () => { datosAbiertos(true); $('ci-nombre').focus(); });
-
+  $('ci-pais').addEventListener('change', alCambiarPais);
   $('ci-cp').addEventListener('input', () => {
     const cp = $('ci-cp').value.trim();
     const n = Number(cp.slice(0, 2));
-    if (/^\d{5}$/.test(cp) && n >= 1 && n <= 52) $('ci-prov').value = PROVINCIAS[n - 1];
+    if ($('ci-pais').value === 'España' && /^\d{5}$/.test(cp) && n >= 1 && n <= 52) $('ci-prov').value = PROVINCIAS[n - 1];
   });
   $('ci-doc-tipo').addEventListener('change', () => {
     $('ci-doc-p').textContent = { DNI: 'Con la letra. Por ejemplo, 12345678Z.', NIE: 'Con las dos letras. Por ejemplo, X1234567L.',
                                   Pasaporte: 'Solo si no tienes DNI ni NIE.' }[$('ci-doc-tipo').value];
   });
+  $('ci-patria').addEventListener('change', (ev) => {
+    if (ev.target.name !== 'ci-patria') return;   // el archivo también está aquí dentro
+    const solo = ev.target.value === 'solo';
+    $('ci-acredita-c').hidden = !solo;
+    $('ci-patria-p').textContent = solo
+      ? 'Lo reviso contigo antes de empezar. Desde esta cuenta no se avisa a nadie más.'
+      : 'La otra persona firma su hoja en su propia cuenta. Empezamos cuando estén vuestras dos firmas y la hoja del o la adolescente.';
+  });
   ['ci-nombre', 'ci-apellidos'].forEach(id => $(id).addEventListener('input', () => {
-    if (!FIRMA || !FIRMA.consentimiento || FIRMA.nombreTocado) return;
+    if (!FIRMA || !FIRMA.def || FIRMA.nombreTocado) return;
     $('s-nombre').value = ($('ci-nombre').value.trim() + ' ' + $('ci-apellidos').value.trim()).trim();
   }));
 }
 $('s-nombre').addEventListener('input', () => { if (FIRMA) FIRMA.nombreTocado = true; });
 
-async function abrirFirma(id, titulo, refirma = false, frase = false) {
-  const consentimiento = esConsentimiento(titulo);
-  const esta = FIRMA = { id, titulo, texto: null, consentimiento, refirma, nombreTocado: false };
+/* El formulario del documento que toca: sus campos y sus declaraciones. */
+function preparaFormulario(def) {
+  $('s-datos').reset(); limpiaMal(); datosAbiertos(true); alCambiarPais();
+  $('ci-patria-p').textContent = ''; $('ci-acredita-c').hidden = true;
+  document.querySelectorAll('#s-datos [data-b]').forEach(e => { e.hidden = !def.bloques.includes(e.dataset.b); });
+  $('ci-em-t').textContent = def.emergencia_t || 'Solo se usaría si hubiera un riesgo grave. Si pones a alguien, díselo.';
+  $('ci-declara').replaceChildren(...Object.values(def.declara).map(t => el('li', null, t)));
+}
+
+/* --- Lo que ha marcado ------------------------------------------------- */
+const conPermisos = () => !!FIRMA && !!FIRMA.def && FIRMA.def.permisos !== false;
+const marcado = () => { const o = {}; PERMISOS.forEach(k => { o[k] = !!($('pe-' + k) || {}).checked; }); return o; };
+const quiere = () => (document.querySelector('[name="qu"]:checked') || {}).value || null;
+function pintaMarcado() {
+  const q = !!FIRMA && !!FIRMA.def && !!FIRMA.def.quiere;
+  $('s-marcado').hidden = !conPermisos();
+  if (!conPermisos()) return;
+  const m = marcado(), li = PERMISOS.map(k => el('li', null, CIF.permisos[k] + ': ' + (m[k] ? 'sí' : 'no') + '.'));
+  if (q) li.unshift(el('li', null, 'Empezar la terapia: ' + ({ si: 'sí', no: 'no, o tengo dudas' }[quiere()] || 'sin contestar') + '.'));
+  $('s-marcado-l').replaceChildren(...li);
+  /* «No, o tengo dudas»: no se firma. Se lo digo a Adrián y se habla. */
+  const no = q && quiere() === 'no';
+  $('s-pide').hidden = no;
+  $('s-datos').hidden = no;
+  $('s-firmar').textContent = no ? 'Quiero hablarlo antes' : 'Firmar';
+  $('s-dudas').hidden = !no;
+}
+$('s-cuerpo').addEventListener('change', () => { $('s-estado').textContent = ''; pintaMarcado(); });
+$('s-marcado-ir').addEventListener('click', () => { const e = document.querySelector('#s-cuerpo input'); if (e) { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); } });
+
+/* El aviso (Legal, 29-12): qué falta, o null si no falta nada. */
+function faltaPermiso(m) {
+  if (m.grabacion_audio) return m.permitir_claude ? null : 'falta_ia';
+  return m.permitir_claude ? 'solo_ia' : 'ninguna';
+}
+function avisaPermisos(cual) {
+  const a = CIF.avisos, d = $('permisos-dialogo');
+  $('pd-t').textContent = a.titulo;
+  $('pd-x').textContent = (cual === 'solo_ia' ? a.solo_ia : a.empieza[cual] + ' ' + a.sigue[FIRMA.def.aviso]) + ' ' + a.pregunta;
+  $('pd-si').textContent = a.si; $('pd-no').textContent = a.no;
+  return new Promise(res => {
+    let v = false;
+    const si = () => { v = true; d.close(); }, no = () => d.close();
+    $('pd-si').addEventListener('click', si); $('pd-no').addEventListener('click', no);
+    d.addEventListener('close', () => { $('pd-si').removeEventListener('click', si); $('pd-no').removeEventListener('click', no); res(v); }, { once: true });
+    d.showModal(); $('pd-t').focus();
+  });
+}
+
+async function abrirFirma(id, titulo) {
+  const esta = FIRMA = { id, titulo, texto: null, def: null, ci: null, nombreTocado: false, avisado: null };
   $('s-firmar').disabled = true;
+  $('s-firmar').textContent = 'Firmar';
   $('s-titulo').textContent = titulo || 'Documento';
   $('s-cuerpo').textContent = 'Abriendo…';
+  $('s-cuerpo').classList.remove('texto-v3');
   $('s-estado').textContent = '';
   $('s-nombre').value = '';
   $('s-clave').value = '';
-  $('s-refirma').hidden = !refirma;
-  $('s-refirma-t').textContent = frase
-    ? 'Ya lo firmaste con tus datos, pero una frase del formulario estaba mal: la de la videollamada decía que las sesiones no se graban, y el documento explica en qué condiciones se registra el audio. Ya está corregida. Revisa el texto y las casillas y vuelve a firmar: tus datos ya están puestos. Tu firma anterior se conserva.'
-    : 'Ya lo firmaste, pero faltaban tus datos de identificación. Revisa el texto, completa el formulario y vuelve a firmarlo. Tu firma anterior se conserva.';
   $('s-datos').hidden = true;   // se enseña cuando ha llegado (traeCI)
-  $('s-clave-c').hidden = !consentimiento;
-  $('s-firma-a').textContent = consentimiento
-    ? 'Al firmar haces las declaraciones de arriba. Escribe tu nombre y apellidos como en tu documento de identidad y tu contraseña. Queda registrada la fecha y la hora, y te llega un correo de confirmación.'
-    : 'Para firmarlo, escribe tu nombre y apellidos tal como aparecen en tu DNI. Queda registrada la fecha y la hora.';
-  if (consentimiento) {
-    $('s-firmar').textContent = refirma ? 'Firmar otra vez con mis datos' : 'Firmar el consentimiento';
-  } else {
-    $('s-firmar').textContent = 'Firmar';
-  }
+  $('s-marcado').hidden = true;
+  $('s-pide').hidden = false;
+  $('s-dudas').hidden = true;
+  $('s-clave-c').hidden = true;
+  $('s-firma-a').textContent = 'Para firmarlo, escribe tu nombre y apellidos tal como aparecen en tu DNI. Queda registrada la fecha y la hora.';
   ver('v-firmar');
-  if (consentimiento) {
-    const ci = await traeCI();
-    if (FIRMA !== esta) return;   // mientras llegaba, abrió otro
-    if (!ci) { $('s-cuerpo').textContent = 'No se ha podido cargar el formulario y no se ha firmado nada. Vuelve atrás e inténtalo otra vez. Si sigue igual, escríbeme a hola@adricamente.com.'; return; }
-    $('s-datos').reset(); limpiaMal(); datosAbiertos(true);
-    $('s-datos').hidden = false;
-  }
   const r = await api('abrir&id=' + encodeURIComponent(id));
+  if (FIRMA !== esta) return;   // mientras llegaba, abrió otro
   if (!r.ok || !r.j.cifrado) { $('s-cuerpo').textContent = 'No se ha podido traer.'; return; }
-  try {
-    const d = abrirDelMac(r.j.cifrado, miPublica, privada);
-    FIRMA.texto = (typeof d === 'string') ? d : (d.texto || '');
+  let d;
+  try { d = abrirDelMac(r.j.cifrado, miPublica, privada); } catch (_) { $('s-cuerpo').textContent = 'No se ha podido abrir.'; return; }
+  const texto = (typeof d === 'string') ? d : (d.texto || '');
+  if (!(d && d.consentimiento) && !esConsentimiento(titulo)) {
+    esta.texto = texto;
     /* Se PINTA estructurado; FIRMA.texto, que es lo que se firma y se
        hashea, se queda exactamente como llegó. */
-    pintaTexto($('s-cuerpo'), FIRMA.texto);
+    pintaTexto($('s-cuerpo'), texto);
     /* Solo se puede firmar lo que se ha podido leer. */
-    $('s-firmar').disabled = !FIRMA.texto;
-  } catch (_) { $('s-cuerpo').textContent = 'No se ha podido abrir.'; }
-  if (consentimiento && await rellenaDeAntes()) {
-    if (!FIRMA.nombreTocado) $('s-nombre').value = ($('ci-nombre').value.trim() + ' ' + $('ci-apellidos').value.trim()).trim();
-    /* Ya los dio: se le enseñan en limpio y no tiene que escribirlos. */
-    resumenDatos(); datosAbiertos(false);
+    $('s-firmar').disabled = !texto;
+    return;
+  }
+  const ci = await traeCI();
+  if (FIRMA !== esta) return;
+  if (!ci) { $('s-cuerpo').textContent = 'No se ha podido cargar el formulario y no se ha firmado nada. Vuelve atrás e inténtalo otra vez. Si sigue igual, escríbeme a hola@adricamente.com.'; return; }
+  const def = defV3(d, await huellaDe(texto));
+  if (FIRMA !== esta) return;
+  if (!def) {
+    $('s-cuerpo').textContent = 'Este documento ya no es el vigente, así que no hay que firmarlo. Te mando el nuevo a tu cuenta. No tienes que hacer nada.';
+    return;
+  }
+  esta.texto = texto; esta.def = def; esta.ci = d.consentimiento;
+  pintaV3($('s-cuerpo'), texto, d.consentimiento, null);
+  preparaFormulario(def);
+  $('s-datos').hidden = false;
+  $('s-clave-c').hidden = false;
+  $('s-firma-a').textContent = (def.permisos === false ? '' : 'Al firmar confirmas lo que has marcado y las declaraciones de arriba. ')
+    + 'Escribe tu nombre y apellidos como en tu documento de identidad y tu contraseña. Quedan registradas la fecha, la hora, tu dirección IP y el navegador, como prueba de la firma. Te llega un correo de confirmación.';
+  if (def.permisos === false) $('s-titulo').textContent = texto.split('\n')[0];   // en la lista, todos se llaman igual
+  pintaMarcado();
+  $('s-firmar').disabled = false;
+  if (await rellenaDeAntes() && FIRMA === esta) {
+    if (!esta.nombreTocado) $('s-nombre').value = ($('ci-nombre').value.trim() + ' ' + $('ci-apellidos').value.trim()).trim();
+    /* Ya los dio: se le enseñan en limpio y no tiene que escribirlos. Solo
+       si no falta ninguno de los de este documento. */
+    const patria = document.querySelector('[name="ci-patria"]');
+    if (pide('patria')) patria.checked = true;            // solo para poder leer el resto
+    const x = leeDatosSinMarcar();
+    if (pide('patria')) patria.checked = false;
+    if (x) {
+      const l = $('ci-resumen-l'); l.textContent = '';
+      filasDatos(x.datos).forEach(([k, t]) => { l.appendChild(el('dt', null, k)); l.appendChild(el('dd', null, t)); });
+      datosAbiertos(false);
+    }
   }
 }
 $('s-volver').addEventListener('click', panel);
+
+/* La hoja del adolescente con «No, o tengo dudas» (Legal, punto 7): no se
+   firma nada; le llega a Adrián como un mensaje suyo, sellado. El mensaje no
+   dice lo que marcó: se queda en su hilo, y quizá alguien más mire su cuenta.
+   Eso va en `consentimiento`, que solo lee el Mac. */
+async function diceQueNo() {
+  if (FIRMA.dicho) { $('s-estado').textContent = 'Ya me ha llegado. Lo hablamos tú y yo.'; return; }
+  $('s-firmar').disabled = true;
+  try {
+    const texto = 'Quiero hablar contigo antes de empezar.', escrito_en = ahoraLocal();
+    const { version, documento, clave, firmante } = FIRMA.ci;
+    const cifrado = sellarHaciaElMac({ v: 1, tipo: 'mensaje', texto, escrito_en, origen: 'cuenta', cod_web: miCod,
+                                       firmante: { rol: firmante, unico: false }, consentimiento: { version, documento, clave, empezar: false, sobre: FIRMA.id } }, macPublica);
+    const copia = sellarHaciaElMac({ v: 1, tipo: 'mi_mensaje', texto, escrito_en }, miPublica);
+    const r = await api('escribir', { cifrado, copia });
+    if (!r.ok) { $('s-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez.'; return; }
+    FIRMA.dicho = true;
+    $('s-estado').textContent = 'Me ha llegado y no has firmado nada. Antes de empezar lo hablamos tú y yo.';
+  } finally { $('s-firmar').disabled = false; }
+}
+
+async function mandaAcredita(f) {
+  try {
+    let blob = f, mime = f.type || 'application/octet-stream', nombre = (f.name || 'documento').slice(0, 100);
+    if (/^image\//.test(mime) && !/hei[cf]/i.test(mime)) {
+      try { blob = await reducirFoto(f); mime = 'image/jpeg'; nombre = nombre.replace(/\.[^.]+$/, '') + '.jpg'; } catch (_) { blob = f; }
+    }
+    if (blob.size > 15 * 1024 * 1024) return false;
+    const texto = 'Documento que acredita que firmo solo yo el consentimiento.', escrito_en = ahoraLocal();
+    const { version, documento, clave, firmante } = FIRMA.ci;
+    const r = await api('escribir', { adjunto: true,
+      cifrado: sellarHaciaElMac({ v: 1, tipo: 'mensaje', texto, escrito_en, origen: 'cuenta', cod_web: miCod,
+                                  adjuntos: [{ nombre, mime, tamano: blob.size, datos: await aBase64(blob) }],
+                                  firmante: { rol: firmante, unico: true }, consentimiento: { version, documento, clave, acredita: true, sobre: FIRMA.id } }, macPublica),
+      copia: sellarHaciaElMac({ v: 1, tipo: 'mi_mensaje', texto, escrito_en, adjunto: nombre, adjunto_tamano: blob.size }, miPublica) });
+    return r.ok;
+  } catch (_) { return false; }
+}
+
 $('s-firmar').addEventListener('click', async () => {
+  if (!FIRMA || !FIRMA.texto) return;
   const nombre = $('s-nombre').value.trim().replace(/\s+/g, ' ');
-  let extra = null;
-  if (FIRMA.consentimiento) {
+  const def = FIRMA.def;
+  let extra = null, permisos = null;
+  if (def) {
+    if (def.quiere) {
+      if (!quiere()) { $('s-estado').textContent = 'Contesta antes si quieres empezar la terapia.'; $('s-marcado-ir').click(); return; }
+      if (quiere() === 'no') { await diceQueNo(); return; }
+    }
     /* Si algo de lo de antes ya no vale (p. ej., un teléfono que se quedó
        corto), se abren los campos para que lo vea marcado. */
-    if (!$('ci-campos').hidden || leeDatosSinMarcar()) extra = leeDatos();
-    else { datosAbiertos(true); extra = leeDatos(); }
+    if ($('ci-campos').hidden && !leeDatosSinMarcar()) datosAbiertos(true);
+    extra = leeDatos();
     if (!extra) { $('s-estado').textContent = 'Revisa lo que está marcado en rojo.'; return; }
     if (sinMarcas(nombre) !== sinMarcas(extra.datos.nombre + ' ' + extra.datos.apellidos)) {
       $('s-estado').textContent = 'La firma tiene que ser tu nombre y tus apellidos, igual que arriba.';
       $('s-nombre').focus(); return;
     }
     if (!$('s-clave').value) { $('s-estado').textContent = 'Escribe tu contraseña para confirmar que eres tú.'; $('s-clave').focus(); return; }
+    if (conPermisos()) {
+      permisos = marcado();
+      const falta = faltaPermiso(permisos);
+      /* Una sola vez por documento: si vuelve a pulsar, firma lo que haya. */
+      if (falta && !FIRMA.avisado) {
+        const esta = FIRMA;
+        esta.avisado = falta;
+        if (!await avisaPermisos(falta)) {
+          const e = $('pe-' + PERMISOS.find(k => !permisos[k]));
+          e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true });
+          return;
+        }
+        if (FIRMA !== esta) return;
+      }
+    }
   } else if (nombre.length < 5) {
     $('s-estado').textContent = 'Escribe tu nombre y apellidos completos.';
     return;
   }
-  if (!FIRMA.texto) return;
   $('s-firmar').disabled = true;
   try {
     /* La huella del texto EXACTO que tenía delante: así la firma dice
@@ -2792,7 +3084,7 @@ $('s-firmar').addEventListener('click', async () => {
        firma, con su hora, la IP y el navegador que ve, que van DENTRO
        del sobre sellado. */
     let servidor = null, permiso = null;
-    if (FIRMA.consentimiento) {
+    if (def) {
       $('s-estado').textContent = 'Comprobando…';
       try {
         const s = await api('sal', { correo: miCorreo });
@@ -2809,33 +3101,138 @@ $('s-firmar').addEventListener('click', async () => {
     }
     const firmado_en = ahoraLocal();
     const firma = { nombre, firmado_en, documento_sha256: h };
-    if (extra) Object.assign(firma, { datos: extra.datos, casillas: extra.casillas, opcionales: extra.opcionales });
     /* La firma va sellada al Mac: él tiene la prueba completa de qué
        se firmó, con qué datos y cuándo. El servidor solo apunta que se
-       firmó, la hora y la huella, que es lo que puede saber sin leer nada. */
-    /* Lo que decía cada casilla, tal cual: la prueba es lo que leyó, no
-       lo que pone hoy en el código. */
-    const casillas_texto = extra ? Object.assign({}, CIF.declara) : {};
-    if (extra) { firma.casillas_texto = casillas_texto; firma.casillas_modo = 'declaracion_firmada'; }
-    const cifrado = sellarHaciaElMac(Object.assign({ v: extra ? FIRMA_V : 1, tipo: 'firma', documento: FIRMA.id,
-                                       titulo: FIRMA.titulo, documento_sha256: h, nombre,
-                                       firmado_en, origen: 'cuenta', cod_web: miCod },
-                                     extra ? { datos: extra.datos, casillas: extra.casillas, opcionales: extra.opcionales, casillas_texto,
-                                               casillas_modo: 'declaracion_firmada',
-                                               verificacion: 'contraseña', servidor, refirma: FIRMA.refirma } : {}),
+       firmó y la hora. Lo que decía cada casilla y cada declaración va tal
+       cual: la prueba es lo que leyó, no lo que pone hoy en el código.
+       `casillas`: las declaraciones (las hace la propia firma, todas a true)
+       y los dos permisos, `grabacion_audio` y `permitir_claude`, con lo que
+       marcó de verdad. Formato cerrado con Offline el 29-12. */
+    if (def) Object.assign(firma, {
+      datos: extra.datos, casillas: Object.assign({}, extra.casillas, permisos || {}),
+      casillas_texto: Object.assign({}, def.declara, permisos ? FIRMA.ci.permisos_texto : {}), casillas_modo: 'declaracion_firmada',
+      permisos_aviso: FIRMA.avisado, firmante: { rol: FIRMA.ci.firmante, unico: extra.patria === 'solo' }, patria_texto: extra.patria ? document.querySelector('[name="ci-patria"]:checked').parentElement.textContent.trim() : null }, def.quiere ? { empezar: true } : {}, FIRMA.ci.para ? { para: FIRMA.ci.para } : {});
+    const ci = def ? { version: FIRMA.ci.version, documento: FIRMA.ci.documento, clave: FIRMA.ci.clave, emitido: FIRMA.ci.emitido } : null;
+    const tam = (o, n) => def ? conRelleno(o, n) : o;
+    const cifrado = sellarHaciaElMac(tam(Object.assign({ v: def ? 3 : 1, tipo: 'firma', documento: FIRMA.id,
+                                       titulo: FIRMA.titulo, origen: 'cuenta', cod_web: miCod }, firma,
+                                     def ? { consentimiento: ci, verificacion: 'contraseña', servidor } : {}), 8192),
                                      macPublica);
     /* Y su copia: el texto, su firma y sus datos, sellados a SU clave.
        Se queda en «Documentos», legible y para imprimir. */
-    const copia = sellarHaciaElMac({ v: 1, tipo: 'copia_firmada', titulo: FIRMA.titulo,
-                                     texto: FIRMA.texto, firma },
-                                   miPublica);
-    const r = await api('firmar', { id: FIRMA.id, cifrado, copia, huella: h,
-                                    version: extra ? FIRMA_V : 1, permiso, refirma: FIRMA.refirma });
+    const copia = sellarHaciaElMac(tam(Object.assign({ v: 1, tipo: 'copia_firmada', titulo: FIRMA.titulo, texto: FIRMA.texto, firma },
+                                     def ? { consentimiento: FIRMA.ci } : {}), 32768), miPublica);
+    const r = await api('firmar', { id: FIRMA.id, cifrado, copia, huella: h, version: def ? FIRMA_V : 1, permiso });
     if (!r.ok) { $('s-estado').textContent = r.j.error || 'No se ha podido firmar.'; return; }
+    /* Quien firma solo puede adjuntar lo que lo acredita (Legal, 29-12). Va
+       como un mensaje con archivo, sellado, que el Mac ya sabe guardar. Si
+       falla, la firma ya está hecha: se le dice cómo mandarlo. */
+    let nota = '';
+    const doc = extra && extra.patria === 'solo' ? $('ci-acredita').files[0] : null;
+    if (doc) nota = await mandaAcredita(doc) ? ' Y he recibido tu documento.' : ' El documento no se ha podido enviar: mándamelo en Mensajes, con «Adjuntar un archivo».';
     await panel();
-    $('panel-estado').textContent = FIRMA.consentimiento ? 'Firmado. Te llega un correo de confirmación.' : 'Firmado. Gracias.';
+    $('panel-estado').textContent = def ? 'Firmado. Te llega un correo de confirmación.' + nota : 'Firmado. Gracias.';
   } finally { $('s-firmar').disabled = false; }
 });
+
+/* --- Mis permisos (29-12) ----------------------------------------------
+   Lo que autorizó en el último v3 que firmó, y un botón para retirar cada
+   cosa (RGPD, art. 7.3). El estado de partida sale de su copia firmada; lo
+   que cambió después, del sobre «permisos» (uno y el último, sellado a su
+   clave; lo escribe esta página o el Mac si se lo dice a Adrián). */
+let PERMS = [];                  // [{doc, clave, ci, sha, estado: {permiso: {valor, desde, retirado}}}]
+const PERM_COPIAS = new Map();   // copia_id -> lo de dentro (no cambia)
+const abreSobre = async (id) => {
+  const r = await api('abrir&id=' + encodeURIComponent(id));
+  if (!r.ok) throw new Error('no');
+  return abrirDelMac(r.j.cifrado, miPublica, privada);
+};
+/* La misma persona puede tener más de uno en vigor (individual y pareja, o
+   lo suyo y lo de su hija): el último de cada terapia. */
+const terapiaDe = (clave) => String(clave).replace(/_(40|50)$/, '');
+async function permisosDe(docs, meta) {
+  const firmados = docs.filter(d => d.firmado && Number(d.firma_v) === FIRMA_V)
+    .sort((a, b) => String(b.firmado).localeCompare(String(a.firmado)) || b.id - a.id);
+  if (!firmados.length) return [];
+  if (firmados.some(d => !d.copia_id || Number(d.copia_v) !== Number(miV)) || (meta && Number(meta.para_v) !== Number(miV))) throw new Error('espera');
+  const cambios = (meta ? (await abreSobre(meta.id)).firmas : null) || {};
+  const out = [], ya = new Set();
+  for (const d of firmados) {
+    if (!PERM_COPIAS.has(d.copia_id)) PERM_COPIAS.set(d.copia_id, await abreSobre(d.copia_id));
+    const c = PERM_COPIAS.get(d.copia_id), f = c.firma || {}, t = terapiaDe(c.consentimiento.clave);
+    if (typeof (f.casillas || {}).grabacion_audio !== 'boolean' || ya.has(t)) continue;   // el aviso a los padres no lleva permisos
+    ya.add(t);
+    const estado = {};
+    PERMISOS.forEach(k => {
+      const x = (cambios[d.id] || {})[k];
+      estado[k] = x && x.valor === false ? { valor: false, desde: x.desde, retirado: true }
+        : { valor: f.casillas[k] === true, desde: f.firmado_en, retirado: false };
+    });
+    out.push({ doc: Number(d.id), clave: c.consentimiento.clave, ci: c.consentimiento, sha: f.documento_sha256, quien: f.firmante, estado });
+  }
+  return out;
+}
+let PERM_VEZ = 0;
+async function pintaPermisos(docs, meta) {
+  let ps = null;
+  const vez = ++PERM_VEZ;
+  try { ps = await permisosDe(docs, meta); if (ps.length && !await traeCI()) ps = null; } catch (_) { ps = null; }
+  if (vez !== PERM_VEZ) return;   // ya hay otra vuelta del panel
+  PERMS = ps || [];
+  $('mis-permisos').hidden = !!ps && !ps.length;
+  const l = $('mis-permisos-l'); l.replaceChildren();
+  if (!ps) { l.append(el('p', 'apunte', 'Actualizando. En unos minutos vuelve a estar aquí. Si quieres retirar un permiso ya, escríbeme en Mensajes.')); return; }
+  ps.forEach(p => {
+    const varios = !!(CIF.documentos[p.clave] || {}).varios;
+    if (ps.length > 1) l.append(el('h4', 'permiso-de', CIF.nombres[p.clave] || ''));
+    PERMISOS.forEach(k => {
+      const x = p.estado[k];
+      const pie = x.valor ? 'Autorizado el ' + fecha(x.desde) + (k === 'permitir_claude' && !p.estado.grabacion_audio.valor ? '. Sin grabación no se usa' : '')
+        : (x.retirado ? 'Retirado el ' : 'No autorizado en tu firma del ') + fecha(x.desde);
+      const f = fila(CIF.permisos[k], pie + '.');
+      l.append(f);
+      if (!x.valor) return;
+      const b = el('button', 'boton suave', 'Retirar'); b.type = 'button'; b.dataset.permiso = k; b.dataset.clave = p.clave;
+      b.setAttribute('aria-label', 'Retirar el permiso: ' + CIF.permisos[k] + (ps.length > 1 ? ' (' + CIF.nombres[p.clave] + ')' : ''));
+      f.append(b);
+      b.addEventListener('click', () => {
+        if ($('rp-caja')) $('rp-caja').remove();
+        const c = el('div', 'nota info'); c.id = 'rp-caja';
+        c.append(el('p', null, CIF.retirar[k] + ' ' + CIF.retirar.igual));
+        if (varios) c.append(el('p', null, CIF.retirar.varios));
+        const si = el('button', 'boton', 'Sí, retirar'), no = el('button', 'enlace-boton', 'No'), q = el('p');
+        si.type = no.type = 'button'; q.append(si, ' ', no); c.append(q);
+        f.after(c); si.focus();
+        no.addEventListener('click', () => { c.remove(); b.focus(); });
+        si.addEventListener('click', () => retiraPermiso(p, k, si));
+      });
+    });
+  });
+  if (ps.some(p => PERMISOS.some(k => !p.estado[k].valor))) l.append(el('p', 'apunte', CIF.retirar.volver));
+}
+async function retiraPermiso(p, k, boton) {
+  boton.disabled = true;
+  const e = $('mis-permisos-e'); e.textContent = '';
+  const en = ahoraLocal();
+  /* Lo retirado de todos sus documentos: el sobre «permisos» es uno. */
+  const firmas = {};
+  PERMS.forEach(q => PERMISOS.forEach(z => { const x = q.estado[z]; if (x.retirado) (firmas[q.doc] = firmas[q.doc] || {})[z] = { valor: false, desde: x.desde }; }));
+  (firmas[p.doc] = firmas[p.doc] || {})[k] = { valor: false, desde: en };
+  const { version, documento, clave } = p.ci;
+  try {
+    const r = await api('retirar_permiso', { firma: p.doc,
+      cifrado: sellarHaciaElMac(conRelleno({ v: 1, tipo: 'permiso', permiso: k, valor: false, cambiado_en: en, firma: p.doc, documento_sha256: p.sha,
+                                  consentimiento: { version, documento, clave }, firmante: p.quien, ...(p.ci.para ? { para: p.ci.para } : {}), origen: 'cuenta', cod_web: miCod }, 2048), macPublica),
+      copia: sellarHaciaElMac(conRelleno({ v: 1, tipo: 'permisos', firmas }, 2048), miPublica) });
+    if (!r.ok) throw new Error('no');
+    await panel();
+    $('mis-permisos-e').textContent = 'Permiso retirado. Queda apuntado con la fecha y la hora.';
+    $('t-permisos').focus();
+  } catch (_) {
+    boton.disabled = false;
+    e.textContent = 'No se ha podido retirar. Inténtalo otra vez o escríbeme en Mensajes.';
+  }
+}
 
 /* Hora local con el desfase escrito, no UTC: «las once de la noche» y
    «las nueve de la mañana» dicen cosas distintas de una persona, y
@@ -3245,7 +3642,7 @@ async function abrir(id, titulo, clase, doc) {
   const usaCopia = doc && doc.copia_id && Number(doc.copia_v) === Number(miV);
   const [r, ci] = await Promise.all([
     api('abrir&id=' + encodeURIComponent(usaCopia ? doc.copia_id : id)),
-    usaCopia && esConsentimiento(titulo) ? traeCI() : null]);
+    usaCopia && (esConsentimiento(titulo) || Number(doc.firma_v) === FIRMA_V) ? traeCI() : null]);
   if (!r.ok || !r.j.cifrado) { $('doc-cuerpo').textContent = 'No se ha podido traer.'; return; }
   try {
     const d = abrirDelMac(r.j.cifrado, miPublica, privada);
@@ -3254,7 +3651,9 @@ async function abrir(id, titulo, clase, doc) {
        escrito el Mac, pero «viene de mi propio sistema» es exactamente
        la frase con la que entran los agujeros. */
     const texto = (typeof d === 'string') ? d : (d.texto || JSON.stringify(d, null, 1));
-    pintaTexto($('doc-cuerpo'), texto);
+    /* El v3, con sus casillas como las dejó. */
+    if (d && d.consentimiento && d.firma) pintaV3($('doc-cuerpo'), texto, d.consentimiento, { permisos: d.firma.casillas, quiere: d.firma.empezar });
+    else { $('doc-cuerpo').classList.remove('texto-v3'); pintaTexto($('doc-cuerpo'), texto); }
     if (doc && doc.firmado) {
       const f = (usaCopia && d.firma) || {};
       const cuando = f.firmado_en || doc.firmado;
@@ -3267,23 +3666,18 @@ async function abrir(id, titulo, clase, doc) {
       caja.hidden = !x;
       const nuevo = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
       if (x) {
-        const dm = x.domicilio || {}, em = x.contacto_emergencia;
         caja.appendChild(nuevo('h3', 'Datos de la persona firmante', 'firma-st'));
         const t = nuevo('table', null, 'firma-datos');
-        [['Nombre y apellidos', (x.nombre || '') + ' ' + (x.apellidos || '')],
-         [x.documento_tipo || 'Documento', x.documento_numero],
-         ['Fecha de nacimiento', String(x.fecha_nacimiento || '').split('-').reverse().join('/')],
-         ['Domicilio', [dm.direccion, [dm.codigo_postal, dm.localidad].filter(Boolean).join(' '), dm.provincia].filter(Boolean).join(', ')],
-         ['Teléfono', x.telefono], ['Correo electrónico', x.correo],
-         ['Contacto en una emergencia', em ? em.nombre + (em.relacion ? ' (' + em.relacion + ')' : '') + ' · ' + em.telefono : 'No indicado']
-        ].forEach(([k, v]) => { const tr = nuevo('tr'); tr.append(nuevo('th', k), nuevo('td', v || '—')); t.appendChild(tr); });
+        filasDatos(x).forEach(([k, v]) => { const tr = nuevo('tr'); tr.append(nuevo('th', k), nuevo('td', v || '—')); t.appendChild(tr); });
         caja.appendChild(t);
+        if (f.patria_texto) caja.appendChild(nuevo('p', f.patria_texto + '.', 'firma-et'));
         const ETQ = (ci && ci.etiquetas) || {};
         const sinEtq = 'No se ha podido mostrar esta línea. Tu firma sigue guardada. Vuelve a abrir el documento.';
         const decl = f.casillas_modo === 'declaracion_firmada';
         if (decl) caja.appendChild(nuevo('p', 'Al firmar declaró que:', 'firma-et'));
         const ul = nuevo('ul', null, 'firma-casillas');
-        Object.entries(f.casillas || {}).forEach(([k, v]) => ul.appendChild(nuevo('li', decl ? '• ' + ((f.casillas_texto || {})[k] || ETQ[k] || (ci ? k : sinEtq))
+        /* Los permisos del v3 ya salen en el texto, con su sí o su no. */
+        Object.entries(f.casillas || {}).filter(([k]) => !PERMISOS.includes(k)).forEach(([k, v]) => ul.appendChild(nuevo('li', decl ? '• ' + ((f.casillas_texto || {})[k] || ETQ[k] || (ci ? k : sinEtq))
                                                                                              : (v ? '☑ ' : '☐ ') + (ETQ[k] || (ci ? k : sinEtq)))));
         Object.entries(f.opcionales || {}).forEach(([k, v]) => ul.appendChild(nuevo('li', (v ? '☑ ' : '☐ ') + (ETQ[k] || (ci ? k : sinEtq)) + (v ? ': sí' : ': no'))));
         caja.appendChild(ul);
@@ -3292,7 +3686,10 @@ async function abrir(id, titulo, clase, doc) {
       recuadro.appendChild(nuevo('p', 'Firmado electrónicamente por', 'firma-et'));
       recuadro.appendChild(nuevo('p', f.nombre || '—', 'firma-nombre'));
       recuadro.appendChild(nuevo('p', 'Firmado' + (f.nombre ? ' por ' + f.nombre : '') + ' el ' + fecha(cuando) + ' a las ' +
-        String(cuando).slice(11, 16) + '.' + (x ? ' ' + x.documento_tipo + ': ' + x.documento_numero + '.' : '')));
+        String(cuando).slice(11, 16) + '.' + (x && x.documento_numero ? ' ' + x.documento_tipo + ': ' + x.documento_numero + '.' : '')));
+      /* 29-12: si después retiró algo, se dice aquí también. */
+      const pm = PERMS.find(q => q.doc === Number(doc.id)), quitados = pm ? PERMISOS.filter(k => pm.estado[k].retirado) : [];
+      quitados.forEach(k => recuadro.appendChild(nuevo('p', 'Permiso retirado el ' + fecha(pm.estado[k].desde) + ': ' + CIF.permisos[k].toLowerCase() + '.')));
       $('doc-firma-t').appendChild(recuadro);
       $('doc-firma-h').textContent = 'Huella del texto firmado (SHA-256): ' +
         (f.documento_sha256 || await huellaDe(texto));

@@ -422,11 +422,16 @@ $pdo->exec('
 }
 
 /** De qué versión son las declaraciones del formulario
- *  (lib/consentimiento.php). Mientras sean las del v2, la pausa no se puede
- *  quitar: se volvería a firmar una identificación que ya no es verdad
- *  (28-12, revisión clínico-legal; Offline, de acuerdo). El parche del v3
- *  cambia los textos y esta marca A LA VEZ. */
-const ADR_CI_FORMULARIO_V = 'v2';
+ *  (lib/consentimiento.php). Desde el 29-12, las del v3. */
+const ADR_CI_FORMULARIO_V = 'v3';
+
+/** Las huellas de los textos definitivos del v3: sha256 => documento (las
+ *  claves de `documentos` en lib/consentimiento.php). VACÍA A PROPÓSITO: los
+ *  textos son borradores. Mientras lo esté, la pausa no se puede quitar y no
+ *  se firma nada (antes, el candado era la marca de versión: 28-12, revisión
+ *  clínico-legal). El día que Legal mande el definitivo, la escribe
+ *  `consentimientos_v3.py --huellas-php` y va en su propio parche. */
+const ADR_CI_HUELLAS = [];
 
 /** La pausa del consentimiento (28-12, decisión de Adrián): nadie recibe ni
  *  firma ninguno hasta que el centro apruebe el v3. Es un interruptor en
@@ -437,7 +442,7 @@ const ADR_CI_FORMULARIO_V = 'v2';
 function adr_ci_pausa(PDO $db): array {
     $f = $db->query("SELECT valor FROM ajustes WHERE clave = 'consentimiento_pausa'")->fetch();
     $x = $f ? json_decode((string)$f['valor'], true) : null;
-    return ['activa' => ADR_CI_FORMULARIO_V === 'v2' || !is_array($x) || !empty($x['activa']),
+    return ['activa' => !ADR_CI_HUELLAS || !is_array($x) || !empty($x['activa']),
             'herramientas' => is_array($x) && !empty($x['herramientas'])];
 }
 

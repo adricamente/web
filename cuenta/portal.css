@@ -1363,3 +1363,27 @@ h3{font-weight:700}
 
 /* 19-12: un ítem con lista a), b), c)… dentro: cada letra en su línea. */
 .item legend .item-lista { display: block; margin-top: .2em; padding-left: 1em; }
+
+/* --- El consentimiento v3 (29-12): las casillas dentro del texto, lo
+   marcado antes de firmar, el aviso con dos botones iguales y los permisos. */
+.texto-v3 h4{margin:18px 0 6px;font-size:16px}
+.texto-v3 .v3-puntos{list-style:disc;padding-left:22px}
+.texto-v3 .v3-rotulo{margin:20px 0 6px}
+.v3-grupo{margin:4px 0 16px}
+.opcion.v3-op,.ci-grupo .opcion{align-items:flex-start;min-height:44px;padding:11px 10px;margin:0 0 8px;font-weight:400;font-size:inherit;
+  border:1.5px solid var(--line-strong);background:var(--surface)}
+.opcion.v3-op input,.ci-grupo .opcion input{width:22px;height:22px;margin-top:2px}
+.opcion.v3-op:focus-within,.ci-grupo .opcion:focus-within{border-color:var(--accent)}
+.ci-grupo{border:0;padding:0;margin:0 0 6px;min-width:0}
+.ci-grupo legend{padding:0}
+.s-marcado{border:1px solid var(--line-strong);border-radius:var(--r-s);padding:12px 16px 6px;margin:0 0 16px}
+.s-marcado p{margin:0 0 4px}
+.s-marcado ul{margin:0 0 4px;padding-left:20px}
+.permisos-dialogo{width:min(520px,calc(100vw - 24px));padding:22px}
+.permisos-dialogo h2{margin:0 0 10px}
+.permisos-dialogo h2:focus{outline:none}
+.pd-botones{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.pd-botones .boton{width:100%;min-height:48px}
+@media (max-width:460px){.pd-botones{grid-template-columns:1fr}}
+.permiso-de{margin:14px 0 2px;font-size:16px}
+#ci-acredita{max-width:100%}
