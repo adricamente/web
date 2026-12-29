@@ -61,7 +61,7 @@ function adr_ci_formulario(array $ADR = []): array {
     <div class="ci-fila" data-b="documento">
       <div class="campo"><label for="ci-doc-tipo">Documento *</label>
         <select id="ci-doc-tipo"><option value="DNI">DNI</option><option value="NIE">NIE</option>
-        <option value="Pasaporte">Pasaporte</option></select></div>
+        <option value="Pasaporte">Pasaporte</option><option value="Documento de la UE">Documento de otro país de la UE</option></select></div>
       <div class="campo"><label for="ci-doc">Número *</label>
         <input type="text" id="ci-doc" autocomplete="off" maxlength="20" spellcheck="false"
                autocapitalize="characters" required aria-describedby="ci-doc-p">
@@ -190,16 +190,18 @@ HTML;
             'sigue' => ['propio' => 'Tu terapia, el precio y tu cuenta siguen igual; tu resumen será más breve y lo haré a mano.',
                         'pareja' => 'Vuestra terapia, el precio y vuestras cuentas siguen igual; el resumen será más breve y lo haré a mano.',
                         'menor' => 'La terapia, el precio y su cuenta siguen igual; su resumen será más breve y lo haré a mano.'],
-            'solo_ia' => 'Sin grabación no hay texto que procesar, así que no se usará la inteligencia artificial.',
+            /* 29-12 (textos nuevos): la segunda casilla ya no habla solo de las
+               grabaciones, así que el motivo es el que da el documento. */
+            'solo_ia' => 'La segunda casilla solo se aplica con la primera. Sin la grabación, no se usará la inteligencia artificial.',
             'pregunta' => '¿Quieres seguir así?',
             'si' => 'Seguir así', 'no' => 'Volver a las casillas',
         ],
         /* Los permisos, con nombre corto, para «Mis permisos» y la copia. */
         'permisos' => ['grabacion_audio' => 'Grabar el audio de las sesiones', 'permitir_claude' => 'Usar inteligencia artificial'],
         'retirar' => [
-            'grabacion_audio' => 'Me llega en unos minutos y, desde entonces, no grabo más sesiones.',
-            'permitir_claude' => 'Me llega en unos minutos y, desde entonces, no uso inteligencia artificial con las sesiones.',
-            'igual' => 'El resumen será más breve y lo haré a mano. Lo hecho hasta hoy no cambia. La terapia, el precio y la cuenta siguen igual.',
+            'grabacion_audio' => 'Tu decisión vale desde ahora. En cuanto me llega, no grabo más sesiones ni uso inteligencia artificial. El audio y la transcripción que queden no los uso: se bloquean y se destruyen como dice el anexo.',
+            'permitir_claude' => 'Tu decisión vale desde ahora. En cuanto me llega, no paso a la inteligencia artificial más textos de las sesiones, de mis notas ni de la cuenta. Los que ya pasé se guardan el plazo que dice el anexo.',
+            'igual' => 'El resumen será más breve y lo haré a mano. Las notas y los resúmenes ya hechos no cambian. La terapia, el precio y la cuenta siguen igual.',
             /* Donde firma más de una persona (Legal, 29-12, punto 6). */
             'varios' => 'No le digo a nadie quién lo ha retirado, aunque se podría imaginar. Si eso te preocupa, dímelo antes a solas.',
             'volver' => 'Si cambias de idea y quieres autorizarlo, escríbeme en Mensajes y te mando otra vez el documento.',

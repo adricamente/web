@@ -2925,8 +2925,8 @@ function leeDatos() {
   const datos = { nombre: v('ci-nombre'), apellidos: v('ci-apellidos') };
   if (pide('documento')) {
     const tipo = $('ci-doc-tipo').value, num = v('ci-doc').toUpperCase().replace(/[\s.-]/g, '');
-    if (!documentoValido(tipo, num)) mal('ci-doc', tipo === 'Pasaporte'
-      ? 'Revisa el número del pasaporte.' : 'Revisa el número: la letra no cuadra con los números.');
+    if (!documentoValido(tipo, num)) mal('ci-doc', tipo === 'Pasaporte' ? 'Revisa el número del pasaporte.'
+      : tipo === 'Documento de la UE' ? 'Revisa el número: entre 5 y 20 letras o números.' : 'Revisa el número: la letra no cuadra con los números.');
     Object.assign(datos, { documento_tipo: tipo, documento_numero: num });
   }
   if (pide('nacimiento')) {
@@ -3055,7 +3055,8 @@ function montaCI() {
   });
   $('ci-doc-tipo').addEventListener('change', () => {
     $('ci-doc-p').textContent = { DNI: 'Con la letra. Por ejemplo, 12345678Z.', NIE: 'Con las dos letras. Por ejemplo, X1234567L.',
-                                  Pasaporte: 'Solo si no tienes DNI ni NIE.' }[$('ci-doc-tipo').value];
+                                  Pasaporte: 'El de tu país, si no tienes DNI ni NIE.',
+                                  'Documento de la UE': 'El documento nacional de identidad de tu país. Para España, elige DNI o NIE.' }[$('ci-doc-tipo').value];
   });
   $('ci-patria').addEventListener('change', (ev) => {
     if (ev.target.name !== 'ci-patria') return;   // el archivo también está aquí dentro
