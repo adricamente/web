@@ -108,9 +108,9 @@ input:focus-visible,button:focus-visible{outline:2.5px solid var(--accent);outli
   <p class="apunte" id="cuenta"></p>
 
   <div class="auxilio" id="auxilio" role="status" hidden>
-    <p><strong>Antes de seguir.</strong> Has marcado algo que quiero que
-    sepas que voy a leer. Pero esto no es un canal de urgencias: lo leo
-    cuando reviso, y puede que no sea hoy.</p>
+    <p><strong>Gracias por contestarlo.</strong> Has marcado algo importante
+    y lo voy a leer, pero esto no es un canal de urgencias: puede que no
+    sea hoy.</p>
     <p><strong>Si ahora mismo estás en peligro, llama al 024</strong>
     (atención a la conducta suicida, 24 horas, gratuito)
     <strong>o al 112</strong> (fuera de España, al 112). Si puedes, díselo a alguien que tengas
@@ -283,15 +283,8 @@ function repintar() {
   barra.setAttribute('aria-valuenow', n);
   barraI.style.width = (n / t * 100) + '%';
   cuenta.textContent = n + ' de ' + t + ' contestadas';
-  const r = bloqueRiesgo();
-  const toca = !!(r && r.superado);
-  /* Debajo del item que lo dispara, que es donde esta mirando quien
-     acaba de marcarlo. Arriba del todo no lo ve. */
-  if (toca && aux.hidden) {
-    document.querySelector(`input[name=i${RIESGO.item}]`)
-      .closest('.item').insertAdjacentElement('afterend', aux);
-  }
-  aux.hidden = !toca;
+  /* 29-12 (Adrián): nada que dependa de lo que se contesta. La ayuda sale
+     en la pantalla final, ya enviado (ver terminar). */
 }
 
 /* Lo contestado a medias se queda aqui, sin cifrar, porque no sale del
@@ -401,6 +394,8 @@ function terminar(cual) {
   const r = bloqueRiesgo();
   const pantalla = document.getElementById(cual);
   if (r && r.superado) pantalla.insertAdjacentElement('afterbegin', aux);
+  /* Descargada no es enviada: no se puede decir que ya la va a leer (29-12, clínico-legal). */
+  if (cual === 'hecho') aux.querySelector('p').textContent = 'Hoja descargada. Yo no la recibo hasta que me la mandes. Has marcado algo importante: cuéntamelo en cuanto puedas.';
   aux.hidden = !(r && r.superado);
   document.getElementById('form').hidden = true;
   pantalla.hidden = false;

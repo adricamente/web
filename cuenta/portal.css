@@ -1389,3 +1389,9 @@ h3{font-weight:700}
 @media (max-width:460px){.pd-botones{grid-template-columns:1fr}}
 .permiso-de{margin:14px 0 2px;font-size:16px}
 #ci-acredita{max-width:100%}
+
+/* 29-12: la ayuda del 024/112 después de enviar un cuestionario. */
+#recibido-ayuda{margin-bottom:22px}
+#recibido-ayuda a{color:#5C390E;font-weight:700}
+#recibido-ayuda .enlace-boton{color:#5C390E}
+.ra-botones{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px !important}

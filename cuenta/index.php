@@ -70,13 +70,20 @@ if ($t_acceso !== '' && preg_match('/^[A-Za-z0-9_-]{30,64}$/', $t_acceso)) {
           . ($ea['ir'] === 'consentimiento' && !adr_ci_pausa(adr_db($ADR))['activa'] ? 'Después se abre tu consentimiento informado. Léelo con calma; si algo no está claro, lo hablamos antes de que firmes.' : 'Después se abre tu cuenta.') . '</p></div>'
         : '<div class="nota info"><p>Este enlace ya se usó o ha caducado. Puedes entrar igual con tu correo y tu contraseña.</p></div>';
 }
-$aviso_sigue = $sigue ? '
+/* 29-12 (auditoría): quien acaba de crear la cuenta llega aquí con
+   ?nueva=1 y no ha recargado nada: «tu sesión sigue abierta» le sonaba a
+   error. Se le dice lo que pasa. */
+$aviso_sigue = !$sigue ? '' : ((string)($_GET['nueva'] ?? '') === '1' ? '
+    <div class="nota bien">
+      <p><strong>Tu cuenta ya está creada.</strong> Entra con la contraseña que
+      acabas de elegir: así compruebas hoy que la recuerdas.</p>
+    </div>' : '
     <div class="nota ojo">
       <p><strong>Tu sesión sigue abierta.</strong> Escribe otra vez tu
       contraseña: tu llave no se guarda en este dispositivo, así que al
       recargar hay que volver a construirla. Es a propósito — si se
       guardara, quien cogiera este móvil entraría sin saberla.</p>
-    </div>' : '';
+    </div>');
 
 $cuerpo = <<<HTML
 <!-- Las vistas. Solo una visible cada vez; el guion las cambia sin
@@ -156,6 +163,19 @@ $cuerpo .= <<<'HTML'
   <div class="nota bien" id="recibido" role="status" hidden>
     <p><strong>Gracias.</strong> Lo veremos juntos en la próxima sesión.</p>
   </div>
+  <!-- 29-12 (decisión de Adrián; nota de Offline): si en el cuestionario
+       marcó la pregunta de riesgo, la ayuda sale AQUÍ, ya enviado, y no
+       mientras contesta: allí podía sesgar lo que quedaba. En vez del
+       «Gracias» de arriba, y hasta que la cierre. -->
+  <div class="auxilio" id="recibido-ayuda" tabindex="-1" hidden>
+    <p><strong>Gracias por contestarlo. Ya me ha llegado.</strong> Has marcado algo importante
+    y lo voy a leer, pero esto no es un canal de urgencias: puede que no sea hoy.</p>
+    <p><strong>Si ahora mismo estás en peligro, llama al <a href="tel:024">024</a></strong>
+    (atención a la conducta suicida, 24 horas, gratuito) <strong>o al <a href="tel:112">112</a></strong>
+    (fuera de España, al 112). Si puedes, díselo a alguien que tengas cerca.</p>
+    <p class="ra-botones"><button class="boton suave" type="button" id="ra-plan" hidden>Abrir mi plan de seguridad</button>
+    <button class="enlace-boton" type="button" id="ra-cerrar">Cerrar este aviso</button></p>
+  </div>
 
   <!-- ============================ INICIO ============================ -->
   <div class="pestana" id="p-inicio" data-p="inicio">
@@ -172,9 +192,112 @@ $cuerpo .= <<<'HTML'
       <p><button class="boton" type="button" id="ci-abrir">Leer y firmar</button></p>
     </section>
 
+    <!-- La próxima sesión. La publica el Mac (clase «agenda»): día, hora
+         y el enlace de la videollamada, que se activa 10 minutos antes. -->
+    <div class="tarjeta-sesion" id="c-agenda" hidden>
+      <p class="etiqueta">Tu próxima sesión</p>
+      <p class="cuando" id="ag-cuando"></p>
+      <p class="hora" id="ag-hora"></p>
+      <p class="botones">
+        <a class="boton" id="ag-entrar" target="_blank" rel="noopener">Entrar a la videollamada</a>
+        <a class="enlace-boton" id="ag-cambiar" target="_blank" rel="noopener" hidden>Cambiar o cancelar</a>
+      </p>
+      <p class="apunte" id="ag-nota"></p>
+    </div>
+
+
+    <!-- «Invitar a mi pareja» (28-12). Solo si reservó una sesión de pareja
+         (lo dice el servidor por el cobro) y sin esperar al consentimiento.
+         Los datos van sellados al Mac; sin el visto bueno de Adrián no se
+         escribe a nadie. -->
+    <section class="caja" id="c-pareja" aria-labelledby="t-pareja" hidden>
+      <h2 id="t-pareja">Invitar a mi pareja</h2>
+      <div id="pa-antes">
+        <p>Cada persona tiene su propia cuenta y solo entra en la suya. Dame los datos de tu pareja y los
+        reviso. Si todo está bien, le llegará un correo con su enlace para crearla. Si lo prefiere, puede
+        escribirme directamente a hola@adricamente.com.</p>
+        <p><button class="boton" type="button" id="pa-abrir" aria-expanded="false" aria-controls="f-pareja">Invitar a mi pareja</button></p>
+        <form id="f-pareja" hidden novalidate>
+          <p class="apunte">Van cifrados hasta mi ordenador. Solo los uso para preparar su cuenta y mandarle el
+          enlace. Le diré que me los ha dado quien le avisó.</p>
+          <div class="campo"><label for="pa-nombre">Su nombre y apellidos</label>
+            <input type="text" id="pa-nombre" maxlength="140" autocomplete="off" required></div>
+          <div class="campo"><label for="pa-correo">Su correo</label>
+            <input type="email" id="pa-correo" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="pa-correo-p">
+            <p class="pista" id="pa-correo-p">Uno que solo lea tu pareja: con él entrará en su cuenta.</p></div>
+          <div class="campo"><label class="opcion"><input type="checkbox" id="pa-sabe" required> Se lo he dicho y le parece bien que te dé sus datos</label></div>
+          <p><button class="boton" type="submit" id="pa-enviar">Enviar</button>
+          <button class="enlace-boton" type="button" id="pa-no">Ahora no</button></p>
+        </form>
+      </div>
+      <p class="apunte" id="pa-estado" role="status"></p>
+      <div class="nota bien" id="pa-hecho" tabindex="-1" hidden><p id="pa-hecho-t"></p></div>
+    </section>
+
+    <!-- «¿Quién viene a la sesión?» (29-12). Solo a quien reservó para otra
+         persona (el evento, o la marca de Adrián). Como la de pareja: sellado
+         al Mac, y sin su visto bueno no se crea nada ni se escribe a nadie. -->
+    <section class="caja" id="c-tercero" aria-labelledby="t-tercero" hidden>
+      <h2 id="t-tercero">¿Quién viene a la sesión?</h2>
+      <div id="te-antes">
+        <p>Has reservado para tu hijo, tu hija o alguien a quien tutelas. Dime quién es y quién más tiene que
+        firmar. Con esto no le escribo a nadie: lo reviso y lo hablo antes contigo.</p>
+        <p><button class="boton" type="button" id="te-abrir" aria-expanded="false" aria-controls="f-tercero">Dar los datos</button></p>
+        <form id="f-tercero" hidden novalidate>
+          <p class="apunte">Van cifrados hasta mi ordenador. Solo los uso para preparar su ficha y los papeles que
+          hay que firmar. Cuéntale a quien viene que me das sus datos y enséñale
+          <a href="https://adricamente.com/privacidad.html#cuenta" target="_blank" rel="noopener">qué hago con ellos</a>.</p>
+          <h3>El o la adolescente</h3>
+          <div class="campo"><label for="te-nombre">Nombre y apellidos</label>
+            <input type="text" id="te-nombre" maxlength="140" autocomplete="off" required></div>
+          <div class="campo"><label for="te-nace">Fecha de nacimiento</label>
+            <input type="date" id="te-nace" autocomplete="off" required></div>
+          <fieldset class="campo" id="te-quien"><legend>Quién firma contigo</legend>
+            <label class="opcion"><input type="radio" name="te-firma" value="dos" id="te-dos"> El otro progenitor o tutor</label>
+            <label class="opcion"><input type="radio" name="te-firma" value="solo" id="te-solo"> Firmo solo yo, por ley o tutela</label>
+          </fieldset>
+          <div id="te-otro" hidden>
+            <div class="campo"><label for="te-o-nombre">Su nombre y apellidos</label>
+              <input type="text" id="te-o-nombre" maxlength="140" autocomplete="off"></div>
+            <div class="campo"><label for="te-o-correo">Su correo</label>
+              <input type="email" id="te-o-correo" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="te-o-p">
+              <p class="pista" id="te-o-p">Uno que solo lea esa persona. Cuando le escriba, le diré que me ha dado sus datos quien reservó la sesión.</p></div>
+          </div>
+          <p class="pista" id="te-solo-p" hidden>Antes de empezar tendré que ver el documento que lo acredita.</p>
+          <p class="apunte">Si hay algo que deba saber antes de escribir a esa persona, no pongas aquí sus datos:
+          escríbeme en Mensajes y lo hablamos. Si hay peligro ahora, llama al 112. Violencia de género: 016.</p>
+          <p><button class="boton" type="submit" id="te-enviar">Enviar</button>
+          <button class="enlace-boton" type="button" id="te-no">Ahora no</button></p>
+        </form>
+      </div>
+      <p class="apunte" id="te-estado" role="status"></p>
+      <div class="nota bien" id="te-hecho" tabindex="-1" hidden><p id="te-hecho-t"></p></div>
+    </section>
+
+    <button class="tarjeta-ir aviso-pago" type="button" id="ir-pago" hidden>
+      <span class="t">Sesión sin pagar</span>
+      <span class="resumen" id="ir-pago-txt"></span>
+      <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+
+    <!-- 11-11: «Hoy», como mucho tres cosas: lo que toca hoy (el
+         cuestionario de antes de la sesión, el apunte del día), la próxima
+         cita (la tarjeta de arriba) y el plan de seguridad si lo tiene. Lo
+         demás, en los tres apartados de «Mi espacio», con su tarjeta. -->
+    <section class="caja hoy" id="c-hoy" aria-labelledby="t-hoy" hidden>
+      <h2 id="t-hoy">Lo que toca hoy</h2>
+      <ul class="hoy-lista" id="hoy-lista"></ul>
+      <p class="hoy-plan" id="hoy-plan" hidden><span>Siempre a mano: tu plan de seguridad.</span>
+        <button class="boton suave" type="button" id="hoy-plan-b">Abrir</button></p>
+    </section>
+    <p class="aviso-linea" id="aviso-nuevo" hidden><a href="#lo-que-vimos" id="aviso-nuevo-a"></a></p>
+
+    <!-- 29-12 (auditoría, Adrián): las dos preguntas y «Tenla siempre a mano»
+         van DEBAJO de la próxima sesión y de lo que toca hoy. El primer día
+         la sesión quedaba a más de dos pantallas de móvil, detrás de ellas. -->
     <!-- «¿Cómo me conociste?» (03-11). Una tarjeta del panel, no una
-         tarea: no cuenta en el globo ni en ningún correo. Arriba,
-         destacada, y ahí hasta contestarla: sin «Ahora no». Opcional
+         tarea: no cuenta en el globo ni en ningún correo. Destacada,
+         y ahí hasta contestarla: sin «Ahora no». Opcional
          (revisión legal del 09-11, privacidad f): decir el canal no hace
          falta, «Prefiero no decirlo» es una opción más de la lista (la
          última, exclusiva) y se envía como `no_dice`. No bloquea nada del panel (la línea del 024/112 y el
@@ -281,8 +404,7 @@ $cuerpo .= <<<'HTML'
     </section>
 
     <!-- «Tenla siempre a mano» (03-11): añadir la cuenta a la pantalla de
-         inicio del móvil. Arriba del todo porque es lo primero que tiene
-         sentido hacer al entrar desde el móvil, y compacto: dos líneas y
+         inicio del móvil. Compacto: dos líneas y
          el paso exacto para ESTE teléfono y ESTE navegador (lo rellena
          pintaInstalar). Cuándo sale lo decide el servidor (ver
          adr_instalar_toca en api.php); si cabe en este dispositivo, el
@@ -300,106 +422,6 @@ $cuerpo .= <<<'HTML'
       <div class="nota bien" id="in-hecho" tabindex="-1" hidden><p id="in-hecho-t"></p></div>
       <p class="apunte cn-estado" id="in-estado" role="status"></p>
     </section>
-
-    <!-- La próxima sesión. La publica el Mac (clase «agenda»): día, hora
-         y el enlace de la videollamada, que se activa 10 minutos antes. -->
-    <div class="tarjeta-sesion" id="c-agenda" hidden>
-      <p class="etiqueta">Tu próxima sesión</p>
-      <p class="cuando" id="ag-cuando"></p>
-      <p class="hora" id="ag-hora"></p>
-      <p class="botones">
-        <a class="boton" id="ag-entrar" target="_blank" rel="noopener">Entrar a la videollamada</a>
-        <a class="enlace-boton" id="ag-cambiar" target="_blank" rel="noopener" hidden>Cambiar o cancelar</a>
-      </p>
-      <p class="apunte" id="ag-nota"></p>
-    </div>
-
-
-    <!-- «Invitar a mi pareja» (28-12). Solo si reservó una sesión de pareja
-         (lo dice el servidor por el cobro) y sin esperar al consentimiento.
-         Los datos van sellados al Mac; sin el visto bueno de Adrián no se
-         escribe a nadie. -->
-    <section class="caja" id="c-pareja" aria-labelledby="t-pareja" hidden>
-      <h2 id="t-pareja">Invitar a mi pareja</h2>
-      <div id="pa-antes">
-        <p>Cada persona tiene su propia cuenta y solo entra en la suya. Dame los datos de tu pareja y los
-        reviso. Si todo está bien, le llegará un correo con su enlace para crearla. Si lo prefiere, puede
-        escribirme directamente a hola@adricamente.com.</p>
-        <p><button class="boton" type="button" id="pa-abrir" aria-expanded="false" aria-controls="f-pareja">Invitar a mi pareja</button></p>
-        <form id="f-pareja" hidden novalidate>
-          <p class="apunte">Van cifrados hasta mi ordenador. Solo los uso para preparar su cuenta y mandarle el
-          enlace. Le diré que me los ha dado quien le avisó.</p>
-          <div class="campo"><label for="pa-nombre">Su nombre y apellidos</label>
-            <input type="text" id="pa-nombre" maxlength="140" autocomplete="off" required></div>
-          <div class="campo"><label for="pa-correo">Su correo</label>
-            <input type="email" id="pa-correo" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="pa-correo-p">
-            <p class="pista" id="pa-correo-p">Uno que solo lea tu pareja: con él entrará en su cuenta.</p></div>
-          <div class="campo"><label class="opcion"><input type="checkbox" id="pa-sabe" required> Se lo he dicho y le parece bien que te dé sus datos</label></div>
-          <p><button class="boton" type="submit" id="pa-enviar">Enviar</button>
-          <button class="enlace-boton" type="button" id="pa-no">Ahora no</button></p>
-        </form>
-      </div>
-      <p class="apunte" id="pa-estado" role="status"></p>
-      <div class="nota bien" id="pa-hecho" tabindex="-1" hidden><p id="pa-hecho-t"></p></div>
-    </section>
-
-    <!-- «¿Quién viene a la sesión?» (29-12). Solo a quien reservó para otra
-         persona (el evento, o la marca de Adrián). Como la de pareja: sellado
-         al Mac, y sin su visto bueno no se crea nada ni se escribe a nadie. -->
-    <section class="caja" id="c-tercero" aria-labelledby="t-tercero" hidden>
-      <h2 id="t-tercero">¿Quién viene a la sesión?</h2>
-      <div id="te-antes">
-        <p>Has reservado para tu hijo, tu hija o alguien a quien tutelas. Dime quién es y quién más tiene que
-        firmar. Con esto no le escribo a nadie: lo reviso y lo hablo antes contigo.</p>
-        <p><button class="boton" type="button" id="te-abrir" aria-expanded="false" aria-controls="f-tercero">Dar los datos</button></p>
-        <form id="f-tercero" hidden novalidate>
-          <p class="apunte">Van cifrados hasta mi ordenador. Solo los uso para preparar su ficha y los papeles que
-          hay que firmar. Cuéntale a quien viene que me das sus datos y enséñale
-          <a href="https://adricamente.com/privacidad.html#cuenta" target="_blank" rel="noopener">qué hago con ellos</a>.</p>
-          <h3>El o la adolescente</h3>
-          <div class="campo"><label for="te-nombre">Nombre y apellidos</label>
-            <input type="text" id="te-nombre" maxlength="140" autocomplete="off" required></div>
-          <div class="campo"><label for="te-nace">Fecha de nacimiento</label>
-            <input type="date" id="te-nace" autocomplete="off" required></div>
-          <fieldset class="campo" id="te-quien"><legend>Quién firma contigo</legend>
-            <label class="opcion"><input type="radio" name="te-firma" value="dos" id="te-dos"> El otro progenitor o tutor</label>
-            <label class="opcion"><input type="radio" name="te-firma" value="solo" id="te-solo"> Firmo solo yo, por ley o tutela</label>
-          </fieldset>
-          <div id="te-otro" hidden>
-            <div class="campo"><label for="te-o-nombre">Su nombre y apellidos</label>
-              <input type="text" id="te-o-nombre" maxlength="140" autocomplete="off"></div>
-            <div class="campo"><label for="te-o-correo">Su correo</label>
-              <input type="email" id="te-o-correo" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="te-o-p">
-              <p class="pista" id="te-o-p">Uno que solo lea esa persona. Cuando le escriba, le diré que me ha dado sus datos quien reservó la sesión.</p></div>
-          </div>
-          <p class="pista" id="te-solo-p" hidden>Antes de empezar tendré que ver el documento que lo acredita.</p>
-          <p class="apunte">Si hay algo que deba saber antes de escribir a esa persona, no pongas aquí sus datos:
-          escríbeme en Mensajes y lo hablamos. Si hay peligro ahora, llama al 112. Violencia de género: 016.</p>
-          <p><button class="boton" type="submit" id="te-enviar">Enviar</button>
-          <button class="enlace-boton" type="button" id="te-no">Ahora no</button></p>
-        </form>
-      </div>
-      <p class="apunte" id="te-estado" role="status"></p>
-      <div class="nota bien" id="te-hecho" tabindex="-1" hidden><p id="te-hecho-t"></p></div>
-    </section>
-
-    <button class="tarjeta-ir aviso-pago" type="button" id="ir-pago" hidden>
-      <span class="t">Sesión sin pagar</span>
-      <span class="resumen" id="ir-pago-txt"></span>
-      <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-    </button>
-
-    <!-- 11-11: «Hoy», como mucho tres cosas: lo que toca hoy (el
-         cuestionario de antes de la sesión, el apunte del día), la próxima
-         cita (la tarjeta de arriba) y el plan de seguridad si lo tiene. Lo
-         demás, en los tres apartados de «Mi espacio», con su tarjeta. -->
-    <section class="caja hoy" id="c-hoy" aria-labelledby="t-hoy" hidden>
-      <h2 id="t-hoy">Lo que toca hoy</h2>
-      <ul class="hoy-lista" id="hoy-lista"></ul>
-      <p class="hoy-plan" id="hoy-plan" hidden><span>Siempre a mano: tu plan de seguridad.</span>
-        <button class="boton suave" type="button" id="hoy-plan-b">Abrir</button></p>
-    </section>
-    <p class="aviso-linea" id="aviso-nuevo" hidden><a href="#lo-que-vimos" id="aviso-nuevo-a"></a></p>
 
     <a class="tarjeta-ir" href="#mis-tareas" id="ir-tareas">
       <span class="t">Mis tareas</span>
@@ -716,24 +738,6 @@ $cuerpo .= <<<'HTML'
   </div>
   <p class="apunte" id="t-cuenta"></p>
 
-  <!-- El bloque de crisis. Vive aquí en el marcado pero NO se enseña
-       aquí: el guion lo mueve debajo del ítem que lo ha disparado.
-
-       La primera versión de esto, en las maquetas, lo dejaba arriba del
-       todo. La prueba automática decía que aparecía, y aparecía. Solo
-       que la persona estaba abajo, en la pregunta nueve, y el aviso
-       salía fuera de la pantalla. Una red de seguridad que no se ve no
-       es una red de seguridad, y eso no lo dice ninguna aserción: se
-       vio mirando la captura. -->
-  <div class="auxilio" id="t-auxilio" role="status" hidden>
-    <p><strong>Antes de seguir.</strong> Has marcado algo que quiero que
-    sepas que voy a leer. Pero esto no es un canal de urgencias: lo leo
-    cuando reviso, y puede que no sea hoy.</p>
-    <p><strong>Si ahora mismo estás en peligro, llama al 024</strong>
-    (atención a la conducta suicida, 24 horas, gratuito) <strong>o al
-    112</strong> (fuera de España, al 112). Si puedes, díselo a alguien que tengas cerca.</p>
-  </div>
-
   <form id="t-form">
     <div id="t-items"></div>
     <div id="t-extra"></div>
@@ -915,7 +919,24 @@ let CIP = { falta: false, id: null, titulo: null, pausa: false, cierra: false };
    corta igual (adr_ci_cierra). */
 const cerradaCI = (t) => !!t.rellenable && (CIP.falta
   || (!!CIP.cierra && !['cuestionario', 'cuestionario_personal'].includes(t.tipo)));
+/* --- El «atrás» del móvil dentro de una pantalla (29-12, auditoría) -------
+   Abrir una herramienta, un cuestionario o un documento no cambia la
+   dirección, así que «atrás» no hacía nada la primera vez y a la segunda
+   salía de la página: la llave se borra y hay que volver a entrar. Ahora,
+   al abrir una se apunta un paso en el historial, y «atrás» hace lo mismo
+   que su botón «Volver». Al volver con el botón, ese paso se quita. */
+const VOLVER = { 'v-doc': 'doc-volver', 'v-tarea': 't-luego', 'v-deber': 'd-volver', 'v-firmar': 's-volver', 'v-herr': 'h-volver',
+                 'v-valorar': 'vo-volver', 'v-interes': 'i-volver', 'v-personal': 'cp-volver' };
+let DENTRO = false;       // hay un paso apuntado por una pantalla abierta
+let SOLTANDO = false;     // el paso se está quitando desde aquí: no es la persona
+let A_INICIO = false;     // el logo: al soltarlo, a «Hoy»
+/* La altura la pone `ver` (arriba del todo). Si la pusiera el navegador al
+   quitar el paso, tras enviar un cuestionario la ayuda del 024 quedaba
+   fuera de la pantalla: se vio en la captura, no en la prueba. */
+try { history.scrollRestoration = 'manual'; } catch (_) {}
 function ver(cual) {
+  if (VOLVER[cual] && !DENTRO) { DENTRO = true; history.pushState({ dentro: true }, '', location.href); }
+  else if (!VOLVER[cual] && DENTRO) { DENTRO = false; SOLTANDO = true; history.back(); }
   VISTAS.forEach(v => { $(v).hidden = (v !== cual); });
   /* La ayuda urgente está en todas las pantallas de la cuenta; el
      botón del plan, solo si hay plan. */
@@ -953,6 +974,21 @@ function pestana(p) {
     if (p === 'mensajes') hiloAlFinal();
   });
 }
+window.addEventListener('popstate', () => {
+  if (SOLTANDO) {
+    SOLTANDO = false;
+    if (A_INICIO) { A_INICIO = false; history.replaceState(null, '', '#inicio'); pestana('inicio'); }
+    return;
+  }
+  if (!DENTRO) return;
+  /* Una ventana encima (la rueda, respirar, el aviso de los permisos):
+     «atrás» cierra la ventana y se queda donde estaba. */
+  const dlg = document.querySelector('dialog[open]');
+  if (dlg) { history.pushState({ dentro: true }, '', location.href); dlg.close(); return; }
+  DENTRO = false;
+  const v = VISTAS.find(x => VOLVER[x] && !$(x).hidden);
+  if (v) $(VOLVER[v]).click(); else panel();
+});
 window.addEventListener('hashchange', () => {
   if ($('v-panel').hidden) return;
   const h = location.hash.slice(1);
@@ -4046,7 +4082,10 @@ function pintaPdf(d) {
 document.querySelectorAll('.barra .marca').forEach(m => m.addEventListener('click', ev => {
   ev.preventDefault();
   if (!privada || $('v-entrar').hidden === false) return;
-  if (location.hash !== '#inicio') history.replaceState(null, '', '#inicio');
+  /* Dentro de una pantalla, su paso del historial se suelta primero (ver
+     `ver`): cambiar la dirección antes la dejaría en la de abajo. */
+  if (DENTRO) A_INICIO = true;
+  else if (location.hash !== '#inicio') history.replaceState(null, '', '#inicio');
   panel();
 }));
 $('doc-volver').addEventListener('click', () => {
@@ -4552,23 +4591,6 @@ async function abrirTarea(id) {
   $('t-enunciado').hidden = !(cabVale || P.instrucciones);
   $('t-pista').textContent = 'Si alguna no sabes contestarla, déjala en blanco y ya está.';
   $('t-pista').hidden = !$('t-enunciado').hidden;
-  /* Antes de nada, devolver el bloque de crisis a su sitio.
-     -------------------------------------------------------------------
-     Esto no es limpieza opcional: es un fallo que se comió la pantalla.
-     Cuando salta, el bloque se MUEVE dentro de #t-items para quedar
-     pegado al ítem que lo dispara. Si luego se vuelve a abrir el
-     cuestionario, el `innerHTML = ''` de más abajo lo borraba con el
-     resto — y a partir de ahí $('t-auxilio') era null y la vista
-     reventaba en silencio: la persona pulsaba «Rellenar» y no pasaba
-     nada.
-
-     Lo encontró la prueba de «seguir en otro momento» y volver, que es
-     exactamente lo que va a hacer alguien que deja un cuestionario a
-     medias. */
-  const aux = $('t-auxilio');
-  aux.hidden = true;
-  $('v-tarea').insertBefore(aux, $('t-form'));
-
   $('t-form').hidden = false;
   $('t-estado').textContent = 'Lo que vas marcando se queda en esta página ' +
     'hasta que envíes; si la cierras o sales, se pierde. No sale de aquí sin cifrar.';
@@ -4750,18 +4772,9 @@ function repintar() {
   $('t-barra-i').style.width = (hechas / total * 100) + '%';
   $('t-cuenta').textContent = hechas + ' de ' + total + ' contestadas';
 
-  /* La aparición del bloque de crisis ocurre entera aquí dentro. No
-     hay petición, no hay baliza, no se entera nadie más. La señal le
-     llega a Adrián dentro del sobre, cifrada, como todo lo demás. */
-  const r = bloqueRiesgo();
-  const toca = !!(r && r.superado);
-  const aux = $('t-auxilio');
-  if (toca && aux.hidden) {
-    const suyo = document.querySelector(
-      'input[name=i' + TAREA.plantilla.riesgo.item + ']').closest('.item');
-    suyo.insertAdjacentElement('afterend', aux);
-  }
-  aux.hidden = !toca;
+  /* 29-12 (Adrián): aquí no pasa nada que dependa de lo que se contesta. La
+     ayuda (024, 112) sale al enviar: ver #recibido-ayuda. La señal le llega
+     a Adrián dentro del sobre, cifrada, como todo lo demás. */
 }
 
 /* Lo contestado a medias se queda en la memoria de esta página, y solo
@@ -4849,19 +4862,38 @@ $('t-form').addEventListener('submit', async (ev) => {
        no puede abrir: lo que guarda es ruido para él. */
     const cifrado = sellarHaciaElMac(sobre, macPublica);
     const r = await api('entregar', { id: TAREA.id, cifrado });
-    if (!r.ok) { $('t-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez.'; return; }
+    if (!r.ok) { noEnviado(sobre); return; }
     borraLocal(laClave());
     $('t-form').hidden = true;
     $('t-estado').textContent = '';
     await panel();
     $('panel-estado').textContent = 'Enviado. Gracias.';
     /* Arriba, donde se ve: que lo que acaba de hacer ha llegado. */
+    if (sobre.riesgo && sobre.riesgo.superado) { ensenaAyuda(); return; }
     $('recibido').hidden = false;
     setTimeout(() => { $('recibido').hidden = true; }, 12000);
+  } catch (_) { noEnviado(sobre);
   } finally {
     $('t-enviar').disabled = false;
   }
 });
+
+/* Si no sale (sin conexión, o el servidor no contesta), se dice; y si marcó la
+   pregunta de riesgo, con el teléfono: no puede depender de que se envíe. */
+function noEnviado(sobre) {
+  $('t-estado').textContent = 'No se ha podido enviar. Inténtalo otra vez.' + (sobre.riesgo && sobre.riesgo.superado
+    ? ' Si ahora mismo estás en peligro, llama al 024 o al 112 (fuera de España, al 112).' : '');
+}
+/* La ayuda después de enviar (29-12). El foco va a ella: es lo que hay que
+   leer, y un lector de pantalla la dice entera. */
+function ensenaAyuda() {
+  $('recibido').hidden = true;
+  $('ra-plan').hidden = $('b-plan').hidden;
+  $('recibido-ayuda').hidden = false;
+  $('recibido-ayuda').focus({ preventScroll: true });
+}
+$('ra-plan').addEventListener('click', () => $('b-plan').click());
+$('ra-cerrar').addEventListener('click', () => { $('recibido-ayuda').hidden = true; $('hola').tabIndex = -1; $('hola').focus({ preventScroll: true }); });
 
 /* La pública del Mac llega dentro de `mios`, que ya se pide para
    pintar el panel. Una petición menos, y no hay forma de estar en la
