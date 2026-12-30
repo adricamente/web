@@ -178,8 +178,8 @@ HTML;
     return [
         'html' => $html,
         'documentos' => $documentos,
-        /* Qué huella es de qué documento. Vacío hasta el texto definitivo:
-           sin eso no se firma ninguno (ver ADR_CI_HUELLAS en lib/db.php). */
+        /* Qué huella es de qué documento: sin la suya, no se firma (ver
+           ADR_CI_HUELLAS en lib/db.php; hoy, adultos y pareja). */
         'huellas' => (object)ADR_CI_HUELLAS,
         /* El aviso de Legal (29-12). Sale una vez, al pulsar «Firmar». Es
            neutro: los dos botones iguales y sin decir que sea mejor el sí. */
@@ -199,7 +199,7 @@ HTML;
         /* Los permisos, con nombre corto, para «Mis permisos» y la copia. */
         'permisos' => ['grabacion_audio' => 'Grabar el audio de las sesiones', 'permitir_claude' => 'Usar inteligencia artificial'],
         'retirar' => [
-            'grabacion_audio' => 'Tu decisión vale desde ahora. En cuanto me llega, no grabo más sesiones ni uso inteligencia artificial. El audio y la transcripción que queden no los uso: se bloquean y se destruyen como dice el anexo.',
+            'grabacion_audio' => 'Tu decisión vale desde ahora. En cuanto me llega, no grabo más sesiones ni uso inteligencia artificial. El audio y la transcripción que queden no los uso: se bloquean y se destruyen como dice el anexo. Los textos que ya pasé a la inteligencia artificial se guardan el plazo que dice el anexo.',
             'permitir_claude' => 'Tu decisión vale desde ahora. En cuanto me llega, no paso a la inteligencia artificial más textos de las sesiones, de mis notas ni de la cuenta. Los que ya pasé se guardan el plazo que dice el anexo.',
             'igual' => 'El resumen será más breve y lo haré a mano. Las notas y los resúmenes ya hechos no cambian. La terapia, el precio y la cuenta siguen igual.',
             /* Donde firma más de una persona (Legal, 29-12, punto 6). */

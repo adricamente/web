@@ -456,23 +456,32 @@ $pdo->exec('
 const ADR_CI_FORMULARIO_V = 'v3';
 
 /** Las huellas de los textos definitivos del v3: sha256 => documento (las
- *  claves de `documentos` en lib/consentimiento.php). VACÍA A PROPÓSITO: los
- *  textos son borradores. Mientras lo esté, la pausa no se puede quitar y no
- *  se firma nada (antes, el candado era la marca de versión: 28-12, revisión
- *  clínico-legal). El día que Legal mande el definitivo, la escribe
- *  `consentimientos_v3.py --huellas-php` y va en su propio parche. */
-const ADR_CI_HUELLAS = [];
+ *  claves de `documentos` en lib/consentimiento.php). Las escribe
+ *  `consentimientos_v3.py --huellas-php` y van en su propio parche: solo se
+ *  firma un texto que esté aquí.
+ *  30-12 (nota de Legal): fijados los de adultos y pareja, emitidos el
+ *  30-12-2026. Los de adolescentes NO están: siguen en borrador hasta que
+ *  conteste el abogado, y sin huella no se pueden firmar.
+ *  TENER HUELLAS NO ENCIENDE NADA: manda la pausa de aquí abajo. */
+const ADR_CI_HUELLAS = [
+    '10107cd8fbf915396ef560689d1d4f33c4a752a642a62776194b98616fbc45e1' => 'individual_50',
+    'ba221594898aa587f8ebb9bcd6128a330a8a312bfe7ccbaf7a506b38f47af2cf' => 'individual_40',
+    '9e3b81516b7890867524b9d0946114de142817a7a608af1ffc05ed4abbe10369' => 'pareja',
+];
 
 /** La pausa del consentimiento (28-12, decisión de Adrián): nadie recibe ni
  *  firma ninguno hasta que el centro apruebe el v3. Es un interruptor en
  *  `ajustes`, que mueve el Mac (api.php: consentimiento_pausa). Sin nada
  *  guardado, está PUESTA: así vale desde que se publica, sin esperar a nadie.
+ *  30-12: para quitarla hace falta además `texto` = 'v3', que solo se guarda
+ *  al quitarla con las huellas puestas: así, publicar las huellas no puede
+ *  encender nada por un ajuste guardado antes.
  *  `herramientas`: true = con la pausa se abren también las herramientas
  *  para rellenar y la valoración de objetivos, no solo los cuestionarios. */
 function adr_ci_pausa(PDO $db): array {
     $f = $db->query("SELECT valor FROM ajustes WHERE clave = 'consentimiento_pausa'")->fetch();
     $x = $f ? json_decode((string)$f['valor'], true) : null;
-    return ['activa' => !ADR_CI_HUELLAS || !is_array($x) || !empty($x['activa']),
+    return ['activa' => !ADR_CI_HUELLAS || !is_array($x) || !empty($x['activa']) || ($x['texto'] ?? '') !== ADR_CI_FORMULARIO_V,
             'herramientas' => is_array($x) && !empty($x['herramientas'])];
 }
 
