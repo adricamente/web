@@ -230,7 +230,7 @@ $cuerpo .= <<<'HTML'
       <p class="hora" id="ag-hora"></p>
       <p class="botones">
         <a class="boton" id="ag-entrar" target="_blank" rel="noopener">Entrar a la videollamada</a>
-        <button class="enlace-boton" type="button" id="ag-tema" hidden>¿Algo que quieras tratar?</button>
+        <button class="enlace-boton" type="button" id="ag-tema">Apuntar para la sesión</button>
         <button class="enlace-boton" type="button" id="ag-cal">Añadir al calendario</button>
         <a class="enlace-boton" id="ag-cambiar" target="_blank" rel="noopener" hidden>Cambiar o cancelar</a>
       </p>
@@ -598,10 +598,13 @@ $cuerpo .= <<<'HTML'
 
     <!-- 04-11: «Me interesaría trabajar…»: dice un tema y lo hablamos en
          la próxima sesión. Lo que se manda lo decido yo. -->
-    <section class="caja bloque" id="c-temas" aria-labelledby="t-temas" hidden>
-      <h2 id="t-temas">Me interesaría trabajar…</h2>
-      <p class="apunte" id="temas-intro"></p>
-      <p><button class="boton suave" type="button" id="b-temas">Elegir un tema</button></p>
+    <!-- 30-12: la libreta. «Me interesaría trabajar…» vive ahora con ella:
+         eran dos puertas para lo mismo, qué llevar a la próxima sesión. -->
+    <section class="caja bloque" id="c-libreta" aria-labelledby="t-libreta">
+      <h2 id="t-libreta">Mi libreta</h2>
+      <p class="apunte" id="lb-resumen">Para apuntar lo que no quieras olvidar. Yo no puedo leerla.</p>
+      <p class="cn-botones"><button class="boton suave" type="button" id="b-libreta">Abrir mi libreta</button>
+      <button class="enlace-boton" type="button" id="b-temas" hidden>Elegir un tema de una lista</button></p>
     </section>
   </div>
 
@@ -679,6 +682,23 @@ $cuerpo .= <<<'HTML'
       <p class="apunte" id="doc-firma-h"></p>
     </div>
   </div>
+  <!-- 30-12: solo en los resúmenes de sesión. Va a su libreta. -->
+  <form class="caja plana" id="f-llevo" hidden novalidate>
+    <div class="campo"><label for="ll-texto">¿Con qué te quedas de esta sesión?</label>
+      <p class="pista" id="ll-pista">En tus palabras; con una frase basta. Va a tu libreta y yo no puedo leerlo.
+  Lo que apuntes aquí no me llega y no recibo ningún aviso, tampoco si estás mal.
+  Si estás en peligro, llama al <a href="tel:024">024</a> o al <a href="tel:112">112</a> (fuera de España, al 112).</p>
+      <textarea id="ll-texto" rows="2" maxlength="2000" autocomplete="off" aria-describedby="ll-pista"></textarea></div>
+    <div class="auxilio" id="ll-auxilio" role="status" hidden>
+      <p><strong>Esto no me llega: está solo en tu libreta.</strong> Si ahora mismo estás en peligro,
+      <strong>llama al <a href="tel:024">024</a></strong> (atención a la conducta suicida, 24 horas, gratuito)
+      <strong>o al <a href="tel:112">112</a></strong> (fuera de España, al 112). Si puedes, díselo a alguien que tengas cerca.</p>
+      <p>Si tienes menos de 18, también puedes llamar a ANAR: <a href="tel:900202010">900 20 20 10</a>.</p>
+      <p>Si quieres que lo sepa, envíamelo o dímelo en la sesión; no lo leeré al momento.</p>
+    </div>
+    <p class="cn-botones"><button class="boton suave" type="submit" id="ll-guardar">Guardar en mi libreta</button>
+    <span class="apunte" id="ll-estado" role="status"></span></p>
+  </form>
   <p><button class="boton suave" id="doc-imprimir" type="button" hidden>Guardar o imprimir una copia</button></p>
   <p><button class="enlace-boton" id="doc-volver" type="button">← Volver</button></p>
 </section>
@@ -813,7 +833,7 @@ $cuerpo .= <<<'HTML'
   <p class="etiqueta">Para la próxima sesión</p>
   <h1 id="i-titulo">Me interesaría trabajar…</h1>
   <p id="i-explicacion"></p>
-  <p class="apunte">Lo leo antes de la sesión, no al momento.</p>
+  <p class="apunte">Lo leo en mi horario de consulta, no al momento. Si lo envías con poco tiempo, lo vemos en la sesión.</p>
   <div class="auxilio"><p id="i-aviso"></p></div>
   <form id="i-form" novalidate>
     <fieldset class="i-temas">
@@ -832,6 +852,54 @@ $cuerpo .= <<<'HTML'
   </form>
   <div class="nota bien" id="i-hecho" tabindex="-1" hidden><p id="i-hecho-t"></p>
     <p><button class="enlace-boton" type="button" id="i-volver2">← Volver</button></p></div>
+</section>
+
+<!-- Mi libreta (30-12). Un bloque sellado a su propia clave: nadie más lo
+     abre. Lo que marca y manda sale como un mensaje normal. -->
+<section id="v-libreta" class="vista" hidden>
+  <p class="etiqueta">Para ti</p>
+  <h1>Mi libreta</h1>
+  <p>Apunta lo que no quieras olvidar. <strong>Yo no puedo leerla.</strong> Antes de la sesión,
+  marca lo que quieras contarme y mándamelo; lo demás se queda aquí. Puede verla quien tenga
+  tu contraseña o tu móvil con la cuenta abierta.</p>
+  <p class="nota info" id="lb-fijo">Lo que apuntes aquí no me llega y no recibo ningún aviso, tampoco si estás mal.
+  Si estás en peligro, llama al <a href="tel:024">024</a> o al <a href="tel:112">112</a> (fuera de España, al 112).</p>
+  <div class="nota ojo" id="lb-cerrada" hidden><p>Lo que tenías apuntado se cerró con tu contraseña anterior y ya no se
+  puede abrir. Lo próximo que guardes empieza una libreta nueva.</p></div>
+  <form id="lb-form" novalidate>
+    <div class="campo">
+      <label for="lb-texto" id="lb-texto-l">Para la próxima sesión</label>
+      <div class="lb-ideas" id="lb-ideas" role="group" aria-label="Si no sabes por dónde empezar"></div>
+      <textarea id="lb-texto" rows="3" maxlength="2000" autocomplete="off"></textarea>
+    </div>
+    <div class="auxilio" id="lb-auxilio" role="status" hidden>
+      <p><strong>Esto no me llega: está solo en tu libreta.</strong> Si ahora mismo estás en peligro,
+      <strong>llama al <a href="tel:024">024</a></strong> (atención a la conducta suicida, 24 horas, gratuito)
+      <strong>o al <a href="tel:112">112</a></strong> (fuera de España, al 112). Si puedes, díselo a alguien que tengas cerca.</p>
+      <p>Si tienes menos de 18, también puedes llamar a ANAR: <a href="tel:900202010">900 20 20 10</a>.</p>
+      <p>Si quieres que lo sepa, envíamelo o dímelo en la sesión; no lo leeré al momento.</p>
+    </div>
+    <p class="cn-botones"><button class="boton" type="submit" id="lb-guardar">Guardar</button>
+    <button class="enlace-boton" type="button" id="lb-dejar" hidden>Dejarlo como estaba</button>
+    <span class="apunte" id="lb-estado" role="status"></span></p>
+  </form>
+  <section aria-labelledby="lb-h1">
+    <h2 id="lb-h1">Lo que tengo apuntado</h2>
+    <ul class="lb-lista" id="lb-notas"></ul>
+    <div id="lb-manda" hidden>
+      <p><button class="boton" type="button" id="lb-mandar" disabled>Marca lo que quieras enviarme</button></p>
+      <p class="apunte">Me llega como un mensaje. Lo leo en mi horario de consulta, no al momento. Si lo envías con poco tiempo, lo vemos en la sesión.</p>
+    </div>
+    <p class="apunte" id="lb-m-estado" role="status"></p>
+  </section>
+  <section aria-labelledby="lb-h2" id="lb-llevo" hidden>
+    <h2 id="lb-h2">Lo que me llevo</h2>
+    <p class="apunte">Lo que has escrito tras leer cada resumen.</p>
+    <ul class="lb-lista" id="lb-llevos"></ul>
+  </section>
+  <p class="cn-botones" id="lb-copia" hidden><button class="enlace-boton" type="button" id="lb-copiar">Copiar todo</button>
+  <span class="apunte" id="lb-c-estado" role="status"></span></p>
+  <p><button class="enlace-boton" type="button" id="lb-volver">← Volver</button></p>
 </section>
 
 <section id="v-herr" class="vista" hidden>
@@ -958,7 +1026,7 @@ let miCorreo = null;   /* para volver a pedir la contraseña al firmar el consen
 let DOCS = [];        /* los documentos de la última vuelta del panel */
 
 const $ = (id) => document.getElementById(id);
-const VISTAS = ['v-entrar', 'v-panel', 'v-doc', 'v-tarea', 'v-deber', 'v-firmar', 'v-herr', 'v-valorar', 'v-interes', 'v-personal'];
+const VISTAS = ['v-entrar', 'v-panel', 'v-doc', 'v-tarea', 'v-deber', 'v-firmar', 'v-herr', 'v-valorar', 'v-interes', 'v-personal', 'v-libreta'];
 let PLAN = null;   // id de su plan de seguridad enviado, si tiene
 let HERR_FILAS = {};      // id de tarea → su fila del panel (modo, recordatorio…)
 let PLAN_TAREA = null;    // su plan de seguridad vivo, si lo tiene
@@ -978,7 +1046,7 @@ const cerradaCI = (t) => !!t.rellenable && (CIP.falta
    al abrir una se apunta un paso en el historial, y «atrás» hace lo mismo
    que su botón «Volver». Al volver con el botón, ese paso se quita. */
 const VOLVER = { 'v-doc': 'doc-volver', 'v-tarea': 't-luego', 'v-deber': 'd-volver', 'v-firmar': 's-volver', 'v-herr': 'h-volver',
-                 'v-valorar': 'vo-volver', 'v-interes': 'i-volver', 'v-personal': 'cp-volver' };
+                 'v-valorar': 'vo-volver', 'v-interes': 'i-volver', 'v-personal': 'cp-volver', 'v-libreta': 'lb-volver' };
 let DENTRO = false;       // hay un paso apuntado por una pantalla abierta
 let SOLTANDO = false;     // el paso se está quitando desde aquí: no es la persona
 let A_INICIO = false;     // el logo: al soltarlo, a «Hoy»
@@ -1237,6 +1305,7 @@ async function panel() {
   pintaTercero(r.j.datos_tercero);
   pintaProgreso(r.j.progreso, r.j.v);
   pintaPermisos(r.j.documentos || [], r.j.permisos || null);
+  leeLibreta(r.j.libreta || null).then(pintaLibretaFuera, () => {});
   /* Primero el consentimiento, luego «¿Cómo me conociste?», luego el
      aviso de instalar: uno cada vez, en ese orden. Mientras falte el
      consentimiento, ninguna otra pregunta. */
@@ -2729,7 +2798,7 @@ async function pintaHilo(ms, v) {
   const caja = $('hilo');
   caja.innerHTML = '';
   if (!ms.length) {
-    caja.appendChild(vacio('Todavía no hay mensajes. Lo que me escribas aquí lo leo antes de tu próxima sesión.'));
+    caja.appendChild(vacio('Todavía no hay mensajes. Lo que me escribas aquí lo leo en mi horario de consulta.'));
     return;
   }
   /* El servidor ya los da en orden (del primero al último). Un rótulo
@@ -3999,6 +4068,7 @@ async function abrir(id, titulo, clase, doc) {
   $('doc-cuerpo').textContent = 'Abriendo…';
   $('doc-firma').hidden = true;
   $('doc-imprimir').hidden = true;
+  $('f-llevo').hidden = true;
   ver('v-doc');
   /* Un documento firmado se abre por su copia firmada, si la hay: el
      mismo texto, y debajo quién firmó, cuándo y la huella. */
@@ -4017,6 +4087,7 @@ async function abrir(id, titulo, clase, doc) {
     /* El v3, con sus casillas como las dejó. */
     if (d && d.consentimiento && d.firma) pintaV3($('doc-cuerpo'), texto, d.consentimiento, { permisos: d.firma.casillas, quiere: d.firma.empezar });
     else { $('doc-cuerpo').classList.remove('texto-v3'); (clase === 'sesion' ? pintaSesion : pintaTexto)($('doc-cuerpo'), texto); }
+    if (clase === 'sesion') abreLlevo(titulo || 'Sesión');
     if (doc && doc.firmado) {
       const f = (usaCopia && d.firma) || {};
       const cuando = f.firmado_en || doc.firmado;
@@ -5169,16 +5240,190 @@ function pintaBiblioteca(lista, vivas) {
 /* Lo que se manda desde una herramienta de la biblioteca lo dice dentro. */
 function conBiblioteca(sobre) { if (HERR && BIB_TAREAS.has(HERR.tarea)) sobre.desde_biblioteca = true; return sobre; }
 
+/* --- Mi libreta (30-12) ---------------------------------------------------
+   {v:1, notas:[{id, clase:'nota'|'llevo', texto, en, sesion?}]}, entera en un
+   bloque sellado a SU clave y con relleno, para que el tamaño no diga cuánto
+   ha escrito. Cada cambio se aplica sobre lo último que haya en el servidor. */
+let LIB = { notas: [], rev: 0, cerrada: false };
+let LB_EDITA = null;
+const PARA_SESION = 'Para la próxima sesión:';   // la consola lo busca: no cambiar sin ella
+const LB_IDEAS = ['Me ha costado…', 'Me ha ido mejor…', 'Una duda de la última sesión…', 'Me cuesta hablar de…'];
+async function leeLibreta(meta) {
+  if (!meta || !meta.hay) { LIB = { notas: [], rev: meta ? meta.rev : 0, cerrada: false, leida: true }; return; }
+  if (Number(meta.v) !== Number(miV)) { LIB = { notas: [], rev: meta.rev, cerrada: true }; return; }
+  if (meta.rev === LIB.rev && !LIB.cerrada && LIB.leida) return;
+  await traeLibreta();
+}
+async function traeLibreta() {
+  const r = await api('libreta');
+  if (!r.ok) throw new Error('no');
+  /* Una respuesta vieja que llega tarde no deshace lo ya guardado. */
+  if (LIB.leida && Number(r.j.rev) < LIB.rev) return;
+  const l = { notas: [], rev: Number(r.j.rev) || 0, cerrada: false, leida: true };
+  if (r.j.cifrado) {
+    if (Number(r.j.v) !== Number(miV)) l.cerrada = true;
+    else { const d = abrirDelMac(r.j.cifrado, miPublica, privada); l.notas = ((d && d.notas) || []).filter(n => n && n.id && typeof n.texto === 'string'); }
+  }
+  LIB = l;
+}
+/* `fn` recibe una copia de las notas y devuelve las nuevas. Si otro móvil ha
+   guardado entre medias, se lee lo suyo y se aplica encima: no se pisa. */
+async function cambiaLibreta(fn) {
+  for (let i = 0; i < 3; i++) {
+    const notas = fn(LIB.notas.map(n => Object.assign({}, n)));
+    const r = await api('guardar_libreta', notas.length
+      ? { rev: LIB.rev, cifrado: sellarHaciaElMac(conRelleno({ v: 1, notas }, 4096), miPublica) } : { rev: LIB.rev, vacia: true });
+    if (r.ok) { LIB = { notas, rev: r.j.rev, cerrada: false, leida: true }; pintaLibretaFuera(); return true; }
+    if (r.estado === 413) throw new Error('LLENA');
+    if (r.estado !== 409) return false;
+    await traeLibreta();
+  }
+  return false;
+}
+const lbNotas = () => LIB.notas.filter(n => n.clase !== 'llevo');
+const lbNueva = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, '0')).join('');
+function pintaLibretaFuera() {
+  const n = lbNotas().length;
+  $('lb-resumen').textContent = n ? 'Tienes ' + n + (n === 1 ? ' cosa apuntada' : ' cosas apuntadas') + ' para la próxima sesión. Yo no puedo leerlo.'
+    : 'Para apuntar lo que no quieras olvidar. Yo no puedo leerla.';
+  $('ag-tema').textContent = n ? 'Mi libreta: ' + n + (n === 1 ? ' cosa apuntada' : ' cosas apuntadas') : 'Apuntar para la sesión';
+}
+function lbMarcadas() { return [...document.querySelectorAll('#lb-notas input:checked')].map(i => i.value); }
+function lbCuenta() {
+  const n = lbMarcadas().length;
+  $('lb-mandar').disabled = !n;
+  $('lb-mandar').textContent = n ? 'Enviar ' + (n === 1 ? 'lo marcado' : 'las ' + n + ' marcadas') : 'Marca lo que quieras enviarme';
+}
+function pintaLibreta(marcadas) {
+  $('lb-cerrada').hidden = !LIB.cerrada;
+  const fila = (n) => {
+    const li = el('li', 'lb-nota'), id = 'lb-' + n.id;
+    if (n.clase === 'llevo') { li.appendChild(el('p', 'lb-de', n.sesion || 'Sesión')); li.appendChild(el('p', 'lb-t', n.texto)); }
+    else {
+      const l = el('label', 'lb-marca'), c = el('input'); c.type = 'checkbox'; c.value = n.id; c.id = id; c.checked = (marcadas || []).includes(n.id);
+      c.addEventListener('change', lbCuenta);
+      l.append(c, el('span', 'lb-t', n.texto)); li.appendChild(l);
+    }
+    const p = el('p', 'lb-pie'); p.appendChild(el('span', 'apunte', fecha(n.en)));
+    const corto = n.texto.slice(0, 40);
+    const b1 = el('button', 'enlace-boton', 'Cambiar'); b1.type = 'button'; b1.setAttribute('aria-label', 'Cambiar: ' + corto);
+    b1.addEventListener('click', () => { LB_EDITA = n.id; $('lb-texto').value = n.texto; $('lb-guardar').textContent = 'Guardar el cambio'; $('lb-dejar').hidden = false; $('lb-texto-l').textContent = 'Cambiar lo apuntado'; $('lb-ideas').hidden = true; $('lb-estado').textContent = ''; lbAuxilio(); $('lb-texto').focus(); });
+    const b2 = el('button', 'enlace-boton', 'Borrar'); b2.type = 'button'; b2.setAttribute('aria-label', 'Borrar: ' + corto);
+    b2.addEventListener('click', () => lbBorra(n));
+    p.append(b1, b2); li.appendChild(p);
+    return li;
+  };
+  const a = lbNotas(), b = LIB.notas.filter(n => n.clase === 'llevo');
+  $('lb-notas').replaceChildren(...a.map(fila));
+  if (!a.length) $('lb-notas').appendChild(el('li', 'apunte', 'Todavía nada.'));
+  $('lb-manda').hidden = !a.length;
+  $('lb-llevos').replaceChildren(...b.slice().reverse().map(fila));
+  $('lb-llevo').hidden = !b.length;
+  $('lb-copia').hidden = !LIB.notas.length;
+  lbCuenta(); lbAuxilio();
+}
+/* Por lo que escribe y por lo que ya tenía guardado: al reabrirla no salía. */
+function lbAuxilio() { $('lb-auxilio').hidden = !suenaARiesgo($('lb-texto').value + '\n' + LIB.notas.map(n => n.texto).join('\n')); }
+function lbLimpia() { LB_EDITA = null; $('lb-texto').value = ''; $('lb-guardar').textContent = 'Guardar'; $('lb-dejar').hidden = true; $('lb-texto-l').textContent = 'Para la próxima sesión'; $('lb-ideas').hidden = false; lbAuxilio(); }
+function lbError(e) { return e && e.message === 'LLENA' ? 'Tu libreta está llena. Borra algo que ya no necesites.' : 'No se ha podido guardar. Lo que has escrito sigue aquí: inténtalo otra vez.'; }
+async function lbBorra(n) {
+  const est = $('lb-m-estado'); est.textContent = '';
+  try {
+    const m = lbMarcadas().filter(x => x !== n.id);
+    if (!await cambiaLibreta(x => x.filter(y => y.id !== n.id))) throw new Error('no');
+    if (LB_EDITA === n.id) lbLimpia();
+    pintaLibreta(m);
+    est.textContent = 'Borrada. ';
+    const d = el('button', 'enlace-boton', 'Deshacer'); d.type = 'button';
+    d.addEventListener('click', async () => { try { if (await cambiaLibreta(x => x.some(y => y.id === n.id) ? x : x.concat(n))) { pintaLibreta(m); est.textContent = 'Vuelve a estar en tu libreta.'; } } catch (_) { est.textContent = 'No se ha podido recuperar. Inténtalo otra vez.'; est.appendChild(d); } });
+    est.appendChild(d); d.focus();
+  } catch (_) { est.textContent = 'No se ha podido borrar. Inténtalo otra vez.'; }
+}
+function abreLibreta() {
+  if (!$('lb-ideas').children.length) LB_IDEAS.forEach(t => { const b = el('button', 'lb-idea', t); b.type = 'button';
+    b.addEventListener('click', () => { const c = $('lb-texto'); if (!c.value.trim() || LB_IDEAS.some(x => c.value === x.replace('…', ' '))) c.value = t.replace('…', ' '); c.focus(); c.setSelectionRange(c.value.length, c.value.length); });
+    $('lb-ideas').appendChild(b); });
+  $('lb-estado').textContent = ''; $('lb-m-estado').textContent = ''; $('lb-c-estado').textContent = '';
+  pintaLibreta([]);
+  ver('v-libreta');
+  /* Lo último, por si apuntó algo en otro móvil. */
+  traeLibreta().then(() => { const m = lbMarcadas(); pintaLibreta(m); pintaLibretaFuera(); }, () => {});
+}
+$('lb-copiar').addEventListener('click', async () => {
+  const t = LIB.notas.map(n => (n.sesion ? n.sesion + '\n' : '') + fecha(n.en) + '\n' + n.texto).join('\n\n');
+  try { await navigator.clipboard.writeText(t); $('lb-c-estado').textContent = 'Copiado. Pégalo donde quieras guardarlo.'; }
+  catch (_) { $('lb-c-estado').textContent = 'No se ha podido copiar en este navegador. Selecciónalo a mano.'; }
+});
+$('b-libreta').addEventListener('click', abreLibreta);
+$('ag-tema').addEventListener('click', abreLibreta);
+$('lb-volver').addEventListener('click', panel);
+$('lb-dejar').addEventListener('click', lbLimpia);
+$('lb-texto').addEventListener('input', () => { $('lb-estado').textContent = ''; lbAuxilio(); });
+$('lb-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const texto = $('lb-texto').value.trim(), est = $('lb-estado'), edita = LB_EDITA;
+  if (!texto) { est.textContent = 'Escribe algo antes de guardar.'; $('lb-texto').focus(); return; }
+  $('lb-guardar').disabled = true; est.textContent = '';
+  try {
+    const m = lbMarcadas();
+    const n = { id: lbNueva(), clase: 'nota', texto, en: ahoraLocal() };
+    if (!await cambiaLibreta(x => edita && x.some(y => y.id === edita) ? x.map(y => y.id === edita ? Object.assign(y, { texto }) : y) : x.some(y => y.id === n.id) ? x : x.concat(n))) throw new Error('no');
+    lbLimpia();
+    pintaLibreta(m); est.textContent = 'Guardado en tu libreta. No me ha llegado.';
+  } catch (e) { est.textContent = lbError(e); }
+  finally { $('lb-guardar').disabled = false; }
+});
+$('lb-mandar').addEventListener('click', async () => {
+  const ids = lbMarcadas(), van = LIB.notas.filter(n => ids.includes(n.id)), est = $('lb-m-estado');
+  if (!van.length) return;
+  const texto = PARA_SESION + '\n\n' + van.map(n => '· ' + n.texto).join('\n\n');
+  if (texto.length > 12000) { est.textContent = 'Es mucho para un solo mensaje. Marca menos cosas.'; return; }
+  $('lb-mandar').disabled = true; est.textContent = 'Enviando…';
+  let enviado = false;
+  try {
+    const escrito_en = ahoraLocal();
+    const r = await api('escribir', { cifrado: sellarHaciaElMac({ v: 1, tipo: 'mensaje', texto, escrito_en, origen: 'cuenta', cod_web: miCod }, macPublica),
+      copia: sellarHaciaElMac({ v: 1, tipo: 'mi_mensaje', texto, escrito_en }, miPublica) });
+    if (!r.ok) throw new Error('no');
+    enviado = true;
+    if (!await cambiaLibreta(x => x.filter(y => !ids.includes(y.id)))) throw new Error('no');
+    pintaLibreta([]);
+    est.textContent = 'Enviado. Lo leeré en mi horario de consulta. Lo tienes en «Mensajes».';
+  } catch (_) {
+    est.textContent = enviado ? 'Me ha llegado, pero no se ha podido quitar de tu libreta. No hace falta que lo mandes otra vez.'
+      : suenaARiesgo(texto) ? NO_SALE_RIESGO : 'No se ha podido enviar. Sigue en tu libreta: inténtalo otra vez.';
+  } finally { lbCuenta(); }
+  if (enviado && suenaARiesgo(texto)) { est.textContent += ' Pero puede que no lo lea hoy. Si ahora mismo estás en peligro, llama al 024 o al 112 (fuera de España, al 112).'; }
+});
+/* «Lo que me llevo»: una por sesión, desde el resumen. */
+let LLEVO = null;
+const llAuxilio = () => { $('ll-auxilio').hidden = !suenaARiesgo($('ll-texto').value); };
+$('ll-texto').addEventListener('input', () => { $('ll-estado').textContent = ''; llAuxilio(); });
+function abreLlevo(sesion) {
+  const ya = LIB.notas.find(n => n.clase === 'llevo' && n.sesion === sesion);
+  LLEVO = { sesion };
+  $('ll-texto').value = ya ? ya.texto : ''; $('ll-estado').textContent = '';
+  $('ll-guardar').textContent = ya ? 'Guardar el cambio' : 'Guardar en mi libreta';
+  llAuxilio(); $('f-llevo').hidden = false;
+}
+$('f-llevo').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const texto = $('ll-texto').value.trim(), est = $('ll-estado'), s = LLEVO;
+  if (!s || !texto) { est.textContent = 'Escribe algo antes de guardar.'; $('ll-texto').focus(); return; }
+  $('ll-guardar').disabled = true; est.textContent = '';
+  try {
+    const n = { id: lbNueva(), clase: 'llevo', sesion: s.sesion, texto, en: ahoraLocal() };
+    if (!await cambiaLibreta(x => { const y = x.find(z => z.clase === 'llevo' && z.sesion === s.sesion); if (y) { y.texto = texto; return x; } return x.concat(n); })) throw new Error('no');
+    est.textContent = 'Guardado en tu libreta. No me ha llegado.'; $('ll-guardar').textContent = 'Guardar el cambio';
+  } catch (e) { est.textContent = lbError(e); }
+  finally { $('ll-guardar').disabled = false; }
+});
+
 /* --- «Me interesaría trabajar…» (04-11) --------------------------------- */
 let TEMAS = null;
 function pintaTemas(t) {
   TEMAS = t && Array.isArray(t.temas) && t.temas.length ? t : null;
-  $('c-temas').hidden = !TEMAS;
-  /* 29-12: y a un toque desde la próxima sesión, que es donde se piensa. */
-  $('ag-tema').hidden = !TEMAS;
-  if (!TEMAS) return;
-  $('t-temas').textContent = TEMAS.titulo || 'Me interesaría trabajar…';
-  $('temas-intro').textContent = TEMAS.explicacion || '';
+  $('b-temas').hidden = !TEMAS;
 }
 function textoObligatorio() { const m = document.querySelector('#i-temas input:checked'); return !!m && m.value === 'otro'; }
 function pintaTextoInteres() {
@@ -5186,7 +5431,6 @@ function pintaTextoInteres() {
   $('i-texto-l').textContent = obl ? 'Cuéntamelo en pocas palabras' : 'Si quieres, cuéntamelo en pocas palabras (opcional)';
   if (obl) $('i-texto').setAttribute('aria-required', 'true'); else $('i-texto').removeAttribute('aria-required');
 }
-$('ag-tema').addEventListener('click', () => $('b-temas').click());
 $('b-temas').addEventListener('click', () => {
   if (!TEMAS) return;
   $('i-titulo').textContent = TEMAS.titulo || 'Me interesaría trabajar…';

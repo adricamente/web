@@ -60,7 +60,10 @@ if ($papel === '') {
     <p class="apunte" style="margin:0"><strong>Antes de hacerlo:</strong>
     entrarás igual, pero los documentos que ya tuvieras dentro tardan un
     rato en volver a aparecer. Van cerrados con tu contraseña anterior,
-    así que hay que mandarlos otra vez. No se pierde nada.</p>
+    así que hay que mandarlos otra vez. <strong>Lo que sí se pierde es tu
+    libreta:</strong> yo no tengo copia y solo la abre la contraseña que has
+    olvidado. Si la recuerdas, cámbiala desde «Ajustes y seguridad» y no se
+    pierde.</p>
   </div>
 
   <p class="apunte"><a href="index.php">← Volver a entrar</a></p>
@@ -112,7 +115,8 @@ $cuerpo = <<<'HTML'
   <div class="nota ojo">
     <p><strong>Esto crea una llave nueva.</strong> Los documentos que ya
     tuvieras dentro están cerrados con la anterior, así que los tengo
-    que mandar otra vez. Aparecerán solos; no hace falta que pidas nada.</p>
+    que mandar otra vez. Aparecerán solos; no hace falta que pidas nada.
+    Tu libreta no: solo la abría tu contraseña anterior.</p>
   </div>
 
   <div class="nota mal" id="mal" hidden role="alert"><p id="mal-t"></p></div>

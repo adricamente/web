@@ -48,7 +48,8 @@ function adr_correo_reset(array $ADR, string $a, string $enlace, int $horas = 2)
         . "ese enlace no cambia nada.\n\n"
         . "Un aviso importante: al poner una contraseña nueva, los "
         . "documentos que ya tuvieras dentro tardan un rato en volver "
-        . "a aparecer. No se pierden.\n";
+        . "a aparecer. No se pierden. Tu libreta sí: solo la abre tu "
+        . "contraseña anterior y yo no tengo copia.\n";
 
     $html = adr_correo_t('Tu contraseña nueva')
         . adr_correo_p('Has pedido una contraseña nueva para tu cuenta en adricamente.com.')
@@ -56,7 +57,7 @@ function adr_correo_reset(array $ADR, string $a, string $enlace, int $horas = 2)
         . adr_correo_p('El enlace vale ' . $vale . ' y una sola vez.', true)
         . adr_correo_p('Si no has sido tú, no hace falta que hagas nada: sin abrir ese enlace no cambia nada.')
         . adr_correo_p('<strong>Un aviso importante:</strong> al poner una contraseña nueva, los documentos que ya '
-                       . 'tuvieras dentro tardan un rato en volver a aparecer. No se pierden.');
+                       . 'tuvieras dentro tardan un rato en volver a aparecer. No se pierden. Tu libreta sí: solo la abre tu contraseña anterior y yo no tengo copia.');
     $html = adr_correo_marco('Tu contraseña de adricamente', $html, 'El enlace para poner una contraseña nueva vale ' . $vale . '.', true);
 
     return adr_manda($ADR, $a, 'Tu contraseña de adricamente', $texto, $html, 'reset');

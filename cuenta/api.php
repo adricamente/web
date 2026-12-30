@@ -415,8 +415,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-29h';
-const ADR_ACCIONES_NUEVAS = ['cambiar_clave', 'cuenta:sin_conexion', 'cuestionario:a_medias', 'plan:para_leer', 'cuestionario:ayuda_al_enviar', 'historial:atras', 'firma:documento_ue', 'datos_tercero', 'reserva_tercero', 'cerrar_cuenta_vacia', 'pagos:tercero_50', 'estado_pagos:servicio', 'invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-30a';
+const ADR_ACCIONES_NUEVAS = ['libreta', 'guardar_libreta', 'cambiar_clave', 'cuenta:sin_conexion', 'cuestionario:a_medias', 'plan:para_leer', 'cuestionario:ayuda_al_enviar', 'historial:atras', 'firma:documento_ue', 'datos_tercero', 'reserva_tercero', 'cerrar_cuenta_vacia', 'pagos:tercero_50', 'estado_pagos:servicio', 'invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -1005,6 +1005,12 @@ case 'mios': {
                   return (object)$out;
               })(),
               'justificantes' => $ju->fetchAll(),
+              'libreta' => (function () use ($db, $cod) {
+                  $q = $db->prepare('SELECT libreta IS NOT NULL AS hay, libreta_v, libreta_rev FROM pacientes WHERE cod = ?');
+                  $q->execute([$cod]);
+                  $l = $q->fetch();
+                  return ['hay' => (bool)$l['hay'], 'v' => (int)$l['libreta_v'], 'rev' => (int)$l['libreta_rev']];
+              })(),
               'invitar_pareja' => (function () use ($db, $cod) {
                   require_once __DIR__ . '/lib/pagos.php';
                   adr_pagos_tabla($db);
@@ -1373,6 +1379,37 @@ case 'interes': {
     adr_json(['ok' => true]);
 }
 
+/* Su libreta (30-12). Solo suya: no hay acción del Mac que la lea, no sale
+   en `recoger` ni avisa a nadie. Lo que decide mandar va como un mensaje
+   normal (`escribir`). `rev` evita que un móvil pise lo escrito en otro: si
+   no es la última, 409 y el navegador vuelve a leer antes de guardar. */
+case 'libreta': {
+    $cod = adr_sesion($ADR['secreto']);
+    if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    $q = $db->prepare('SELECT libreta, libreta_v, libreta_rev FROM pacientes WHERE cod = ?');
+    $q->execute([$cod]);
+    $l = $q->fetch();
+    adr_json(['cifrado' => $l['libreta'] !== null ? adr_b64($l['libreta']) : null,
+              'v' => (int)$l['libreta_v'], 'rev' => (int)$l['libreta_rev']]);
+}
+case 'guardar_libreta': {
+    $cod = adr_sesion($ADR['secreto']);
+    if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    if (!adr_freno($db, 'lib:' . $cod, 200, 3600)) adr_json(['error' => 'despacio'], 429);
+    $rev = (int)($in['rev'] ?? 0);
+    /* Vacía: se borra de verdad, no se guarda un bloque sin nada. */
+    $borra = ($in['vacia'] ?? false) === true;
+    $cif = $borra ? null : adr_deb64($in['cifrado'] ?? null);
+    if (!$borra && (!$cif || strlen($cif) > 262144)) adr_json(['error' => 'no cabe'], 413);
+    $q = $db->prepare('UPDATE pacientes SET libreta = ?, libreta_v = publica_v, libreta_rev = COALESCE(libreta_rev, 0) + 1
+                       WHERE cod = ? AND COALESCE(libreta_rev, 0) = ?');
+    $q->bindValue(1, $cif, $cif === null ? PDO::PARAM_NULL : PDO::PARAM_LOB);
+    $q->bindValue(2, $cod); $q->bindValue(3, $rev, PDO::PARAM_INT);
+    $q->execute();
+    if ($q->rowCount() !== 1) adr_json(['error' => 'ha cambiado'], 409);
+    adr_json(['ok' => true, 'rev' => $rev + 1]);
+}
+
 /* «Invitar a mi pareja» (28-12, nota de Offline): los datos de la otra
    persona, sellados al Mac. Aquí no se ve de quién son ni se dice nunca si
    ese correo ya tiene cuenta: eso lo mira el Mac, que avisa a Adrián, y sin
@@ -1457,6 +1494,9 @@ case 'cerrar_cuenta_vacia': {
             $q->execute([$cod]);
             if ($q->fetch()) { $db->rollBack(); adr_json(['error' => 'esa cuenta no está vacía: no se ha tocado', 'tiene' => $t], 409); }
         }
+        $q = $db->prepare('SELECT 1 FROM pacientes WHERE cod = ? AND libreta IS NOT NULL');
+        $q->execute([$cod]);
+        if ($q->fetch()) { $db->rollBack(); adr_json(['error' => 'esa cuenta no está vacía: no se ha tocado', 'tiene' => 'libreta'], 409); }
         foreach (['fichas', 'recurrencias', 'recordatorios', 'correos_cola'] as $t) $db->prepare("DELETE FROM $t WHERE cod = ?")->execute([$cod]);
         $db->prepare("DELETE FROM intentos WHERE length(clave) > length(?) AND substr(clave, -length(?) - 1) = ':' || ?")->execute([$cod, $cod, $cod]);
         $db->prepare('DELETE FROM accesos WHERE quien = ?')->execute([$cod]);

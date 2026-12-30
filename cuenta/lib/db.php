@@ -233,6 +233,13 @@ function adr_db(array $ADR): PDO {
             /* 29-12: desde cuándo valen sus sesiones (segundos). Se pone al
                cambiar o restablecer la contraseña; ver adr_sesion(). */
             'sesion_desde' => 'INTEGER',
+            /* 30-12: su libreta («Para mi próxima sesión» y «Lo que me
+               llevo»). Un solo bloque sellado a SU clave: ni el servidor ni
+               Adrián la leen, y el Mac no la recibe. Aquí solo se ve su
+               tamaño, redondeado, y cuántas veces se ha guardado (rev). */
+            'libreta' => 'BLOB',
+            'libreta_v' => 'INTEGER',
+            'libreta_rev' => 'INTEGER',
             /* «portal-v1 2026-10-05T…»: la versión de la información de
                protección de datos que aceptó al activar, y cuándo. */
             'aviso_privacidad' => 'TEXT',

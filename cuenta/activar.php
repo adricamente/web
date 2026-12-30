@@ -52,8 +52,8 @@ $cuerpo = <<<HTML
     <p><strong>Esta contraseña no se puede recuperar, se cambia.</strong>
     Si la olvidas, pides una nueva desde la pantalla de entrar y entras
     igual — pero los documentos que ya tuvieras dentro tardan un rato en
-    volver a aparecer, porque hay que mandarlos otra vez. No se pierde
-    nada; solo tarda.</p>
+    volver a aparecer, porque hay que mandarlos otra vez. Solo se
+    pierde lo que tengas en tu libreta, que es tuya y yo no puedo leer.</p>
     <p>Por eso: apúntala donde apuntes las demás, y que no sea una que
     uses en otro sitio.</p>
   </div>
@@ -81,13 +81,15 @@ $cuerpo = <<<HTML
         <li><strong>Responsable:</strong> Clínica Neurococos, el centro
         sanitario donde te atiendo.</li>
         <li><strong>Para qué:</strong> para que recibas y me mandes los
-        documentos y cuestionarios de tu tratamiento.</li>
+        documentos y cuestionarios de tu tratamiento y para que
+        guardes tus propias notas.</li>
         <li><strong>Qué se guarda en el servidor:</strong> tu correo, una
         versión transformada de tu contraseña que no permite recuperarla,
         la fecha de cada entrada y de lo que haces en la cuenta (por
         ejemplo, un intento fallido, un cambio de contraseña o el envío de
         un mensaje) y tus documentos <strong>cifrados de
-        extremo a extremo</strong>: el servidor no puede leerlos.</li>
+        extremo a extremo</strong>: el servidor no puede leerlos. Tu libreta va cifrada con
+        tu clave y yo no puedo leerla.</li>
         <li><strong>Quién más interviene:</strong> Hostinger, que aloja el
         portal, y Google (Google Workspace), desde cuya cuenta
         hola@adricamente.com salen los correos de aviso, como encargados
@@ -183,7 +185,7 @@ $('f').addEventListener('submit', async (ev) => {
       body: JSON.stringify({
         papel, sal: id.sal, auth: id.auth,
         publica: id.publica, envuelta: id.privadaEnvuelta,
-        aviso: 'portal-v4',
+        aviso: 'portal-v5',
       }),
     });
     const j = await r.json().catch(() => ({}));
