@@ -1449,3 +1449,10 @@ h3{font-weight:700}
 .lb-pie{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;margin:4px 0 0}
 #v-libreta h2{margin-top:26px}
 .lb-ideas[hidden]{display:none}
+/* ===== 30-12: dos preguntas ===== */
+.pg-grupo{border:0;margin:0 0 20px;padding:0;min-width:0}
+.pg-grupo legend{font-weight:700;padding:0;margin:0 0 8px}
+.pg-ops{display:flex;flex-wrap:wrap;gap:8px}
+.pg-op{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1px solid var(--borde-campo);border-radius:99px;background:var(--surface);cursor:pointer;font-weight:400}
+.pg-op input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.pg-op:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}

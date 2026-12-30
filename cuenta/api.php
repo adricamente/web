@@ -273,6 +273,41 @@ function adr_ci_corta(PDO $db, string $cod, array $t): void {
     }
 }
 
+/* --- Después del alta (30-12) ------------------------------------------
+   Al mes, a los tres y a los seis de `fin_terapia`, SOLO si la persona ha
+   dicho que sí en su cuenta. Cada pregunta está 30 días y se va; si vuelve a
+   tener una sesión por delante, no se pregunta. */
+const ADR_SEGUIMIENTO = [1, 3, 6];
+function adr_seguimiento_toca(PDO $db, array $p): ?int {
+    if (empty($p['fin_terapia']) || ($p['seguimiento'] ?? '') !== 'si') return null;
+    $hoy = adr_hoy();
+    foreach (array_reverse(ADR_SEGUIMIENTO) as $m) {
+        $f = new DateTimeImmutable($p['fin_terapia']);
+        /* 31 de agosto + 1 mes es 30 de septiembre, no 1 de octubre. */
+        $t = $f->modify('first day of this month')->modify("+$m months");
+        $t = $t->setDate((int)$t->format('Y'), (int)$t->format('m'), min((int)$f->format('d'), (int)$t->format('t')));
+        if ($hoy < $t->format('Y-m-d') || $hoy >= $t->modify('+30 days')->format('Y-m-d')) continue;
+        if ((int)($p['seguimiento_hecho'] ?? 0) >= $m) return null;
+        require_once __DIR__ . '/lib/pagos.php';
+        adr_pagos_tabla($db);
+        $q = $db->prepare("SELECT 1 FROM citas WHERE cod = ? AND estado = 'activa' AND COALESCE(servicio, '') <> 'tercero' AND inicio >= ?");
+        $q->execute([$p['cod'], date('c')]);
+        return $q->fetch() ? null : $m;
+    }
+    return null;
+}
+/** El aviso, uno por pregunta, con el texto neutro de siempre. */
+function adr_seguimientos(PDO $db, array $ADR): void {
+    foreach ($db->query("SELECT cod, fin_terapia, seguimiento, seguimiento_hecho, seguimiento_avisado FROM pacientes
+                         WHERE seguimiento = 'si' AND fin_terapia IS NOT NULL AND activado IS NOT NULL")->fetchAll() as $p) {
+        $m = adr_seguimiento_toca($db, $p);
+        if (!$m || (int)($p['seguimiento_avisado'] ?? 0) >= $m) continue;
+        if (adr_avisa($db, $ADR, $p['cod'])) {
+            $db->prepare('UPDATE pacientes SET seguimiento_avisado = ? WHERE cod = ?')->execute([$m, $p['cod']]);
+        }
+    }
+}
+
 /** Materializa las medidas periódicas que ya tocan.
  *
  *  No hay tarea programada en el alojamiento compartido, así que esto
@@ -280,6 +315,7 @@ function adr_ci_corta(PDO $db, string $cod, array $t): void {
  *  quincenal no cambia nada; depender de un cron que el alojamiento no
  *  garantiza, sí. */
 function adr_vencen(PDO $db, array $ADR): int {
+    adr_seguimientos($db, $ADR);   /* 30-12 */
     $q = $db->query("SELECT * FROM recurrencias
                      WHERE activa = 1 AND proxima <= date('now')");
     $n = 0;
@@ -415,8 +451,8 @@ if (adr_es_el_mac($ADR) && $a !== '' && !in_array($a, ADR_RUTINA, true)) {
 }
 
 /* Súbela con cada parche que toque el portal. */
-const ADR_VERSION = '2026-12-30a';
-const ADR_ACCIONES_NUEVAS = ['libreta', 'guardar_libreta', 'cambiar_clave', 'cuenta:sin_conexion', 'cuestionario:a_medias', 'plan:para_leer', 'cuestionario:ayuda_al_enviar', 'historial:atras', 'firma:documento_ue', 'datos_tercero', 'reserva_tercero', 'cerrar_cuenta_vacia', 'pagos:tercero_50', 'estado_pagos:servicio', 'invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
+const ADR_VERSION = '2026-12-30b';
+const ADR_ACCIONES_NUEVAS = ['sesion_opinada', 'fin_terapia', 'seguimiento', 'seguimiento_hecho', 'panel_mac:fin', 'libreta', 'guardar_libreta', 'cambiar_clave', 'cuenta:sin_conexion', 'cuestionario:a_medias', 'plan:para_leer', 'cuestionario:ayuda_al_enviar', 'historial:atras', 'firma:documento_ue', 'datos_tercero', 'reserva_tercero', 'cerrar_cuenta_vacia', 'pagos:tercero_50', 'estado_pagos:servicio', 'invitar_pareja', 'firma:v3', 'retirar_permiso', 'publicar:permisos', 'publicar:sustituye_firma', 'consentimiento_pausa:bloqueo_huellas', 'ci_formulario', 'consentimiento_pausa', 'sesion:oculta_sin_firma', 'progreso:sin_corte', 'herramientas:seccion_plantilla', 'guardar_borrador:mac', 'pagos:pareja_60', 'crear_pago:servicio', 'embudo', 'cal:embudo', 'tarea:borrador_al_mac', 'orden:alta', 'firma:datos_de_antes', 'textos:pgs_ue', 'pagos:importe_50', 'pagos:eventos_defecto', 'pagos:importe_60', 'pagos:empezo_antes_1212', 'acceso', 'entrar:acceso', 'fallos', 'publicar:ref', 'publicar:503', 'publicar:id', 'cuestionario_personal', 'mios:cuestionario_personal', 'mios:audios', 'credito', 'credito_quitar', 'pagos:importe_2027', 'pagos:aviso_15', 'pagos:cal_uid', 'cal:resultado', 'citas:fin', 'asignar:objetivo', 'reasignar', 'mios:objetivo', 'mios:semanas_anteriores', 'mios:anteriores', 'herramientas:no_cuentan', 'tareas:cambiada', 'catalogo:grupo', 'mensaje:id', 'conocido:21', 'asignar:sustituye', 'archivar', 'unir', 'cuenta_de', 'publicar:orden',
                              'precargar', 'version', 'conocido', 'conocidos', 'freno', 'frenos', 'frenos_recogidos',
                              'instalar', 'instalar_no',
                              'consentimiento_vigente', 'ficha', 'biblioteca', 'interes', 'catalogo:temas'];
@@ -1005,6 +1041,13 @@ case 'mios': {
                   return (object)$out;
               })(),
               'justificantes' => $ju->fetchAll(),
+              'despues' => (function () use ($db, $cod) {
+                  $q = $db->prepare('SELECT cod, sesion_opinada, fin_terapia, seguimiento, seguimiento_hecho FROM pacientes WHERE cod = ?');
+                  $q->execute([$cod]);
+                  $p = $q->fetch();
+                  return ['opinada' => $p['sesion_opinada'], 'fin' => $p['fin_terapia'], 'quiere' => $p['seguimiento'],
+                          'toca' => adr_seguimiento_toca($db, $p)];
+              })(),
               'libreta' => (function () use ($db, $cod) {
                   $q = $db->prepare('SELECT libreta IS NOT NULL AS hay, libreta_v, libreta_rev FROM pacientes WHERE cod = ?');
                   $q->execute([$cod]);
@@ -1023,12 +1066,13 @@ case 'mios': {
                      importe y si está pagada. */
                   require_once __DIR__ . '/lib/pagos.php';
                   adr_pagos_tabla($db);
-                  $q = $db->prepare("SELECT inicio, fin, importe, pagado_en, token, reembolsado FROM citas
+                  $q = $db->prepare("SELECT inicio, fin, importe, pagado_en, token, reembolsado, servicio FROM citas
                                      WHERE cod = ? AND estado = 'activa' AND inicio >= ? AND inicio <= ?
                                      ORDER BY inicio");
                   $q->execute([$cod, date('c', time() - 90 * 86400), date('c', time() + 60 * 86400)]);
                   return array_map(fn($c) => ['inicio' => $c['inicio'], 'fin' => adr_cita_fin($c), 'importe' => (int)$c['importe'],
                       'pagado' => $c['pagado_en'] !== null, 'reembolsado' => (bool)$c['reembolsado'],
+                      'sin_pregunta' => in_array($c['servicio'] ?? null, ['tercero', 'pareja'], true),
                       'url_pago' => $c['pagado_en'] === null ? adr_pagos_url($ADR, $c['token']) : null], $q->fetchAll());
               })(),
               'documentos' => (function () use ($q, $db, $cod) {
@@ -1377,6 +1421,57 @@ case 'interes': {
     $db->prepare("INSERT INTO sobres (cod, direccion, titulo, cifrado, creado, clase) VALUES (?,1,'Me interesaría trabajar',?,?,'interes')")
        ->execute([$cod, $cif, adr_ahora()]);
     adr_json(['ok' => true]);
+}
+
+/* Tras la sesión y después del alta (30-12). Aquí solo queda que ya está
+   contestada (o que no quiere): la respuesta va por `escribir`. */
+case 'sesion_opinada': {
+    $cod = adr_sesion($ADR['secreto']);
+    if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    $i = (string)($in['inicio'] ?? '');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}T[\d:+Z.\-]{5,20}$/', $i)) adr_json(['error' => 'fecha no válida'], 400);
+    $db->prepare('UPDATE pacientes SET sesion_opinada = ? WHERE cod = ?')->execute([$i, $cod]);
+    adr_json(['ok' => true]);
+}
+case 'seguimiento': {
+    $cod = adr_sesion($ADR['secreto']);
+    if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    $db->prepare('UPDATE pacientes SET seguimiento = ? WHERE cod = ? AND fin_terapia IS NOT NULL')
+       ->execute([($in['quiere'] ?? null) === true ? 'si' : 'no', $cod]);
+    adr_apunta($db, $cod, ($in['quiere'] ?? null) === true ? 'seguimiento: sí' : 'seguimiento: no');
+    adr_json(['ok' => true]);
+}
+case 'seguimiento_hecho': {
+    $cod = adr_sesion($ADR['secreto']);
+    if (!$cod) adr_json(['error' => 'entra primero'], 401);
+    $m = (int)($in['mes'] ?? 0);
+    if (!in_array($m, ADR_SEGUIMIENTO, true)) adr_json(['error' => 'mes no válido'], 400);
+    $db->prepare('UPDATE pacientes SET seguimiento_hecho = MAX(COALESCE(seguimiento_hecho, 0), ?) WHERE cod = ?')->execute([$m, $cod]);
+    adr_json(['ok' => true]);
+}
+/* Lo marca Adrián desde la consola. No pide nada a la persona ni avisa: la
+   próxima vez que entre, la cuenta le ofrece el seguimiento. `fecha` vacía lo
+   deshace (lo parado no se vuelve a poner solo). */
+case 'fin_terapia': {
+    if (!adr_es_el_mac($ADR)) adr_json(['error' => 'no'], 403);
+    $cod = (string)($in['cod'] ?? ''); $f = (string)($in['fecha'] ?? '');
+    if ($f !== '' && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $f, $x) || !checkdate((int)$x[2], (int)$x[3], (int)$x[1]) || $f > adr_hoy())) {
+        adr_json(['error' => 'fecha no válida'], 400);
+    }
+    $q = $db->prepare('SELECT 1 FROM pacientes WHERE cod = ? AND activado IS NOT NULL');
+    $q->execute([$cod]);
+    if (!$q->fetch()) adr_json(['error' => 'ese paciente no tiene cuenta activa'], 404);
+    $db->prepare('UPDATE pacientes SET fin_terapia = ?, seguimiento = NULL, seguimiento_hecho = NULL, seguimiento_avisado = NULL WHERE cod = ?')
+       ->execute([$f === '' ? null : $f, $cod]);
+    $paradas = [];
+    if ($f !== '' && !empty($in['parar'])) {
+        $q = $db->prepare('SELECT titulo FROM recurrencias WHERE cod = ? AND activa = 1');
+        $q->execute([$cod]);
+        $paradas = $q->fetchAll(PDO::FETCH_COLUMN);
+        $db->prepare('UPDATE recurrencias SET activa = 0 WHERE cod = ?')->execute([$cod]);
+        $db->prepare('DELETE FROM recordatorios WHERE cod = ?')->execute([$cod]);
+    }
+    adr_json(['ok' => true, 'paradas' => $paradas]);
 }
 
 /* Su libreta (30-12). Solo suya: no hay acción del Mac que la lea, no sale
@@ -2372,7 +2467,7 @@ case 'panel_mac': {
 
     /* 'hoja' es el buzón de las hojas sueltas, no un paciente. */
     $ps = $db->query("SELECT cod, correo, alta, activado, publica_v, ultimo, aviso_privacidad, ultimo_aviso,
-                             instalar_estado, instalar_no
+                             instalar_estado, instalar_no, fin_terapia, seguimiento, seguimiento_hecho
                       FROM pacientes WHERE cod <> 'hoja' ORDER BY alta")->fetchAll();
     $pend = [];
     /* Sin «conocido»: `recoger` no los devuelve, y un «1 por recoger»
@@ -2428,6 +2523,9 @@ case 'panel_mac': {
                no, instalada) y si está apagado desde la consola. */
             'instalar_estado' => $p['instalar_estado'],
             'instalar_no' => (bool)(int)$p['instalar_no'],
+            /* 30-12: después del alta. */
+            'fin' => $p['fin_terapia'], 'seguimiento' => $p['seguimiento'],
+            'seguimiento_hecho' => (int)$p['seguimiento_hecho'],
         ];
     }
     $m = $db->query("SELECT valor FROM ajustes WHERE clave = 'mac_publica'")->fetch();

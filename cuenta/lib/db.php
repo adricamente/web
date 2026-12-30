@@ -240,6 +240,13 @@ function adr_db(array $ADR): PDO {
             'libreta' => 'BLOB',
             'libreta_v' => 'INTEGER',
             'libreta_rev' => 'INTEGER',
+            /* 30-12: tras la sesión y después del alta. Solo fechas y
+               números: lo que contesta va en un mensaje sellado. */
+            'sesion_opinada' => 'TEXT',      // inicio de la última sesión contestada o descartada
+            'fin_terapia' => 'TEXT',         // AAAA-MM-DD, lo pone el Mac
+            'seguimiento' => 'TEXT',         // si | no | null (sin contestar)
+            'seguimiento_hecho' => 'INTEGER',   // último mes contestado o descartado: 1, 3, 6
+            'seguimiento_avisado' => 'INTEGER',
             /* «portal-v1 2026-10-05T…»: la versión de la información de
                protección de datos que aceptó al activar, y cuándo. */
             'aviso_privacidad' => 'TEXT',

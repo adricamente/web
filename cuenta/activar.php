@@ -82,7 +82,8 @@ $cuerpo = <<<HTML
         sanitario donde te atiendo.</li>
         <li><strong>Para qué:</strong> para que recibas y me mandes los
         documentos y cuestionarios de tu tratamiento y para que
-        guardes tus propias notas.</li>
+        guardes tus propias notas y, si quieres, para preguntarte cómo
+        te fue una sesión o cómo estás al terminar.</li>
         <li><strong>Qué se guarda en el servidor:</strong> tu correo, una
         versión transformada de tu contraseña que no permite recuperarla,
         la fecha de cada entrada y de lo que haces en la cuenta (por

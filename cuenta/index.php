@@ -222,6 +222,28 @@ $cuerpo .= <<<'HTML'
       <p><button class="boton" type="button" id="ci-abrir">Leer y firmar</button></p>
     </section>
 
+    <!-- 30-12: después del alta. La marca Adrián; el seguimiento, solo si
+         la persona dice que sí. -->
+    <section class="caja" id="c-fin" aria-labelledby="t-fin" hidden>
+      <h2 id="t-fin">Has terminado la terapia</h2>
+      <p id="fin-texto">Tu cuenta sigue aquí, con lo que trabajamos y tu libreta.</p>
+      <p class="cn-botones"><button class="boton suave" type="button" id="fin-plan" hidden>Mi plan si vuelve lo de antes</button>
+      <button class="enlace-boton" type="button" id="fin-libreta">Mi libreta</button></p>
+      <div id="fin-pide" hidden>
+        <p><strong>¿Quieres que te pregunte cómo estás?</strong> Al mes, a los tres y a los seis meses. Son dos preguntas, y te aviso con un correo que no dice de qué se trata. Lo leo yo y queda en tu historia. Puedes cambiar de idea cuando quieras. <a href="https://adricamente.com/privacidad.html#cuenta" target="_blank" rel="noopener">Qué pasa con tus datos</a></p>
+        <p class="cn-botones"><button class="boton" type="button" id="fin-si">Sí, pregúntame</button>
+        <button class="enlace-boton" type="button" id="fin-no">No, gracias</button></p>
+      </div>
+      <p class="apunte" id="fin-dice" hidden><span id="fin-dice-t"></span> <button class="enlace-boton" type="button" id="fin-cambia"></button></p>
+      <p class="apunte" id="fin-estado" role="status"></p>
+    </section>
+    <section class="caja" id="c-pregunta" aria-labelledby="t-pregunta" hidden>
+      <h2 id="t-pregunta"></h2>
+      <p class="apunte" id="pr-que"></p>
+      <p class="cn-botones"><button class="boton suave" type="button" id="pr-abrir">Contestar</button>
+      <button class="enlace-boton" type="button" id="pr-no">Esta vez no</button></p>
+    </section>
+
     <!-- La próxima sesión. La publica el Mac (clase «agenda»): día, hora
          y el enlace de la videollamada, que se activa 10 minutos antes. -->
     <div class="tarjeta-sesion" id="c-agenda" hidden>
@@ -636,21 +658,13 @@ $cuerpo .= <<<'HTML'
       <div id="hilo" class="hilo" role="log" aria-label="Nuestra conversación"></div>
       <div class="campo escribir">
         <label for="m-texto">Lo que quieras contarme</label>
-        <!-- 11-11: siempre, encima del cuadro. Sin «escribiendo…» ni
-             «leído» en ningún lado: nada que meta prisa a ninguno de los dos. -->
-        <p class="pista" id="m-pista"><strong>Esto no es un canal de urgencias:</strong> si estás en
-        peligro ahora, llama al <strong>024</strong> o al <strong>112</strong> (fuera de España, al 112). Contesto en horario de
-        consulta.</p>
+        <!-- 30-12 (decisión de Adrián): fijo, igual para todos y siempre a la
+             vista. No cambia con lo que se escribe, por si alguien mira la
+             pantalla. Ni «escribiendo…» ni «leído» (11-11). -->
+        <p class="pista" id="m-pista"><strong>Los mensajes no se leen al momento y no son para urgencias.</strong>
+        Contesto en horario de consulta. Llama al <a href="tel:112">112</a> si estás en peligro (también fuera de España);
+        <a href="tel:024">024</a> si piensas en hacerte daño; <a href="tel:016">016</a> si hay violencia contra una mujer (puede quedar en las llamadas del móvil: bórrala).</p>
         <textarea id="m-texto" rows="4" aria-describedby="m-pista"></textarea>
-      </div>
-      <!-- Si lo que escribe suena a riesgo, esto aparece ANTES de enviar.
-           No bloquea: se puede enviar igual. -->
-      <div class="auxilio" id="m-auxilio" role="status" hidden>
-        <p><strong>Antes de enviarlo.</strong> Lo voy a leer, pero no al
-        momento: puede que no sea hoy.</p>
-        <p><strong>Si ahora mismo estás en peligro, llama al 024</strong>
-        (atención a la conducta suicida, 24 horas, gratuito) <strong>o al
-        112</strong> (fuera de España, al 112). Si puedes, díselo a alguien que tengas cerca.</p>
       </div>
       <div class="adjuntar">
         <label class="boton suave" for="m-archivo">Adjuntar un archivo</label>
@@ -687,15 +701,9 @@ $cuerpo .= <<<'HTML'
     <div class="campo"><label for="ll-texto">¿Con qué te quedas de esta sesión?</label>
       <p class="pista" id="ll-pista">En tus palabras; con una frase basta. Va a tu libreta y yo no puedo leerlo.
   Lo que apuntes aquí no me llega y no recibo ningún aviso, tampoco si estás mal.
-  Si estás en peligro, llama al <a href="tel:024">024</a> o al <a href="tel:112">112</a> (fuera de España, al 112).</p>
+  Llama al <a href="tel:112">112</a> si estás en peligro (también fuera de España);
+  <a href="tel:024">024</a> si piensas en hacerte daño; <a href="tel:016">016</a> si hay violencia contra una mujer (puede quedar en las llamadas del móvil: bórrala).</p>
       <textarea id="ll-texto" rows="2" maxlength="2000" autocomplete="off" aria-describedby="ll-pista"></textarea></div>
-    <div class="auxilio" id="ll-auxilio" role="status" hidden>
-      <p><strong>Esto no me llega: está solo en tu libreta.</strong> Si ahora mismo estás en peligro,
-      <strong>llama al <a href="tel:024">024</a></strong> (atención a la conducta suicida, 24 horas, gratuito)
-      <strong>o al <a href="tel:112">112</a></strong> (fuera de España, al 112). Si puedes, díselo a alguien que tengas cerca.</p>
-      <p>Si tienes menos de 18, también puedes llamar a ANAR: <a href="tel:900202010">900 20 20 10</a>.</p>
-      <p>Si quieres que lo sepa, envíamelo o dímelo en la sesión; no lo leeré al momento.</p>
-    </div>
     <p class="cn-botones"><button class="boton suave" type="submit" id="ll-guardar">Guardar en mi libreta</button>
     <span class="apunte" id="ll-estado" role="status"></span></p>
   </form>
@@ -854,6 +862,34 @@ $cuerpo .= <<<'HTML'
     <p><button class="enlace-boton" type="button" id="i-volver2">← Volver</button></p></div>
 </section>
 
+<!-- 30-12: dos preguntas cortas, tras una sesión o después del alta. Lo que
+     contesta sale como un mensaje normal, sellado al Mac. -->
+<section id="v-preguntas" class="vista" hidden>
+  <p class="etiqueta" id="pg-et"></p>
+  <h1 id="pg-t"></h1>
+  <p id="pg-intro"></p>
+  <form id="pg-form" novalidate>
+    <div id="pg-items"></div>
+    <div class="campo"><label for="pg-libre" id="pg-libre-l"></label>
+      <textarea id="pg-libre" rows="3" maxlength="2000" autocomplete="off" aria-describedby="pg-pie"></textarea></div>
+    <p id="pg-hablar-p" hidden><label class="lb-marca"><input type="checkbox" id="pg-hablar"><span>Me gustaría que habláramos.</span></label></p>
+    <p class="apunte" id="pg-pie"><strong>Los mensajes no se leen al momento y no son para urgencias.</strong>
+      Llama al <a href="tel:112">112</a> si estás en peligro (también fuera de España);
+      <a href="tel:024">024</a> si piensas en hacerte daño; <a href="tel:016">016</a> si hay violencia contra una mujer (puede quedar en las llamadas del móvil: bórrala).</p>
+    <p class="cn-botones"><button class="boton" type="submit" id="pg-enviar">Enviar</button>
+    <span class="apunte" id="pg-estado" role="status"></span></p>
+  </form>
+  <!-- Después de contestar tras el alta, igual para todas las respuestas. El
+       plazo lo decide Adrián; mientras, el fin de terapia está apagado. -->
+  <div class="auxilio" id="pg-gracias" role="status" tabindex="-1" hidden>
+    <p><strong>Gracias por contestarme.</strong> No lo leo al momento. Si me has dicho que estás muy mal o que quieres que hablemos,
+    te contesto, como muy tarde, el siguiente día laborable.</p>
+    <p>Llama al <a href="tel:112">112</a> si estás en peligro (también fuera de España);
+    <a href="tel:024">024</a> si piensas en hacerte daño; <a href="tel:016">016</a> si hay violencia contra una mujer (puede quedar en las llamadas del móvil: bórrala).</p>
+  </div>
+  <p><button class="enlace-boton" type="button" id="pg-volver">← Volver</button></p>
+</section>
+
 <!-- Mi libreta (30-12). Un bloque sellado a su propia clave: nadie más lo
      abre. Lo que marca y manda sale como un mensaje normal. -->
 <section id="v-libreta" class="vista" hidden>
@@ -863,7 +899,8 @@ $cuerpo .= <<<'HTML'
   marca lo que quieras contarme y mándamelo; lo demás se queda aquí. Puede verla quien tenga
   tu contraseña o tu móvil con la cuenta abierta.</p>
   <p class="nota info" id="lb-fijo">Lo que apuntes aquí no me llega y no recibo ningún aviso, tampoco si estás mal.
-  Si estás en peligro, llama al <a href="tel:024">024</a> o al <a href="tel:112">112</a> (fuera de España, al 112).</p>
+  Llama al <a href="tel:112">112</a> si estás en peligro (también fuera de España);
+  <a href="tel:024">024</a> si piensas en hacerte daño; <a href="tel:016">016</a> si hay violencia contra una mujer (puede quedar en las llamadas del móvil: bórrala).</p>
   <div class="nota ojo" id="lb-cerrada" hidden><p>Lo que tenías apuntado se cerró con tu contraseña anterior y ya no se
   puede abrir. Lo próximo que guardes empieza una libreta nueva.</p></div>
   <form id="lb-form" novalidate>
@@ -871,13 +908,6 @@ $cuerpo .= <<<'HTML'
       <label for="lb-texto" id="lb-texto-l">Para la próxima sesión</label>
       <div class="lb-ideas" id="lb-ideas" role="group" aria-label="Si no sabes por dónde empezar"></div>
       <textarea id="lb-texto" rows="3" maxlength="2000" autocomplete="off"></textarea>
-    </div>
-    <div class="auxilio" id="lb-auxilio" role="status" hidden>
-      <p><strong>Esto no me llega: está solo en tu libreta.</strong> Si ahora mismo estás en peligro,
-      <strong>llama al <a href="tel:024">024</a></strong> (atención a la conducta suicida, 24 horas, gratuito)
-      <strong>o al <a href="tel:112">112</a></strong> (fuera de España, al 112). Si puedes, díselo a alguien que tengas cerca.</p>
-      <p>Si tienes menos de 18, también puedes llamar a ANAR: <a href="tel:900202010">900 20 20 10</a>.</p>
-      <p>Si quieres que lo sepa, envíamelo o dímelo en la sesión; no lo leeré al momento.</p>
     </div>
     <p class="cn-botones"><button class="boton" type="submit" id="lb-guardar">Guardar</button>
     <button class="enlace-boton" type="button" id="lb-dejar" hidden>Dejarlo como estaba</button>
@@ -1026,7 +1056,7 @@ let miCorreo = null;   /* para volver a pedir la contraseña al firmar el consen
 let DOCS = [];        /* los documentos de la última vuelta del panel */
 
 const $ = (id) => document.getElementById(id);
-const VISTAS = ['v-entrar', 'v-panel', 'v-doc', 'v-tarea', 'v-deber', 'v-firmar', 'v-herr', 'v-valorar', 'v-interes', 'v-personal', 'v-libreta'];
+const VISTAS = ['v-entrar', 'v-panel', 'v-doc', 'v-tarea', 'v-deber', 'v-firmar', 'v-herr', 'v-valorar', 'v-interes', 'v-personal', 'v-libreta', 'v-preguntas'];
 let PLAN = null;   // id de su plan de seguridad enviado, si tiene
 let HERR_FILAS = {};      // id de tarea → su fila del panel (modo, recordatorio…)
 let PLAN_TAREA = null;    // su plan de seguridad vivo, si lo tiene
@@ -1046,7 +1076,7 @@ const cerradaCI = (t) => !!t.rellenable && (CIP.falta
    al abrir una se apunta un paso en el historial, y «atrás» hace lo mismo
    que su botón «Volver». Al volver con el botón, ese paso se quita. */
 const VOLVER = { 'v-doc': 'doc-volver', 'v-tarea': 't-luego', 'v-deber': 'd-volver', 'v-firmar': 's-volver', 'v-herr': 'h-volver',
-                 'v-valorar': 'vo-volver', 'v-interes': 'i-volver', 'v-personal': 'cp-volver', 'v-libreta': 'lb-volver' };
+                 'v-valorar': 'vo-volver', 'v-interes': 'i-volver', 'v-personal': 'cp-volver', 'v-libreta': 'lb-volver', 'v-preguntas': 'pg-volver' };
 let DENTRO = false;       // hay un paso apuntado por una pantalla abierta
 let SOLTANDO = false;     // el paso se está quitando desde aquí: no es la persona
 let A_INICIO = false;     // el logo: al soltarlo, a «Hoy»
@@ -1306,6 +1336,7 @@ async function panel() {
   pintaProgreso(r.j.progreso, r.j.v);
   pintaPermisos(r.j.documentos || [], r.j.permisos || null);
   leeLibreta(r.j.libreta || null).then(pintaLibretaFuera, () => {});
+  pintaDespues(r.j.despues || null, r.j.pagos || [], todasLasTareas(r.j));
   /* Primero el consentimiento, luego «¿Cómo me conociste?», luego el
      aviso de instalar: uno cada vez, en ese orden. Mientras falte el
      consentimiento, ninguna otra pregunta. */
@@ -1466,7 +1497,8 @@ async function panel() {
    tarea distinta con el mismo molde. */
 let SECC = {}, ORDEN = {}, ALTA = false;
 /* 19-12 (nota de Offline del 14-12, decisión de Adrián): con el alta
-   («alta»: true en el orden, sellado a su clave: el servidor no lo sabe),
+   («alta»: true en el orden, sellado a su clave: el servidor no lo sabe,
+   salvo que Adrián marque el fin en la consola, `fin_terapia`, 30-12),
    todo lo que tiene pasa a «Mis herramientas» y se queda: nada pendiente,
    nada «sin hacer», y puede seguir abriendo y escribiendo en todo. */
 async function abreOrden(meta, v) {
@@ -2856,21 +2888,9 @@ function hiloAlFinal() {
   caja.style.scrollBehavior = 'auto'; caja.scrollTop = caja.scrollHeight; caja.style.scrollBehavior = '';
 }
 
-/* La red de seguridad del mensaje. Si lo que escribe suena a riesgo, la
-   misma caja que en el ítem 9 aparece ANTES de enviar, sin bloquearlo.
-   Es, carácter por carácter, `_RIESGO_MENSAJE` de ingesta_web.py en el
-   Mac, que la vuelve a pasar al recibir y avisa con «⚠️ RIESGO». Si se
-   cambia, se cambia en los dos sitios a la vez.
-   - Banderas `iu`: sin `u`, `i` no siempre iguala «Á» con «á».
-   - NFC antes de mirar: un iPhone puede mandar la tilde como carácter
-     aparte (NFD) y entonces `[aá]` no casa.
-   - En JS `\b` solo conoce letras ASCII: no ponerlo pegado a una vocal
-     con tilde ni a la ñ si se añaden palabras. */
-const RIESGO_MENSAJE = new RegExp(String.raw`suicid|mat[aá]rme|\bmorir(me|se)?\b|\bmuerte\b|quitarme la vida|acabar con (todo|mi vida|esto)|no quiero (vivir|seguir|estar aqu[ií]|despertar)|no despertar(me)?\b|desaparecer|(hacerme|me hago|me hice) da[ñn]o|autolesi|cortarme|me corto|lesionarme|despedirme|no aguanto m[aá]s|ser una carga|mejor sin m[ií]|tirarme (por|de|a)\b|tomarme (todas )?las pastillas|\b024\b|\b112\b`, 'iu');
-function suenaARiesgo(t) { return RIESGO_MENSAJE.test(String(t).normalize('NFC')); }
-$('m-texto').addEventListener('input', () => {
-  $('m-auxilio').hidden = !suenaARiesgo($('m-texto').value);
-});
+/* 30-12 (decisión de Adrián): aquí ya no se mira si lo escrito suena a riesgo.
+   La pantalla no puede cambiar según lo que alguien escribe. Lo miran el Mac al
+   recibirlo y la consola, con la lista de `src/portal/riesgo_frases.json`. */
 
 /* Adjuntar un archivo al mensaje (17-10). Va sellado a la clave del Mac
    como el texto: el servidor transporta y no lee. Las fotos se reducen
@@ -2896,12 +2916,11 @@ $('m-archivo').addEventListener('change', () => {
   $('m-archivo-nombre').textContent = f ? '📎 ' + f.name : 'Foto, PDF o documento, hasta 15 MB. Va cifrado.';
 });
 /* Encima sigue diciendo «Lo voy a leer», y si no ha salido no es verdad. */
-const NO_SALE_RIESGO = 'No se ha podido enviar: no lo he recibido. Lo que has escrito sigue aquí. Si ahora mismo estás en peligro, no esperes a que salga: llama al 024 o al 112 (fuera de España, al 112).';
+const NO_SALE = 'No se ha podido enviar: no lo he recibido. Lo que has escrito sigue aquí, inténtalo otra vez.';
 $('m-enviar').addEventListener('click', async () => {
   const texto = $('m-texto').value.trim();
   const f = $('m-archivo').files && $('m-archivo').files[0];
   if (!texto && !f) return;
-  if (suenaARiesgo(texto)) $('m-auxilio').hidden = false;
   $('m-enviar').disabled = true;
   $('m-estado').textContent = f ? 'Preparando el archivo…' : '';
   let enviado = false;
@@ -2928,10 +2947,9 @@ $('m-enviar').addEventListener('click', async () => {
                                      adjunto_tamano: adjunto ? adjunto.tamano : null }, miPublica);
     const r = await api('escribir', { cifrado, copia, adjunto: !!adjunto });
     if (!r.ok) {
-      $('m-estado').textContent = suenaARiesgo(texto) ? NO_SALE_RIESGO
-        : r.j.error === 'despacio' ? 'Has enviado muchos mensajes seguidos. Espera un poco: lo escrito sigue aquí.'
+      $('m-estado').textContent = r.j.error === 'despacio' ? 'No he recibido este último mensaje: has enviado muchos seguidos. Lo escrito sigue aquí; espera un poco y vuelve a enviarlo.'
         : r.j.error === 'demasiados archivos hoy' ? 'Has mandado muchos archivos hoy. Prueba mañana, o mándalo sin archivo.'
-        : 'No se ha podido enviar. Lo que has escrito sigue aquí: inténtalo otra vez.';
+        : NO_SALE;
       return;
     }
     enviado = true;
@@ -2941,7 +2959,7 @@ $('m-enviar').addEventListener('click', async () => {
     $('m-estado').textContent = 'Enviado. Lo leeré en mi horario de consulta.';
     await panel();
   } catch (_) {
-    if (!enviado) $('m-estado').textContent = suenaARiesgo(texto) ? NO_SALE_RIESGO : 'No se ha podido enviar. Lo que has escrito sigue aquí: inténtalo otra vez.';
+    if (!enviado) $('m-estado').textContent = NO_SALE;
   } finally { $('m-enviar').disabled = false; }
 });
 
@@ -5240,6 +5258,107 @@ function pintaBiblioteca(lista, vivas) {
 /* Lo que se manda desde una herramienta de la biblioteca lo dice dentro. */
 function conBiblioteca(sobre) { if (HERR && BIB_TAREAS.has(HERR.tarea)) sobre.desde_biblioteca = true; return sobre; }
 
+/* --- Tras la sesión y después del alta (30-12) ----------------------------
+   Preguntas propias, no las de una escala publicada. La consola lee la
+   primera línea y las respuestas: PREFIJO_* y los textos de `p` no se cambian
+   sin cambiarla a ella (OPINION en consola.py). */
+const PREFIJO_SESION = 'Sobre la sesión del ', PREFIJO_FIN = 'Cómo estoy, ';
+const GRADO = ['Nada', 'Poco', 'Algo', 'Bastante', 'Mucho'], ESTADO = ['Muy mal', 'Mal', 'Regular', 'Bien', 'Muy bien'];
+const MESES_FIN = { 1: 'un mes después', 3: 'tres meses después', 6: 'seis meses después' };
+let PREG = null, FIN_PLAN = null;
+const todasLasTareas = (j) => [].concat(j.tareas || [], j.herramientas_vivas || [], j.hechas || []);
+function diaSesion(iso) { return new Date(iso).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', ''); }
+function pintaDespues(d, pagos, tareas) {
+  $('c-fin').hidden = $('c-pregunta').hidden = true; PREG = null;
+  if (!d || CIP.falta) return;
+  if (d.fin) {
+    const plan = tareas.find(t => /^Mi plan si vuelve lo de antes|^Módulo 8 · Plan de mantenimiento/.test(t.titulo || ''));
+    FIN_PLAN = plan ? plan.id : null; $('fin-plan').hidden = !plan;
+    $('fin-pide').hidden = !!d.quiere; $('fin-dice').hidden = !d.quiere; $('fin-estado').textContent = '';
+    $('fin-dice-t').textContent = d.quiere === 'si' ? 'Te preguntaré cómo estás al mes, a los tres y a los seis.' : 'No te preguntaré cómo estás. Puedes escribirme cuando quieras.';
+    $('fin-cambia').textContent = d.quiere === 'si' ? 'Prefiero que no' : 'Sí, pregúntame'; $('fin-cambia').dataset.a = d.quiere === 'si' ? 'no' : 'si';
+    $('c-fin').hidden = false;
+  }
+  if (d.toca) {
+    const c = MESES_FIN[d.toca];
+    PREG = { clave: 'fin' + d.toca, et: 'Después de la terapia', t: '¿Cómo estás, ' + c + '?', que: 'Dos preguntas cortas.',
+      intro: 'Es voluntario. Si las cosas han vuelto a torcerse, también me sirve saberlo. Queda en tu historia.',
+      cab: PREFIJO_FIN + c + ':', p: [['¿Cómo has estado este último mes?', ESTADO], ['¿Te sirve lo que trabajamos?', GRADO]],
+      libre: '¿Algo que quieras contarme? (si quieres)', rot: 'Además: ', hablar: true, hecho: () => api('seguimiento_hecho', { mes: d.toca }) };
+  } else {
+    /* La última que ya ha terminado, durante 4 días. La de otra persona
+       (quien reserva por un menor) no: no estuvo. La de pareja tampoco: la cita
+       cuelga de una sola cuenta y se preguntaría solo a quien reservó. */
+    const ya = pagos.filter(x => !x.sin_pregunta && !x.reembolsado && new Date(x.fin || x.inicio) < new Date() && Date.now() - new Date(x.inicio) < 4 * 864e5).pop();
+    if (!ya || (d.opinada && new Date(d.opinada) >= new Date(ya.inicio))) return;
+    const dia = diaSesion(ya.inicio);
+    PREG = { clave: ya.inicio, et: 'Tu última sesión', t: '¿Cómo te fue la sesión del ' + dia.split(' ')[0] + '?', que: 'Dos preguntas cortas. Me ayudan a ajustar lo que hacemos.',
+      intro: 'Es voluntario. Dime lo que piensas, también si algo no te encajó: no me molesta y me ayuda a cambiarlo. Queda en tu historia.',
+      cab: PREFIJO_SESION + dia + ':', p: [['¿Sentiste que te entendía?', GRADO], ['¿Hablamos de lo que a ti te importaba?', GRADO]],
+      libre: '¿Qué cambiarías? (si quieres)', rot: 'Cambiaría: ', hablar: false, hecho: () => api('sesion_opinada', { inicio: ya.inicio }) };
+  }
+  $('t-pregunta').textContent = PREG.t; $('pr-que').textContent = PREG.que; $('pr-abrir').hidden = $('pr-no').hidden = false; $('c-pregunta').hidden = false;
+}
+const pgElige = (n) => (document.querySelector('input[name="pg-' + n + '"]:checked') || {}).value || '';
+$('pr-abrir').addEventListener('click', () => {
+  if (!PREG) return;
+  const c = $('pg-items');
+  if (c.dataset.de !== PREG.clave) {
+    c.dataset.de = PREG.clave; c.replaceChildren(); $('pg-libre').value = ''; $('pg-hablar').checked = false;
+    PREG.p.forEach(([q, ops], n) => {
+      const f = el('fieldset', 'pg-grupo'); f.appendChild(el('legend', null, q));
+      const g = el('div', 'pg-ops');
+      ops.forEach(o => { const l = el('label', 'pg-op'), i = el('input'); i.type = 'radio'; i.name = 'pg-' + n; i.value = o; l.append(i, el('span', null, o)); g.appendChild(l); });
+      f.appendChild(g); c.appendChild(f);
+    });
+  }
+  $('pg-et').textContent = PREG.et; $('pg-t').textContent = PREG.t; $('pg-intro').textContent = PREG.intro;
+  $('pg-form').hidden = false; $('pg-gracias').hidden = true;
+  $('pg-libre-l').textContent = PREG.libre; $('pg-hablar-p').hidden = !PREG.hablar; $('pg-estado').textContent = '';
+  ver('v-preguntas');
+});
+$('pr-no').addEventListener('click', async () => {
+  const p = PREG; if (!p) return;
+  try { if ((await p.hecho()).ok) $('c-pregunta').hidden = true; } catch (_) {}
+});
+$('pg-volver').addEventListener('click', panel);
+$('pg-libre').addEventListener('input', () => { $('pg-estado').textContent = ''; });
+$('pg-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const p = PREG, est = $('pg-estado'), libre = $('pg-libre').value.trim(); if (!p) return;
+  const L = p.p.map(([q], n) => pgElige(n) ? '· ' + q + ' ' + pgElige(n) : null);
+  if (libre) L.push('· ' + p.rot + libre);
+  if (p.hablar && $('pg-hablar').checked) L.push('· Me gustaría que habláramos.');
+  const van = L.filter(Boolean);
+  if (!van.length) { est.textContent = 'Contesta al menos una, o vuelve atrás.'; return; }
+  const texto = p.cab + '\n\n' + van.join('\n');
+  $('pg-enviar').disabled = true; est.textContent = 'Enviando…';
+  let enviado = false;
+  try {
+    const escrito_en = ahoraLocal();
+    const r = await api('escribir', { cifrado: sellarHaciaElMac({ v: 1, tipo: 'mensaje', texto, escrito_en, origen: 'cuenta', cod_web: miCod }, macPublica),
+      copia: sellarHaciaElMac({ v: 1, tipo: 'mi_mensaje', texto, escrito_en }, miPublica) });
+    if (!r.ok) throw new Error('no');
+    enviado = true; $('pg-items').dataset.de = '';
+    await p.hecho();
+  } catch (_) { if (!enviado) est.textContent = NO_SALE; }
+  finally { $('pg-enviar').disabled = false; }
+  if (!enviado) return;
+  /* Tras el alta, la misma despedida conteste lo que conteste. */
+  if (p.hablar) { $('pg-form').hidden = true; $('pg-gracias').hidden = false; $('pg-gracias').focus(); return; }
+  await panel();
+  $('t-pregunta').textContent = 'Enviado. Gracias.'; $('pr-que').textContent = 'Lo tienes en «Mensajes».'; $('pr-abrir').hidden = $('pr-no').hidden = true; $('c-pregunta').hidden = false;
+});
+async function finQuiere(q) {
+  try { const r = await api('seguimiento', { quiere: q }); if (!r.ok) throw new Error('no'); await panel(); }
+  catch (_) { $('fin-estado').textContent = 'No se ha podido guardar. Inténtalo otra vez.'; }
+}
+$('fin-si').addEventListener('click', () => finQuiere(true));
+$('fin-no').addEventListener('click', () => finQuiere(false));
+$('fin-cambia').addEventListener('click', () => finQuiere($('fin-cambia').dataset.a === 'si'));
+$('fin-libreta').addEventListener('click', () => abreLibreta());
+$('fin-plan').addEventListener('click', () => { if (FIN_PLAN) abrirHerramienta(FIN_PLAN); });
+
 /* --- Mi libreta (30-12) ---------------------------------------------------
    {v:1, notas:[{id, clase:'nota'|'llevo', texto, en, sesion?}]}, entera en un
    bloque sellado a SU clave y con relleno, para que el tamaño no diga cuánto
@@ -5307,7 +5426,7 @@ function pintaLibreta(marcadas) {
     const p = el('p', 'lb-pie'); p.appendChild(el('span', 'apunte', fecha(n.en)));
     const corto = n.texto.slice(0, 40);
     const b1 = el('button', 'enlace-boton', 'Cambiar'); b1.type = 'button'; b1.setAttribute('aria-label', 'Cambiar: ' + corto);
-    b1.addEventListener('click', () => { LB_EDITA = n.id; $('lb-texto').value = n.texto; $('lb-guardar').textContent = 'Guardar el cambio'; $('lb-dejar').hidden = false; $('lb-texto-l').textContent = 'Cambiar lo apuntado'; $('lb-ideas').hidden = true; $('lb-estado').textContent = ''; lbAuxilio(); $('lb-texto').focus(); });
+    b1.addEventListener('click', () => { LB_EDITA = n.id; $('lb-texto').value = n.texto; $('lb-guardar').textContent = 'Guardar el cambio'; $('lb-dejar').hidden = false; $('lb-texto-l').textContent = 'Cambiar lo apuntado'; $('lb-ideas').hidden = true; $('lb-estado').textContent = ''; $('lb-texto').focus(); });
     const b2 = el('button', 'enlace-boton', 'Borrar'); b2.type = 'button'; b2.setAttribute('aria-label', 'Borrar: ' + corto);
     b2.addEventListener('click', () => lbBorra(n));
     p.append(b1, b2); li.appendChild(p);
@@ -5320,11 +5439,9 @@ function pintaLibreta(marcadas) {
   $('lb-llevos').replaceChildren(...b.slice().reverse().map(fila));
   $('lb-llevo').hidden = !b.length;
   $('lb-copia').hidden = !LIB.notas.length;
-  lbCuenta(); lbAuxilio();
+  lbCuenta();
 }
-/* Por lo que escribe y por lo que ya tenía guardado: al reabrirla no salía. */
-function lbAuxilio() { $('lb-auxilio').hidden = !suenaARiesgo($('lb-texto').value + '\n' + LIB.notas.map(n => n.texto).join('\n')); }
-function lbLimpia() { LB_EDITA = null; $('lb-texto').value = ''; $('lb-guardar').textContent = 'Guardar'; $('lb-dejar').hidden = true; $('lb-texto-l').textContent = 'Para la próxima sesión'; $('lb-ideas').hidden = false; lbAuxilio(); }
+function lbLimpia() { LB_EDITA = null; $('lb-texto').value = ''; $('lb-guardar').textContent = 'Guardar'; $('lb-dejar').hidden = true; $('lb-texto-l').textContent = 'Para la próxima sesión'; $('lb-ideas').hidden = false; }
 function lbError(e) { return e && e.message === 'LLENA' ? 'Tu libreta está llena. Borra algo que ya no necesites.' : 'No se ha podido guardar. Lo que has escrito sigue aquí: inténtalo otra vez.'; }
 async function lbBorra(n) {
   const est = $('lb-m-estado'); est.textContent = '';
@@ -5358,7 +5475,7 @@ $('b-libreta').addEventListener('click', abreLibreta);
 $('ag-tema').addEventListener('click', abreLibreta);
 $('lb-volver').addEventListener('click', panel);
 $('lb-dejar').addEventListener('click', lbLimpia);
-$('lb-texto').addEventListener('input', () => { $('lb-estado').textContent = ''; lbAuxilio(); });
+$('lb-texto').addEventListener('input', () => { $('lb-estado').textContent = ''; });
 $('lb-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const texto = $('lb-texto').value.trim(), est = $('lb-estado'), edita = LB_EDITA;
@@ -5391,20 +5508,18 @@ $('lb-mandar').addEventListener('click', async () => {
     est.textContent = 'Enviado. Lo leeré en mi horario de consulta. Lo tienes en «Mensajes».';
   } catch (_) {
     est.textContent = enviado ? 'Me ha llegado, pero no se ha podido quitar de tu libreta. No hace falta que lo mandes otra vez.'
-      : suenaARiesgo(texto) ? NO_SALE_RIESGO : 'No se ha podido enviar. Sigue en tu libreta: inténtalo otra vez.';
+      : 'No se ha podido enviar: no lo he recibido. Sigue en tu libreta, inténtalo otra vez.';
   } finally { lbCuenta(); }
-  if (enviado && suenaARiesgo(texto)) { est.textContent += ' Pero puede que no lo lea hoy. Si ahora mismo estás en peligro, llama al 024 o al 112 (fuera de España, al 112).'; }
 });
 /* «Lo que me llevo»: una por sesión, desde el resumen. */
 let LLEVO = null;
-const llAuxilio = () => { $('ll-auxilio').hidden = !suenaARiesgo($('ll-texto').value); };
-$('ll-texto').addEventListener('input', () => { $('ll-estado').textContent = ''; llAuxilio(); });
+$('ll-texto').addEventListener('input', () => { $('ll-estado').textContent = ''; });
 function abreLlevo(sesion) {
   const ya = LIB.notas.find(n => n.clase === 'llevo' && n.sesion === sesion);
   LLEVO = { sesion };
   $('ll-texto').value = ya ? ya.texto : ''; $('ll-estado').textContent = '';
   $('ll-guardar').textContent = ya ? 'Guardar el cambio' : 'Guardar en mi libreta';
-  llAuxilio(); $('f-llevo').hidden = false;
+  $('f-llevo').hidden = false;
 }
 $('f-llevo').addEventListener('submit', async (ev) => {
   ev.preventDefault();
